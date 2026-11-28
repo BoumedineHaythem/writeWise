@@ -37,15 +37,14 @@
   cursor: pointer;
 }
 
-.logoImg {
-  display: block;
-  width: 32px;
-  height: 32px;
+.logoImg svg {
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: 85% 15%;
 }
 
-.logo:hover .logoImg {
-  transform: rotate(-8deg) scale(1.08);
+/* the nib dips, like a pen touching paper */
+.logo:hover .logoImg svg {
+  transform: rotate(-6deg) translateY(1px);
 }
 
 .logoText {
@@ -341,11 +340,22 @@
   .menuItem,
   .caret,
   .bar,
-  .logoImg {
+  .logoImg svg {
     transition: none;
   }
 
   .logo:hover .logoImg {
     transform: none;
+  }
+}
+/* smaller logo on phones so the nav buttons fit */
+@media (max-width: 480px) {
+  .logoImg img {
+    height: 16px;
+    width: auto;
+  }
+  .logoImg svg {
+    width: 33px;
+    height: auto;
   }
 }

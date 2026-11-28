@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import TopNav from './TopNav';
+import Logo from './Logo';
 import styles from './AppShell.module.css';
 
 export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout, children }) {
@@ -35,11 +36,33 @@ export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout
         {children}
       </main>
       <footer className={styles.footer}>
-        <div className="container">
-          <p>
-            <span aria-hidden="true">✍️ </span>
-            <strong>Writewise</strong> — an English writing-learning platform.
-            Feedback is generated automatically and is meant as guidance, not a grade.
+        <div className={['container', styles.footerInner].join(' ')}>
+          <div className={styles.footerBrand}>
+            <Logo height={18} />
+            <p>Write in English, see every mistake marked, and practise the words you get wrong.</p>
+          </div>
+          {isLoggedIn ? (
+            <nav className={styles.footerLinks} aria-label="Footer">
+              {[
+                ['workspace', 'Write'],
+                ['courses', 'Courses'],
+                ['explore', 'Explore words'],
+                ['practice', 'Practice'],
+                ['progress', 'Progress'],
+              ].map(([id, label]) => (
+                <button key={id} type="button" onClick={() => onNavigate(id)}>
+                  {label}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <nav className={styles.footerLinks} aria-label="Footer">
+              <button type="button" onClick={() => onNavigate('signup')}>Create an account</button>
+              <button type="button" onClick={() => onNavigate('login')}>Log in</button>
+            </nav>
+          )}
+          <p className={styles.footerNote}>
+            Feedback is generated automatically and can be wrong. Use it as guidance, not as a grade.
           </p>
         </div>
       </footer>

@@ -49,3 +49,11 @@
 .selected {
   background: color-mix(in srgb, var(--c) 14%, transparent);
 }
+
+/* display-only marks (landing page demo) */
+span.mark {
+  cursor: default;
+}
+span.mark:hover {
+  background: none;
+}

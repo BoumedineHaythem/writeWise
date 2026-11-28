@@ -3,6 +3,7 @@ import Button from '../components/Button';
 import FormField from '../components/FormField';
 import Card from '../components/Card';
 import { api } from '../api/client';
+import { LogoMark } from '../components/Logo';
 import styles from './AuthPage.module.css';
 
 function validate(fields, isSignUp) {
@@ -69,11 +70,25 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
   }
 
   return (
-    <div className={styles.centeredPage}>
-      <Card className={styles.authCard}>
+    <div className={styles.split}>
+      <aside className={styles.aside}>
+        <LogoMark size={72} color="#7fd3c4" />
+        <p className={styles.asideTitle}>Write a little every day, and see exactly what to fix.</p>
+        <ul className={styles.asideList}>
+          <li>Prompts for your level and the topics you like</li>
+          <li>Every mistake marked on your page, with the rule explained</li>
+          <li>Practice built from the words you get wrong</li>
+        </ul>
+        <p className={styles.asideSample} aria-hidden="true">
+          I <span className={styles.asideFix} data-fix="really">realy</span> enjoy writing now.
+        </p>
+      </aside>
+
+      <div className={styles.formSide}>
+      <div className={styles.authCard}>
         <div className={styles.authHeader}>
-          <h1 className={styles.authTitle}>Create your Writewise account</h1>
-          <p className={styles.authSub}>Start your writing journey today.</p>
+          <h1 className={styles.authTitle}>Create your account</h1>
+          <p className={styles.authSub}>It takes a minute. Then you can write your first piece.</p>
         </div>
 
         <form onSubmit={handleSubmit} noValidate className={styles.form}>
@@ -127,7 +142,8 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
             Log in
           </button>
         </p>
-      </Card>
+      </div>
+      </div>
     </div>
   );
 }

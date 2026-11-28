@@ -2,22 +2,27 @@
    Writewise Design Tokens
    ============================================= */
 :root {
+  /* Brand (from writewiselogos/) */
+  --brand-teal: #1a7e6f;
+  --brand-ink:  #1f2e4a;
+
   /* Colors */
   --color-bg:          #f7f4ef;       /* warm off-white */
   --color-surface:     #ffffff;
   --color-surface-alt: #f0ebe2;       /* warm tinted card bg */
   --color-border:      #d8d0c4;
-  --color-text:        #1a2744;       /* deep navy */
+  --color-text:        #1f2e4a;       /* ink navy, from the wordmark */
   --color-text-muted:  #5a6480;
-  --color-accent:      #217a6e;       /* accessible teal/green */
-  --color-accent-dark: #195f56;
+  --color-accent:      #1a7e6f;       /* nib teal, from the logo mark */
+  --color-accent-dark: #135f54;
   --color-accent-light:#e6f7f5;
   --color-success:     #2d6a4f;
   --color-warning:     #e76f51;
   --color-error:       #c0392b;
 
   /* Typography */
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Archivo', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Archivo', 'Segoe UI', system-ui, sans-serif; /* set heavy and slightly wide, like the wordmark */
   --font-page: 'Literata', Georgia, 'Times New Roman', serif;   /* the learner's own writing */
   --font-pen:  'Caveat', 'Segoe Print', 'Bradley Hand', cursive; /* corrections, like a teacher's pen */
 

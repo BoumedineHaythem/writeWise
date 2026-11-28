@@ -97,6 +97,9 @@ test('writing sessions, feedback and progress', async () => {
   assert.equal(progress.totals.currentStreak, 1);
   assert.equal(progress.sessionsThisWeek, 1);
   assert.equal(progress.weekly.length, 6);
+  assert.equal(progress.days.length, 7);
+  assert.equal(progress.days[6].today, true);
+  assert.equal(progress.days[6].sessions, 1);
   assert.equal(progress.focusAreas.length, 4);
 
   // other users can't see it

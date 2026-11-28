@@ -31,7 +31,7 @@ export function locateCorrections(text, corrections) {
  * The learner's text with each correction marked the way a teacher would:
  * a coloured wavy underline, and the fix written above it in "pen".
  */
-export default function MarkedText({ text, corrections, selected, onSelect }) {
+export default function MarkedText({ text, corrections, selected, onSelect, interactive = true }) {
   const ranges = useMemo(() => locateCorrections(text, corrections), [text, corrections]);
 
   const parts = [];
@@ -40,6 +40,21 @@ export default function MarkedText({ text, corrections, selected, onSelect }) {
     if (r.start > pos) parts.push(text.slice(pos, r.start));
     const c = corrections[r.index];
     const isSelected = selected === r.index;
+    const ruby = (
+      <ruby>
+        <span className={styles.original}>{text.slice(r.start, r.end)}</span>
+        <rt className={styles.fix} aria-hidden="true">{c.suggestion}</rt>
+      </ruby>
+    );
+    if (!interactive) {
+      parts.push(
+        <span key={r.index} className={styles.mark} data-type={c.type} aria-label={`${c.original}, should be ${c.suggestion}`}>
+          {ruby}
+        </span>
+      );
+      pos = r.end;
+      continue;
+    }
     parts.push(
       <button
         key={r.index}
@@ -51,10 +66,7 @@ export default function MarkedText({ text, corrections, selected, onSelect }) {
         aria-label={`${c.original}, should be ${c.suggestion}`}
         onClick={() => onSelect?.(isSelected ? null : r.index)}
       >
-        <ruby>
-          <span className={styles.original}>{text.slice(r.start, r.end)}</span>
-          <rt className={styles.fix} aria-hidden="true">{c.suggestion}</rt>
-        </ruby>
+        {ruby}
       </button>
     );
     pos = r.end;

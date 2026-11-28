@@ -7,6 +7,7 @@ const EMPTY = {
   weeklyGoal: 3,
   sessionsThisWeek: 0,
   weekly: [],
+  days: [],
   focusAreas: mockFocusAreas.map((a) => ({ ...a, progress: 0 })),
   sessions: [],
 };

@@ -7,7 +7,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: calc(100vh - 4.5rem);
   overflow-x: clip;
-  font-family: 'Helvetica Neue', Helvetica, 'Nimbus Sans', Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--color-text);
 }
 
@@ -174,7 +174,7 @@
 }
 
 .sub {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) 0 var(--space-6);
   font-size: var(--font-size-lg);
   color: var(--color-text-muted);
 }

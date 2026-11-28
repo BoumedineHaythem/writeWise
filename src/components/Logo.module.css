@@ -1,0 +1,18 @@
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--logo-h) * 0.45);
+  line-height: 0;
+}
+
+.mark {
+  flex: none;
+  /* the W sits slightly below the wordmark's x-height in the artwork */
+  transform: translateY(calc(var(--logo-h) * 0.04));
+}
+
+.wordmark {
+  height: var(--logo-h);
+  width: auto;
+  user-select: none;
+}

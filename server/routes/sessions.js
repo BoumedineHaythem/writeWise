@@ -157,7 +157,19 @@ router.get('/progress', (req, res) => {
     return { id: a.id, label: a.label, progress: vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length) : 0 };
   });
 
+  // The last 7 days, oldest first, for a week strip.
+  const countByDay = {};
+  for (const r of rows) {
+    const d = dayNumber(r.created_at, tzOffset);
+    countByDay[d] = (countByDay[d] || 0) + 1;
+  }
+  const lastSevenDays = [];
+  for (let d = today - 6; d <= today; d++) {
+    lastSevenDays.push({ date: dayToDate(d).toISOString().slice(0, 10), sessions: countByDay[d] || 0, today: d === today });
+  }
+
   res.json({
+    days: lastSevenDays,
     totals: {
       totalSessions: rows.length,
       totalWords: rows.reduce((a, r) => a + r.word_count, 0),

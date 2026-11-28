@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,500&family=Caveat:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,600;100,700;100,800;125,800&family=Literata:opsz,wght@7..72,400;7..72,500&family=Caveat:wght@500;600&display=swap');
 @import './tokens.css';
 
 /* =============================================
@@ -19,6 +19,8 @@ html {
 
 body {
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
   font-size: var(--font-size-base);
   line-height: 1.6;
   color: var(--color-text);
@@ -42,6 +44,15 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 1.25;
   font-weight: 700;
   color: var(--color-text);
+}
+
+/* Page titles echo the wordmark: heavy, slightly wide, tight. */
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
 }
 
 h1 { font-size: var(--font-size-4xl); }

@@ -1,265 +1,206 @@
-import React, { useRef, useLayoutEffect } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import React, { useEffect, useState } from 'react';
 import Button from '../components/Button';
-import Card from '../components/Card';
-import ProgressBar from '../components/ProgressBar';
-import Tilt from '../components/Tilt';
 import useProgress, { formatDate } from '../hooks/useProgress';
+import { api } from '../api/client';
+import { mockWritingPrompts } from '../data/mockData';
 import styles from './DashboardPage.module.css';
 
-gsap.registerPlugin(ScrollTrigger);
+const WEEKDAY = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' });
 
-/** Splits a heading into masked words so GSAP can slide them up one by one. */
-function Words({ text }) {
-  return text.split(' ').map((word, i, all) => (
-    <React.Fragment key={i}>
-      <span className={styles.wordMask}>
-        <span className={styles.word} data-anim="word">{word}</span>
-      </span>
-      {i < all.length - 1 ? ' ' : null}
-    </React.Fragment>
-  ));
+function greeting(date = new Date()) {
+  const h = date.getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
+function streakLine(streak, wroteToday) {
+  if (streak === 0) return 'Write something today to start a streak.';
+  if (!wroteToday) return `You’re on a ${streak}-day streak. Write today to keep it going.`;
+  return streak === 1 ? 'You wrote today. Come back tomorrow to start a streak.' : `${streak} days in a row. Nice work.`;
+}
+
+/**
+ * The home screen after login, built around one question: what should I do today?
+ */
 export default function DashboardPage({ onNavigate, userName }) {
-  const root = useRef(null);
-  const name = userName || 'there';
-  const { data, loading } = useProgress(3);
-  const { weeklyGoal, sessionsThisWeek, focusAreas, sessions } = data;
-  const goalPercent = Math.round((sessionsThisWeek / weeklyGoal) * 100);
-  const ringPercent = Math.min(100, goalPercent);
+  const { data, loading, error } = useProgress(4);
+  const [prompt, setPrompt] = useState(null);
+  const [practiceCount, setPracticeCount] = useState(null);
 
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia();
+  useEffect(() => {
+    const day = Math.floor(Date.now() / 86400000);
+    api
+      .prompts()
+      .then((list) => setPrompt(list[day % list.length]))
+      .catch(() => setPrompt(mockWritingPrompts[day % mockWritingPrompts.length]));
+    api
+      .practice()
+      .then((p) => setPracticeCount(p.starter ? 0 : p.words.length))
+      .catch(() => {});
+  }, []);
 
-    // Everything below is skipped when the visitor has asked for reduced motion.
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const cleanups = [];
-      const all = (sel) => gsap.utils.toArray(sel, root.current);
-
-      /* 1. Welcome header */
-      gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .from('[data-anim="word"]', { yPercent: 115, duration: 0.9, stagger: 0.07 })
-        .from('[data-anim="fade"]', { opacity: 0, y: 20, duration: 0.7, stagger: 0.1 }, 0.35);
-
-      /* 2. Weekly goal: card rises, ring draws, numbers count up */
-      const goalTrigger = { trigger: '[data-anim="goal"]', start: 'top 88%', once: true };
-      gsap.from('[data-anim="goal"]', { opacity: 0, y: 40, duration: 0.9, ease: 'power3.out', scrollTrigger: goalTrigger });
-      gsap.fromTo(
-        '[data-anim="ring"]',
-        { strokeDashoffset: 100 },
-        { strokeDashoffset: 100 - ringPercent, duration: 1.5, delay: 0.25, ease: 'power3.out', scrollTrigger: goalTrigger }
-      );
-      all('[data-count]').forEach((el) => {
-        const to = Number(el.dataset.count);
-        const counter = { v: 0 };
-        el.textContent = '0';
-        gsap.to(counter, {
-          v: to,
-          duration: 1.4,
-          delay: 0.25,
-          ease: 'power2.out',
-          scrollTrigger: goalTrigger,
-          onUpdate: () => {
-            el.textContent = String(Math.round(counter.v));
-          },
-        });
-        cleanups.push(() => {
-          el.textContent = String(to);
-        });
-      });
-
-      /* 3. Focus cards and activity rows rise in as you scroll */
-      const rise = (items, vars) => {
-        if (!items.length) return;
-        gsap.set(items, { opacity: 0, ...vars });
-        ScrollTrigger.batch(items, {
-          start: 'top 92%',
-          once: true,
-          onEnter: (batch) =>
-            gsap.to(batch, {
-              opacity: 1,
-              x: 0,
-              y: 0,
-              duration: 0.85,
-              stagger: 0.1,
-              ease: 'power3.out',
-              clearProps: 'transform',
-            }),
-        });
-      };
-      rise(all('[data-anim="focus"]'), { y: 48 });
-      rise(all('[data-anim="activity"]'), { x: 36 });
-
-      /* 4. Closing card */
-      gsap.from('[data-anim="start"]', {
-        opacity: 0,
-        y: 40,
-        scale: 0.97,
-        duration: 1,
-        ease: 'power3.out',
-        scrollTrigger: { trigger: '[data-anim="start"]', start: 'top 90%', once: true },
-      });
-
-      /* 5. Magnetic buttons */
-      if (window.matchMedia('(pointer: fine)').matches) {
-        all('[data-magnet]').forEach((el) => {
-          const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3' });
-          const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3' });
-          const move = (e) => {
-            const r = el.getBoundingClientRect();
-            const dx = e.clientX - (r.left + r.width / 2);
-            const dy = e.clientY - (r.top + r.height / 2);
-            if (Math.hypot(dx, dy) < 150) {
-              xTo(dx * 0.3);
-              yTo(dy * 0.3);
-            } else {
-              xTo(0);
-              yTo(0);
-            }
-          };
-          window.addEventListener('pointermove', move, { passive: true });
-          cleanups.push(() => window.removeEventListener('pointermove', move));
-        });
-      }
-
-      return () => cleanups.forEach((fn) => fn());
-    }, root);
-
-    document.fonts?.ready.then(() => ScrollTrigger.refresh());
-    return () => mm.revert();
-  }, [goalPercent, ringPercent, loading]);
+  const { totals, weeklyGoal, sessionsThisWeek, focusAreas, sessions, days } = data;
+  const wroteToday = days.some((d) => d.today && d.sessions > 0);
+  const goalMet = sessionsThisWeek >= weeklyGoal;
+  const hasWriting = totals.totalSessions > 0;
+  const weakest = hasWriting ? [...focusAreas].sort((a, b) => a.progress - b.progress)[0] : null;
 
   return (
-    <div className={styles.page} ref={root}>
+    <div className={styles.page}>
       <div className={['container', styles.inner].join(' ')}>
-
-        {/* ── Welcome ── */}
-        <section className={styles.welcome} aria-labelledby="welcome-heading">
-          <div className={styles.welcomeText}>
-            <h1 id="welcome-heading" className={styles.title}>
-              <Words text={`Welcome back, ${name}`} />
-            </h1>
-            <p className={styles.welcomeSub} data-anim="fade">
-              You&apos;re doing great. Keep building your writing habit.
+        <header className={styles.header}>
+          <h1 className={styles.title}>
+            {greeting()}, {userName || 'there'}
+          </h1>
+          {!loading && <p className={styles.sub}>{streakLine(totals.currentStreak, wroteToday)}</p>}
+          {error && (
+            <p className={styles.error} role="alert">
+              Couldn&apos;t load your progress: {error}
             </p>
-          </div>
-          <div className={styles.welcomeAction} data-anim="fade">
-            <span className={styles.magnet} data-magnet>
-              <Button size="lg" onClick={() => onNavigate('workspace')}>
-                Continue writing
-              </Button>
-            </span>
-          </div>
-        </section>
+          )}
+        </header>
 
-        {/* ── Weekly goal ── */}
-        <Card className={styles.goalCard} data-anim="goal">
-          <div className={styles.goalText}>
-            <h2 className={styles.cardTitle}>Weekly goal</h2>
-            <p className={styles.goalBig}>
-              <span data-count={sessionsThisWeek}>{sessionsThisWeek}</span>
-              <span className={styles.goalOf}> / {weeklyGoal}</span>
-            </p>
-            <p className={styles.goalCaption}>
-              {sessionsThisWeek} of {weeklyGoal} sessions completed this week
-            </p>
-            {sessionsThisWeek >= weeklyGoal && (
-              <p className={styles.goalComplete} role="status">
-                You&apos;ve hit your weekly goal. Nice work!
-              </p>
-            )}
-          </div>
-
-          <div className={styles.ringWrap} role="img" aria-label={`${goalPercent}% of weekly goal reached`}>
-            <svg viewBox="0 0 120 120" className={styles.ring} aria-hidden="true">
-              <circle cx="60" cy="60" r="52" pathLength="100" className={styles.ringTrack} />
-              <circle
-                cx="60"
-                cy="60"
-                r="52"
-                pathLength="100"
-                className={styles.ringFill}
-                style={{ strokeDashoffset: 100 - ringPercent }}
-                data-anim="ring"
-              />
-            </svg>
-            <span className={styles.ringLabel} aria-hidden="true">
-              <span data-count={goalPercent}>{goalPercent}</span>%
-            </span>
-          </div>
-        </Card>
-
-        <div className={styles.twoCol}>
-          {/* ── Focus areas ── */}
-          <section className={styles.focusCol} aria-labelledby="focus-heading">
-            <h2 id="focus-heading" className={styles.sectionTitle}>Your focus areas</h2>
-            <div className={styles.focusList}>
-              {focusAreas.map((area) => (
-                <Tilt key={area.id} max={6}>
-                  <Card variant="flat" className={styles.focusCard} data-anim="focus">
-                    <div className={styles.focusHeader}>
-                      <span className={styles.focusLabel}>{area.label}</span>
-                      <span className={styles.focusPct}>{area.progress}%</span>
-                    </div>
-                    <p className={styles.focusDesc}>{area.description}</p>
-                    <ProgressBar value={area.progress} label={`${area.label} progress`} size="sm" />
-                  </Card>
-                </Tilt>
-              ))}
-            </div>
-          </section>
-
-          {/* ── Recent activity ── */}
-          <section className={styles.activityCol} aria-labelledby="activity-heading">
-            <h2 id="activity-heading" className={styles.sectionTitle}>Recent activity</h2>
-            <div className={styles.activityList}>
-              {!loading && sessions.length === 0 && (
-                <Card className={styles.activityCard}>
-                  <p className={styles.activityPrompt}>No writing yet. Your sessions will appear here.</p>
-                  <Button size="sm" onClick={() => onNavigate('workspace')}>Start your first session</Button>
-                </Card>
-              )}
-              {sessions.map((item) => (
-                <Card key={item.id} className={styles.activityCard} data-anim="activity">
-                  <div className={styles.activityTop}>
-                    <span className={styles.activityDate}>{formatDate(item.createdAt)}</span>
-                    <span className={styles.activityStatus}>Reviewed</span>
-                  </div>
-                  <p className={styles.activityPrompt}>&ldquo;{item.prompt}&rdquo;</p>
-                  <div className={styles.activityMeta}>
-                    <span>{item.wordCount} words</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{item.focusLabel}</span>
-                  </div>
-                </Card>
-              ))}
-              <Button variant="ghost" size="sm" onClick={() => onNavigate('progress')}>
-                View full progress
-              </Button>
-            </div>
-          </section>
-        </div>
-
-        {/* ── Start writing ── */}
-        <Card variant="accent" className={styles.startCard} data-anim="start">
-          <div className={styles.startInner}>
-            <div>
-              <h2 className={styles.startTitle}>Ready for today&apos;s session?</h2>
-              <p className={styles.startSub}>
-                A new prompt is waiting. Even ten minutes of writing makes a difference.
-              </p>
-            </div>
-            <span className={styles.magnet} data-magnet>
+        <div className={styles.top}>
+          {/* ── Today ── */}
+          <section className={styles.today} aria-labelledby="today-heading">
+            <h2 id="today-heading" className={styles.todayLabel}>
+              {wroteToday ? 'Write another piece' : 'Today’s writing'}
+            </h2>
+            <p className={styles.todayPrompt}>{prompt ?? ' '}</p>
+            <div className={styles.todayActions}>
               <Button size="lg" onClick={() => onNavigate('workspace')}>
                 Start writing
               </Button>
-            </span>
-          </div>
-        </Card>
+              {weakest && (
+                <p className={styles.todayHint}>
+                  Focus on <strong>{weakest.label.toLowerCase()}</strong>, your lowest area right now.
+                </p>
+              )}
+            </div>
+          </section>
 
+          {/* ── This week ── */}
+          <section className={styles.week} aria-labelledby="week-heading">
+            <h2 id="week-heading" className={styles.sectionTitle}>
+              This week
+            </h2>
+            <ol className={styles.days} aria-label="Writing in the last 7 days">
+              {days.map((d) => (
+                <li
+                  key={d.date}
+                  className={[styles.day, d.sessions ? styles.dayDone : '', d.today ? styles.dayToday : ''].join(' ')}
+                  aria-label={`${WEEKDAY(d.date)}${d.today ? ' (today)' : ''}: ${
+                    d.sessions ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'}` : 'no writing'
+                  }`}
+                >
+                  <span className={styles.dayDot} aria-hidden="true" />
+                  <span className={styles.dayName} aria-hidden="true">
+                    {WEEKDAY(d.date).slice(0, 2)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+
+            <div className={styles.goal}>
+              <p className={styles.goalText}>
+                <strong>
+                  {sessionsThisWeek} of {weeklyGoal}
+                </strong>{' '}
+                sessions for your weekly goal
+              </p>
+              <div className={styles.goalBar} aria-hidden="true">
+                {Array.from({ length: weeklyGoal }, (_, i) => (
+                  <span key={i} className={i < sessionsThisWeek ? styles.goalFilled : ''} />
+                ))}
+              </div>
+              {goalMet && <p className={styles.goalMet}>Goal reached this week.</p>}
+            </div>
+
+            <dl className={styles.stats}>
+              <div>
+                <dt>Streak</dt>
+                <dd>{totals.currentStreak}</dd>
+              </div>
+              <div>
+                <dt>Best</dt>
+                <dd>{totals.longestStreak}</dd>
+              </div>
+              <div>
+                <dt>Words</dt>
+                <dd>{totals.totalWords.toLocaleString()}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <div className={styles.bottom}>
+          {/* ── Focus areas ── */}
+          <section aria-labelledby="focus-heading">
+            <h2 id="focus-heading" className={styles.sectionTitle}>
+              Focus areas
+            </h2>
+            {hasWriting ? (
+              <ul className={styles.areas}>
+                {focusAreas.map((a) => (
+                  <li key={a.id} className={styles.area}>
+                    <div className={styles.areaHead}>
+                      <span className={styles.areaName}>{a.label}</span>
+                      <span className={styles.areaScore}>{a.progress}</span>
+                    </div>
+                    <span className={styles.areaBar} aria-hidden="true">
+                      <span style={{ width: `${a.progress}%` }} />
+                    </span>
+                    <p className={styles.areaDesc}>{a.description}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.empty}>
+                Scores for grammar, vocabulary, sentence structure and coherence appear after your first piece.
+              </p>
+            )}
+            {hasWriting && <p className={styles.note}>Average of your last five pieces, out of 100.</p>}
+          </section>
+
+          {/* ── Recent writing + practice ── */}
+          <section aria-labelledby="recent-heading">
+            <h2 id="recent-heading" className={styles.sectionTitle}>
+              Recent writing
+            </h2>
+            {sessions.length > 0 ? (
+              <ul className={styles.recent}>
+                {sessions.map((s) => (
+                  <li key={s.id} className={styles.recentItem}>
+                    <p className={styles.recentPrompt}>{s.prompt}</p>
+                    <p className={styles.recentMeta}>
+                      {formatDate(s.createdAt)}, {s.wordCount} words. Focus next: {s.focusLabel.toLowerCase()}.
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              !loading && <p className={styles.empty}>Your writing will be listed here.</p>
+            )}
+            {sessions.length > 0 && (
+              <button type="button" className={styles.link} onClick={() => onNavigate('progress')}>
+                See all your progress
+              </button>
+            )}
+
+            {practiceCount > 0 && (
+              <div className={styles.practice}>
+                <p>
+                  <strong>
+                    {practiceCount} {practiceCount === 1 ? 'word' : 'words'}
+                  </strong>{' '}
+                  from your writing {practiceCount === 1 ? 'is' : 'are'} waiting in Practice.
+                </p>
+                <Button variant="secondary" size="sm" onClick={() => onNavigate('practice')}>
+                  Practise now
+                </Button>
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

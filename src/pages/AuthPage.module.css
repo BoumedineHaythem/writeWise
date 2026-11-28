@@ -97,3 +97,109 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ── Sign-up: split layout matching the login page ── */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: calc(100vh - 4.5rem);
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-6);
+  padding: var(--space-12) clamp(var(--space-6), 6vw, var(--space-16));
+  background: var(--brand-ink);
+  color: #fff;
+}
+
+.asideTitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 1.2rem + 2vw, 2.8rem);
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  max-width: 16ch;
+}
+
+.asideList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.asideList li {
+  position: relative;
+  padding-left: var(--space-6);
+}
+
+.asideList li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.9rem;
+  height: 2px;
+  background: #7fd3c4;
+}
+
+.asideSample {
+  margin-top: var(--space-4);
+  font-family: var(--font-page);
+  font-size: 1.3rem;
+  line-height: 2.6;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.asideFix {
+  position: relative;
+  text-decoration: underline wavy #f29b85;
+  text-underline-offset: 5px;
+}
+
+.asideFix::before {
+  content: attr(data-fix);
+  position: absolute;
+  left: 50%;
+  bottom: 1.35em;
+  transform: translateX(-50%) rotate(-3deg);
+  font-family: var(--font-pen);
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1;
+  color: #f29b85;
+  white-space: nowrap;
+}
+
+.formSide {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-12) var(--space-6);
+}
+
+.formSide .authCard {
+  max-width: 400px;
+}
+
+.formSide .authTitle {
+  font-size: clamp(1.8rem, 1.4rem + 1.2vw, 2.3rem);
+}
+
+@media (max-width: 860px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .aside {
+    padding: var(--space-8) var(--space-6);
+    gap: var(--space-4);
+  }
+  .asideSample {
+    display: none;
+  }
+}
