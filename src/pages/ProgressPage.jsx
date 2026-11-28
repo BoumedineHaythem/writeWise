@@ -1,184 +1,205 @@
 import React from 'react';
 import Button from '../components/Button';
-import Card from '../components/Card';
-import ProgressBar from '../components/ProgressBar';
+import { ScoreSparkline, WeekBars } from '../components/ProgressCharts';
 import useProgress, { formatDate } from '../hooks/useProgress';
 import styles from './ProgressPage.module.css';
 
+const TYPE_LABEL = {
+  spelling: 'Spelling',
+  grammar: 'Grammar',
+  punctuation: 'Punctuation',
+  'word-choice': 'Word choice',
+  style: 'Style',
+};
+
+const LEVEL_NAME = {
+  A1: 'Beginner', A2: 'Elementary', B1: 'Intermediate', B2: 'Upper intermediate', C1: 'Advanced', C2: 'Proficient',
+};
+
+const average = (scores) => {
+  const v = Object.values(scores || {});
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
+};
+
 export default function ProgressPage({ onNavigate }) {
-  const { data, loading, error } = useProgress(50);
-  const { totalSessions, totalWords, currentStreak, longestStreak } = data.totals;
-  // Pre-compute max words once — used to scale the activity bars (at least 1 to avoid dividing by 0)
-  const maxWeeklyWords = Math.max(1, ...data.weekly.map((r) => r.words));
+  const { data, loading, error } = useProgress(50, 8);
+  const { totals, timeline, focusAreas, weekly, mistakeTypes, topMisspellings, latestLevel, sessions } = data;
+  const hasWriting = totals.totalSessions > 0;
+  const firstDate = timeline[0]?.createdAt;
+  const maxType = Math.max(1, ...mistakeTypes.map((m) => m.count));
 
   return (
     <div className={styles.page}>
       <div className={['container', styles.inner].join(' ')}>
-
-        {/* ── Page header ── */}
-        <div className={styles.pageHeader}>
+        <header className={styles.header}>
           <div>
-            <h1 className={styles.pageTitle}>Your progress</h1>
-            <p className={styles.pageSub}>
-              A snapshot of your writing journey — keep it up!
-            </p>
+            <h1 className={styles.title}>Your progress</h1>
+            {!loading && (
+              <p className={styles.sub}>
+                {hasWriting
+                  ? `${totals.totalSessions} ${totals.totalSessions === 1 ? 'piece' : 'pieces'} and ${totals.totalWords.toLocaleString()} words since ${formatDate(firstDate)}.`
+                  : 'Your progress starts with your first piece of writing.'}
+              </p>
+            )}
           </div>
-          <Button onClick={() => onNavigate('workspace')}>
-            Start a new session
-          </Button>
-        </div>
+          <Button onClick={() => onNavigate('workspace')}>Write something</Button>
+        </header>
 
         {error && (
-          <div className={styles.sampleNotice} role="alert">
-            <strong>Couldn&apos;t load your progress: </strong>
-            {error}
-          </div>
+          <p className={styles.error} role="alert">
+            Couldn&apos;t load your progress: {error}
+          </p>
         )}
-        {!loading && !error && totalSessions === 0 && (
-          <div className={styles.sampleNotice} role="note">
-            <span aria-hidden="true">📊 </span>
-            Finish your first writing session and your progress will start to appear here.
+
+        {!loading && !hasWriting && !error && (
+          <div className={styles.empty}>
+            <p>
+              Write one piece and this page will show your scores in grammar, vocabulary, sentence structure and coherence, the
+              mistakes you make most, and every piece you&apos;ve written.
+            </p>
+            <Button size="lg" onClick={() => onNavigate('workspace')}>
+              Write your first piece
+            </Button>
           </div>
         )}
 
-        {/* ── Stat tiles ── */}
-        <section aria-labelledby="stats-heading">
-          <h2 id="stats-heading" className="sr-only">Overall statistics</h2>
-          <div className={styles.statsGrid}>
-            {[
-              { value: totalSessions, label: 'Total sessions', icon: '📝' },
-              { value: totalWords.toLocaleString(), label: 'Words written', icon: '✍️' },
-              { value: `${currentStreak} ${currentStreak === 1 ? 'day' : 'days'}`, label: 'Current streak', icon: '🔥' },
-              { value: `${longestStreak} ${longestStreak === 1 ? 'day' : 'days'}`, label: 'Longest streak', icon: '🏆' },
-            ].map((stat) => (
-              <Card key={stat.label} variant="flat" className={styles.statTile}>
-                <span className={styles.statIcon} aria-hidden="true">{stat.icon}</span>
-                <span className={styles.statValue} aria-label={`${stat.label}: ${stat.value}`}>
-                  {stat.value}
-                </span>
-                <span className={styles.statLabel}>{stat.label}</span>
-              </Card>
-            ))}
-          </div>
-        </section>
+        {hasWriting && (
+          <>
+            {/* ── Summary ── */}
+            <dl className={styles.stats}>
+              <div>
+                <dt>Pieces</dt>
+                <dd>{totals.totalSessions}</dd>
+              </div>
+              <div>
+                <dt>Words</dt>
+                <dd>{totals.totalWords.toLocaleString()}</dd>
+              </div>
+              <div>
+                <dt>Current streak</dt>
+                <dd>
+                  {totals.currentStreak} <small>{totals.currentStreak === 1 ? 'day' : 'days'}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Best streak</dt>
+                <dd>
+                  {totals.longestStreak} <small>{totals.longestStreak === 1 ? 'day' : 'days'}</small>
+                </dd>
+              </div>
+              {latestLevel && (
+                <div>
+                  <dt>Latest level</dt>
+                  <dd>
+                    <span className={styles.level}>{latestLevel}</span> <small>{LEVEL_NAME[latestLevel]}</small>
+                  </dd>
+                </div>
+              )}
+            </dl>
 
-        {/* ── Weekly breakdown ── */}
-        <section aria-labelledby="weekly-heading">
-          <h2 id="weekly-heading" className={styles.sectionTitle}>
-            Session history by week
-          </h2>
-          <Card
-            className={styles.weeklyCard}
-            role="region"
-            aria-label="Scrollable weekly activity table"
-            tabIndex={0}
-          >
-            <table className={styles.table} aria-label="Weekly session and word count history">
-              <thead>
-                <tr>
-                  <th scope="col">Week</th>
-                  <th scope="col">Sessions</th>
-                  <th scope="col">Words written</th>
-                  <th scope="col" aria-label="Activity bar">Activity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.weekly.map((row) => {
-                  const barWidth = Math.round((row.words / maxWeeklyWords) * 100);
+            {/* ── Scores over time ── */}
+            <section aria-labelledby="scores-heading">
+              <div className={styles.sectionHead}>
+                <h2 id="scores-heading" className={styles.sectionTitle}>
+                  Scores over time
+                </h2>
+                <p className={styles.sectionNote}>Each dot is one piece of writing, scored out of 100.</p>
+              </div>
+              <div className={styles.sparks}>
+                {focusAreas.map((a) => (
+                  <ScoreSparkline
+                    key={a.id}
+                    label={a.label}
+                    points={timeline
+                      .filter((t) => typeof t.scores?.[a.id] === 'number')
+                      .map((t) => ({ id: t.id, createdAt: t.createdAt, score: t.scores[a.id] }))}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <div className={styles.twoCol}>
+              {/* ── Words per week ── */}
+              <section aria-labelledby="weeks-heading">
+                <h2 id="weeks-heading" className={styles.sectionTitle}>
+                  Words per week
+                </h2>
+                <WeekBars weeks={weekly} />
+              </section>
+
+              {/* ── Mistakes ── */}
+              <section aria-labelledby="mistakes-heading">
+                <h2 id="mistakes-heading" className={styles.sectionTitle}>
+                  What you fix most
+                </h2>
+                {mistakeTypes.length > 0 ? (
+                  <ul className={styles.types}>
+                    {mistakeTypes.map((m) => (
+                      <li key={m.type}>
+                        <span className={styles.typeLabel}>{TYPE_LABEL[m.type] || m.type}</span>
+                        <span className={styles.typeBar} aria-hidden="true">
+                          <span style={{ width: `${(m.count / maxType) * 100}%` }} />
+                        </span>
+                        <span className={styles.typeCount}>{m.count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className={styles.muted}>No corrections yet. Nice!</p>
+                )}
+
+                {topMisspellings.length > 0 && (
+                  <div className={styles.misspell}>
+                    <p className={styles.misspellTitle}>Words you misspell</p>
+                    <ul className={styles.misspellList}>
+                      {topMisspellings.map((m) => (
+                        <li key={m.word}>
+                          <s>{m.mistake}</s> <span className={styles.fix}>{m.word}</span>
+                          {m.count > 1 && <span className={styles.times}> ×{m.count}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                    <button type="button" className={styles.link} onClick={() => onNavigate('practice')}>
+                      Practise these words
+                    </button>
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* ── History ── */}
+            <section aria-labelledby="history-heading">
+              <div className={styles.sectionHead}>
+                <h2 id="history-heading" className={styles.sectionTitle}>
+                  Everything you&apos;ve written
+                </h2>
+                <p className={styles.sectionNote}>Open a piece to see its marks, feedback and improved version.</p>
+              </div>
+              <ol className={styles.history}>
+                {sessions.map((s) => {
+                  const level = timeline.find((t) => t.id === s.id)?.level;
+                  const avg = average(s.scores);
                   return (
-                    <tr key={row.weekStart}>
-                      <td className={styles.weekCell}>{row.label}</td>
-                      <td className={styles.numCell}>{row.sessions}</td>
-                      <td className={styles.numCell}>{row.words}</td>
-                      <td className={styles.barCell}>
-                        <div
-                          className={styles.activityBar}
-                          role="presentation"
-                          aria-hidden="true"
-                        >
-                          <div
-                            className={styles.activityFill}
-                            style={{ width: `${barWidth}%` }}
-                          />
-                        </div>
-                      </td>
-                    </tr>
+                    <li key={s.id}>
+                      <button type="button" className={styles.piece} onClick={() => onNavigate('session', s.id)}>
+                        <span className={styles.pieceDate}>{formatDate(s.createdAt)}</span>
+                        <span className={styles.piecePrompt}>{s.prompt}</span>
+                        <span className={styles.pieceMeta}>
+                          {s.wordCount} words
+                          {level && <span className={styles.pieceLevel}>{level}</span>}
+                          {avg !== null && <span>Average {avg}</span>}
+                        </span>
+                        <span className={styles.pieceOpen} aria-hidden="true">
+                          Open
+                        </span>
+                      </button>
+                    </li>
                   );
                 })}
-              </tbody>
-            </table>
-          </Card>
-        </section>
-
-        {/* ── Focus areas ── */}
-        <section aria-labelledby="focus-heading">
-          <h2 id="focus-heading" className={styles.sectionTitle}>
-            Focus area progress
-          </h2>
-          <div className={styles.focusGrid}>
-            {data.focusAreas.map((area) => (
-              <Card key={area.id} className={styles.focusCard}>
-                <div className={styles.focusHeader}>
-                  <span className={styles.focusIcon} aria-hidden="true">{area.icon}</span>
-                  <div>
-                    <h3 className={styles.focusTitle}>{area.label}</h3>
-                    <p className={styles.focusDesc}>{area.description}</p>
-                  </div>
-                </div>
-                <ProgressBar
-                  value={area.progress}
-                  label={`${area.label} progress`}
-                  size="md"
-                />
-                <p className={styles.focusComment}>
-                  {area.progress < 50
-                    ? 'Still growing — keep practising!'
-                    : area.progress < 75
-                    ? 'Good progress. Push a little further!'
-                    : 'Strong area — well done!'}
-                </p>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Completed sessions list ── */}
-        <section aria-labelledby="sessions-heading">
-          <h2 id="sessions-heading" className={styles.sectionTitle}>
-            Completed practice sessions
-          </h2>
-          <Card className={styles.sessionsCard}>
-            <ul className={styles.sessionList} aria-label="Completed practice sessions">
-              {data.sessions.length === 0 && (
-                <li className={styles.sessionItem}>
-                  <p className={styles.sessionPrompt}>No completed sessions yet.</p>
-                </li>
-              )}
-              {data.sessions.map((s) => (
-                <li key={s.id} className={styles.sessionItem}>
-                  <div className={styles.sessionMeta}>
-                    <span className={styles.sessionDate}>{formatDate(s.createdAt)}</span>
-                    <span className={styles.sessionWords}>{s.wordCount} words</span>
-                    <span className={styles.sessionFocus}>{s.focusLabel}</span>
-                  </div>
-                  <p className={styles.sessionPrompt}>&ldquo;{s.prompt}&rdquo;</p>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </section>
-
-        {/* CTA */}
-        <Card variant="accent" className={styles.ctaCard}>
-          <h2 className={styles.ctaTitle}>Keep the momentum going</h2>
-          <p className={styles.ctaSub}>
-            Consistent short sessions build real improvement. What will you write today?
-          </p>
-          <Button size="lg" onClick={() => onNavigate('workspace')}>
-            Start writing now
-          </Button>
-        </Card>
-
+              </ol>
+            </section>
+          </>
+        )}
       </div>
     </div>
   );

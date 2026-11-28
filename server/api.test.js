@@ -100,6 +100,10 @@ test('writing sessions, feedback and progress', async () => {
   assert.equal(progress.days.length, 7);
   assert.equal(progress.days[6].today, true);
   assert.equal(progress.days[6].sessions, 1);
+  assert.equal(progress.timeline.length, 1);
+  assert.equal(progress.timeline[0].scores.grammar, created.body.session.feedback.scores.grammar);
+  assert.ok(progress.mistakeTypes.find((m) => m.type === 'spelling').count >= 2);
+  assert.deepEqual(progress.topMisspellings.map((m) => m.word).sort(), ['definitely', 'receive']);
   assert.equal(progress.focusAreas.length, 4);
 
   // other users can't see it

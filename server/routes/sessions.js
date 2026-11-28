@@ -114,11 +114,42 @@ const weekStart = (day) => day - ((day + 3) % 7);
 const dayToDate = (day) => new Date(day * DAY);
 const fmt = (day) => dayToDate(day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
+/** Per-piece scores over time, mistake counts by kind, and the most frequent misspellings. */
+function writingHistory(rows) {
+  const timeline = [];
+  const mistakeTypes = {};
+  const misspellings = {};
+  let latestLevel = null;
+  for (const r of rows) {
+    const fb = JSON.parse(r.feedback_json);
+    if (fb.level) latestLevel = fb.level;
+    timeline.push({ id: r.id, createdAt: r.created_at, wordCount: r.word_count, scores: JSON.parse(r.scores_json), level: fb.level ?? null });
+    for (const c of fb.corrections || []) mistakeTypes[c.type] = (mistakeTypes[c.type] || 0) + 1;
+    for (const m of fb.mistakes || []) {
+      const key = String(m.word || '').toLowerCase();
+      // skip capital-letter fixes ("sunday" → "Sunday"): not a spelling to practise
+      if (!key || key === String(m.mistake || '').toLowerCase()) continue;
+      misspellings[key] ??= { word: key, mistake: String(m.mistake || '').toLowerCase(), count: 0 };
+      misspellings[key].count += 1;
+    }
+  }
+  return {
+    timeline,
+    latestLevel,
+    mistakeTypes: Object.entries(mistakeTypes)
+      .map(([type, count]) => ({ type, count }))
+      .sort((a, b) => b.count - a.count),
+    topMisspellings: Object.values(misspellings)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6),
+  };
+}
+
 router.get('/progress', (req, res) => {
   const tzOffset = Math.max(-840, Math.min(840, Number(req.query.tzOffset) || 0));
   const weeks = Math.min(26, Math.max(1, Number(req.query.weeks) || 6));
   const rows = db
-    .prepare('SELECT word_count, scores_json, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at')
+    .prepare('SELECT id, prompt, word_count, scores_json, feedback_json, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at, id')
     .all(req.user.id);
 
   const today = dayNumber(new Date().toISOString(), tzOffset);
@@ -180,6 +211,7 @@ router.get('/progress', (req, res) => {
     sessionsThisWeek: weekly[weekly.length - 1].sessions,
     weekly,
     focusAreas,
+    ...writingHistory(rows),
   });
 });
 

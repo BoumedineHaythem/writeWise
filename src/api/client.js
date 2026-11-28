@@ -81,7 +81,7 @@ export const api = {
   submitWriting: (prompt, text, blocks) => request('POST', '/sessions', { prompt, text, blocks }).then((d) => d.session),
   sessions: (limit = 20) => request('GET', `/sessions?limit=${limit}`),
   session: (id) => request('GET', `/sessions/${enc(id)}`).then((d) => d.session),
-  progress: () => request('GET', `/progress?tzOffset=${new Date().getTimezoneOffset()}`),
+  progress: (weeks = 6) => request('GET', `/progress?tzOffset=${new Date().getTimezoneOffset()}&weeks=${weeks}`),
 
   // AI (Gemini) helpers
   health: () => request('GET', '/health'),

@@ -8,6 +8,10 @@ const EMPTY = {
   sessionsThisWeek: 0,
   weekly: [],
   days: [],
+  timeline: [],
+  mistakeTypes: [],
+  topMisspellings: [],
+  latestLevel: null,
   focusAreas: mockFocusAreas.map((a) => ({ ...a, progress: 0 })),
   sessions: [],
 };
@@ -16,12 +20,12 @@ export const formatDate = (iso) =>
   new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 /** Loads the signed-in user's progress and recent sessions from the backend. */
-export default function useProgress(sessionLimit = 20) {
+export default function useProgress(sessionLimit = 20, weeks = 6) {
   const [state, setState] = useState({ data: EMPTY, loading: true, error: '' });
 
   useEffect(() => {
     let alive = true;
-    Promise.all([api.progress(), api.sessions(sessionLimit)])
+    Promise.all([api.progress(weeks), api.sessions(sessionLimit)])
       .then(([progress, { sessions }]) => {
         if (!alive) return;
         // keep the icons and descriptions from the static focus-area list
@@ -35,7 +39,7 @@ export default function useProgress(sessionLimit = 20) {
     return () => {
       alive = false;
     };
-  }, [sessionLimit]);
+  }, [sessionLimit, weeks]);
 
   return state;
 }

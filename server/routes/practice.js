@@ -117,7 +117,8 @@ const ResultsSchema = z.object({
 
 router.post('/practice/results', (req, res) => {
   const { results } = parseBody(ResultsSchema, req.body);
-  const now = new Date().toISOString();
+  // Timestamps come from SQLite, the same clock that stamps writing sessions, so they compare exactly.
+  const { now } = db.prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ', 'now') AS now").get();
   transaction(() => {
     const upsert = db.prepare(`
       INSERT INTO spelling_practice (user_id, word, streak, attempts, last_correct_at, last_practiced_at)

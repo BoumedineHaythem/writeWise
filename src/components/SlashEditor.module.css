@@ -254,3 +254,12 @@
   .h1, .staticH1 { font-size: 1.6rem; }
   .menu { left: 0.5rem; }
 }
+/* bare: no box, for editors placed on a styled page */
+.bare .surface,
+.bare .surface:focus-within {
+  padding: 0 0 2rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}

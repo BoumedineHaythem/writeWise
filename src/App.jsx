@@ -13,6 +13,7 @@ import CoursesPage from './pages/CoursesPage';
 import CoursePage from './pages/CoursePage';
 import ExplorePage from './pages/ExplorePage';
 import FlashcardsPage from './pages/FlashcardsPage';
+import SessionPage from './pages/SessionPage';
 import { LearningProvider } from './context/LearningContext';
 
 
@@ -26,6 +27,7 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState('');
   const [courseId, setCourseId] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
   // true while a saved login token is being checked, so we don't flash the logged-out view
   const [restoring, setRestoring] = useState(() => Boolean(getToken()));
 
@@ -46,12 +48,13 @@ export default function App() {
   // navigate('course', 'writing-emails') opens one course; other pages need no second argument
   const navigate = (target, param) => {
     // Guard: redirect unauthenticated users away from protected pages
-    const protected_ = ['dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress'];
+    const protected_ = ['dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress', 'session'];
     if (protected_.includes(target) && !isLoggedIn) {
       setPage('login');
       return;
     }
     if (target === 'course') setCourseId(param || null);
+    if (target === 'session') setSessionId(param || null);
     setPage(target);
     // Scroll to top on page change
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -66,6 +69,11 @@ export default function App() {
 
   const handleLogout = () => {
     api.logout().catch(() => {});
+    try {
+      window.localStorage.removeItem('ww-draft'); // a draft belongs to the person who wrote it
+    } catch {
+      /* storage unavailable */
+    }
     setIsLoggedIn(false);
     setUserName('');
     setPage('landing');
@@ -93,6 +101,8 @@ export default function App() {
       case 'course':
         // key makes a fresh page (and fresh milestone selection) for each course
         return <CoursePage key={courseId} courseId={courseId} onNavigate={navigate} />;
+      case 'session':
+        return <SessionPage key={sessionId} sessionId={sessionId} onNavigate={navigate} />;
       case 'explore':
         return <ExplorePage onNavigate={navigate} />;
       case 'flashcards':
