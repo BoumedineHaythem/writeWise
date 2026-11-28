@@ -3,32 +3,41 @@ import Button from '../components/Button';
 import Card from '../components/Card';
 import { useLearning } from '../context/LearningContext';
 import { maskWord } from '../data/learningData';
+import { api } from '../api/client';
 import styles from './PracticePage.module.css';
 
-// Prototype data. In the real app these come from the mistakes found in the
-// person's own writing. You can move this list into ../data/mockData.
-const BASE_WORDS = [
-  { id: 'w1', word: 'definitely', mistake: 'definately', meaning: 'without any doubt', sentence: 'I will ____ finish my draft today.' },
-  { id: 'w2', word: 'receive', mistake: 'recieve', meaning: 'to get something that is sent or given', sentence: 'I hope to ____ your feedback soon.' },
-  { id: 'w3', word: 'separate', mistake: 'seperate', meaning: 'apart, not joined together', sentence: 'Keep each idea in a ____ paragraph.' },
-  { id: 'w4', word: 'necessary', mistake: 'neccessary', meaning: 'needed; you cannot do without it', sentence: 'It is ____ to read your work aloud.' },
-  { id: 'w5', word: 'occasion', mistake: 'ocassion', meaning: 'a particular time or event', sentence: 'Write a thank-you note for every ____.' },
-  { id: 'w6', word: 'accommodate', mistake: 'accomodate', meaning: 'to make room for; to fit in', sentence: 'The new schedule can ____ more writing time.' },
-];
-
 export default function PracticePage({ onNavigate }) {
-  // words saved from Explore join the built-in list
+  // Spelling mistakes come from the server (found in the person's own writing);
+  // words saved from Explore join the list.
   const { practiceWords } = useLearning();
-  const words = [
-    ...BASE_WORDS,
+  const [spelling, setSpelling] = useState({ words: [], starter: false, mastered: [], masteryStreak: 2 });
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saveError, setSaveError] = useState('');
+
+  useEffect(() => {
+    api
+      .practice()
+      .then(setSpelling)
+      .catch((err) => setLoadError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const liveWords = [
+    ...spelling.words.map((w) => ({ ...w, kind: 'spelling' })),
     ...practiceWords.map((w) => ({
       id: `saved-${w.id}`,
       word: w.word.toLowerCase(),
       mistake: null,
       meaning: w.definition,
       sentence: maskWord(w.example, w.word),
+      kind: 'saved',
     })),
   ];
+  // The round's list is fixed when it starts, so saving results can't reshuffle it mid-round.
+  const [roundWords, setRoundWords] = useState(null);
+  const words = roundWords || liveWords;
+  const results = useRef([]);
 
   const [mode, setMode] = useState('overview'); // 'overview' | 'practicing' | 'done'
   const [index, setIndex] = useState(0);
@@ -39,7 +48,7 @@ export default function PracticePage({ onNavigate }) {
   const doneRef = useRef(null);
 
   const total = words.length;
-  const current = words[Math.min(index, total - 1)];
+  const current = words[Math.min(index, total - 1)] || { sentence: '', word: '' };
 
   // Focus the answer box for each new word
   useEffect(() => {
@@ -52,6 +61,9 @@ export default function PracticePage({ onNavigate }) {
   }, [mode]);
 
   const startPractice = () => {
+    results.current = [];
+    setSaveError('');
+    setRoundWords(liveWords);
     setIndex(0);
     setAnswer('');
     setResult(null);
@@ -62,14 +74,37 @@ export default function PracticePage({ onNavigate }) {
   const handleCheck = (e) => {
     e.preventDefault();
     if (!answer.trim()) return;
-    const correct = answer.trim().toLowerCase() === current.word;
+    const correct = answer.trim().toLowerCase().replace(/\s+/g, ' ') === current.word;
     setResult(correct ? 'correct' : 'wrong');
     if (correct) setScore((s) => s + 1);
+    if (current.kind === 'spelling') results.current.push({ word: current.word, correct });
+  };
+
+  const saveResults = () => {
+    const batch = results.current;
+    results.current = [];
+    if (!batch.length) return;
+    api
+      .savePracticeResults(batch)
+      .then(setSpelling)
+      .catch((err) => setSaveError(`Your results were not saved: ${err.message}`));
+  };
+
+  const finishRound = () => {
+    setMode('done');
+    saveResults();
+  };
+
+  // Stopping early still keeps the answers given so far.
+  const backToOverview = () => {
+    saveResults();
+    setRoundWords(null);
+    setMode('overview');
   };
 
   const handleNext = () => {
     if (index + 1 >= total) {
-      setMode('done');
+      finishRound();
       return;
     }
     setIndex((i) => i + 1);
@@ -94,28 +129,61 @@ export default function PracticePage({ onNavigate }) {
           {mode === 'overview' && (
             <>
               <h2 className={styles.cardTitle}>Words to practise</h2>
-              <p className={styles.cardText}>
-                Practise these {total} words to improve your writing. Words you save in Explore appear here too.
-              </p>
+              {loading ? (
+                <p className={styles.cardText} role="status">Loading your words…</p>
+              ) : (
+                <>
+                  {loadError && (
+                    <p className={styles.wrong} role="alert">Couldn&apos;t load your spelling mistakes: {loadError}</p>
+                  )}
+                  <p className={styles.cardText}>
+                    {spelling.starter
+                      ? 'No spelling mistakes in your writing yet, so here are words English learners often get wrong. '
+                      : spelling.words.length
+                      ? `These are spelling mistakes from your own writing. Get a word right ${spelling.masteryStreak} times in a row to master it. `
+                      : 'You have mastered every spelling mistake from your writing. '}
+                    Words you save in Explore appear here too.
+                  </p>
+                  {spelling.mastered.length > 0 && (
+                    <p className={styles.correct}>
+                      Mastered so far: {spelling.mastered.length} {spelling.mastered.length === 1 ? 'word' : 'words'}
+                    </p>
+                  )}
 
-              <ul className={styles.wordList} aria-label="Words to practice">
-                {words.map((w) => (
-                  <li key={w.id} className={styles.wordItem}>
-                    <span className={styles.wordCorrect}>{w.word}</span>
-                    <span className={styles.wordMistake}>
-                      {w.mistake ? (
-                        <>You often write: <s>{w.mistake}</s></>
-                      ) : (
-                        <>Saved from Explore</>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+                  {total > 0 ? (
+                    <>
+                      <ul className={styles.wordList} aria-label="Words to practice">
+                        {words.map((w) => (
+                          <li key={w.id} className={styles.wordItem}>
+                            <span className={styles.wordCorrect}>{w.word}</span>
+                            <span className={styles.wordMistake}>
+                              {w.kind === 'saved' ? (
+                                <>Saved from Explore</>
+                              ) : w.fromYourWriting ? (
+                                <>
+                                  You wrote: <s>{w.mistake}</s>
+                                  {w.count > 1 && <> ({w.count}×)</>}
+                                  {w.streak > 0 && <> · {w.streak}/{spelling.masteryStreak} right</>}
+                                </>
+                              ) : (
+                                <>Often written: <s>{w.mistake}</s></>
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
 
-              <Button size="lg" fullWidth onClick={startPractice}>
-                Start practice
-              </Button>
+                      <Button size="lg" fullWidth onClick={startPractice}>
+                        Start practice
+                      </Button>
+                    </>
+                  ) : (
+                    <Button size="lg" fullWidth onClick={() => onNavigate('workspace')}>
+                      Write something new
+                    </Button>
+                  )}
+                </>
+              )}
             </>
           )}
 
@@ -133,7 +201,8 @@ export default function PracticePage({ onNavigate }) {
                 </span>
                 {after}
               </p>
-              <p className={styles.meaning}>Meaning: {current.meaning}</p>
+              {current.meaning && <p className={styles.meaning}>Meaning: {current.meaning}</p>}
+              {current.fromYourWriting && <p className={styles.meaning}>This sentence is from your own writing.</p>}
 
               <label htmlFor="practice-answer" className={styles.inputLabel}>
                 Type the missing word
@@ -173,7 +242,7 @@ export default function PracticePage({ onNavigate }) {
                     {index + 1 >= total ? 'See my result' : 'Next word'}
                   </Button>
                 )}
-                <Button type="button" variant="ghost" onClick={() => setMode('overview')}>
+                <Button type="button" variant="ghost" onClick={backToOverview}>
                   Stop practice
                 </Button>
               </div>
@@ -189,14 +258,15 @@ export default function PracticePage({ onNavigate }) {
               <p className={styles.score}>
                 {score} of {total} correct
               </p>
+              {saveError && <p className={styles.wrong} role="alert">{saveError}</p>}
               <p className={styles.cardText}>
                 {score === total
                   ? 'Every word right. Try using them in your next piece of writing.'
                   : 'Good effort. Repeating the tricky ones is how they stick.'}
               </p>
               <div className={styles.actions}>
-                <Button size="lg" onClick={startPractice}>
-                  Practice again
+                <Button size="lg" onClick={backToOverview}>
+                  See my words
                 </Button>
                 <Button variant="secondary" size="lg" onClick={() => onNavigate('workspace')}>
                   Write something

@@ -7,6 +7,7 @@ import authRoutes from './routes/auth.js';
 import contentRoutes from './routes/content.js';
 import learningRoutes from './routes/learning.js';
 import sessionRoutes from './routes/sessions.js';
+import practiceRoutes from './routes/practice.js';
 
 export function createApp() {
   const app = express();
@@ -15,7 +16,7 @@ export function createApp() {
 
   const api = express.Router();
   api.get('/health', (_req, res) => res.json({ ok: true, aiFeedback: config.aiFeedback }));
-  api.use(authRoutes, contentRoutes, learningRoutes, sessionRoutes);
+  api.use(authRoutes, contentRoutes, learningRoutes, sessionRoutes, practiceRoutes);
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
 

@@ -137,3 +137,41 @@ test('analyzer praises clean writing more than messy writing', () => {
   assert.ok(clean.scores.grammar > messy.scores.grammar);
   assert.ok(clean.scores.vocabulary > messy.scores.vocabulary);
 });
+
+test('practice from own mistakes, mastery and comeback', async () => {
+  const { token } = (await call('POST', '/auth/signup', { body: { name: 'Pia', email: 'pia@example.com', password: 'password123' } })).body;
+
+  // No writing yet: starter list of common mistakes
+  let p = (await call('GET', '/practice', { token })).body;
+  assert.equal(p.starter, true);
+  assert.ok(p.words.length > 0 && p.words.every((w) => !w.fromYourWriting && w.sentence.includes('____')));
+
+  await call('POST', '/sessions', { token, body: { prompt: 'Describe a calm place.', text: SAMPLE } });
+  p = (await call('GET', '/practice', { token })).body;
+  assert.equal(p.starter, false);
+  assert.deepEqual(p.words.map((w) => w.word).sort(), ['definitely', 'receive']);
+  const def = p.words.find((w) => w.word === 'definitely');
+  assert.equal(def.mistake, 'definately');
+  assert.equal(def.fromYourWriting, true);
+  assert.match(def.sentence, /I ____ feel calm/); // their own sentence, blanked
+  assert.ok(def.meaning);
+
+  // Right twice in a row → mastered; a wrong answer resets the streak
+  p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'definitely', correct: true }, { word: 'receive', correct: false }] } })).body;
+  assert.equal(p.words.find((w) => w.word === 'definitely').streak, 1);
+  p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'definitely', correct: true }] } })).body;
+  assert.deepEqual(p.words.map((w) => w.word), ['receive']);
+  assert.deepEqual(p.mastered, ['definitely']);
+
+  // Misspelling it again in new writing brings it back
+  await new Promise((r) => setTimeout(r, 5));
+  const again = 'Tomorrow I will definately visit the park with my family. We like to walk there because the trees are tall and the air is fresh.';
+  await call('POST', '/sessions', { token, body: { prompt: 'Plans', text: again } });
+  p = (await call('GET', '/practice', { token })).body;
+  const back = p.words.find((w) => w.word === 'definitely');
+  assert.ok(back);
+  assert.equal(back.count, 2);
+  assert.match(back.sentence, /Tomorrow I will ____ visit/);
+
+  assert.equal((await call('POST', '/practice/results', { token, body: { results: [] } })).status, 400);
+});

@@ -58,6 +58,17 @@ db.exec(`
     PRIMARY KEY (user_id, word_id)
   );
 
+  -- Spelling practice results, per correct word. streak = correct answers in a row.
+  CREATE TABLE IF NOT EXISTS spelling_practice (
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    word            TEXT NOT NULL,
+    streak          INTEGER NOT NULL DEFAULT 0,
+    attempts        INTEGER NOT NULL DEFAULT 0,
+    last_correct_at TEXT,
+    last_practiced_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, word)
+  );
+
   CREATE TABLE IF NOT EXISTS milestones (
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     course_id    TEXT NOT NULL,

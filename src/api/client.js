@@ -83,6 +83,10 @@ export const api = {
   session: (id) => request('GET', `/sessions/${enc(id)}`).then((d) => d.session),
   progress: () => request('GET', `/progress?tzOffset=${new Date().getTimezoneOffset()}`),
 
+  // spelling practice built from the user's own mistakes
+  practice: () => request('GET', '/practice'),
+  savePracticeResults: (results) => request('POST', '/practice/results', { results }),
+
   // learning state (each call returns the full updated state)
   learning: () => request('GET', '/learning'),
   importLearning: (state) => request('POST', '/learning/import', state),

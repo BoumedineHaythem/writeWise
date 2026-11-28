@@ -5,6 +5,8 @@
  * Returns per-area scores (0-100), observations, spelling mistakes found and a next step.
  */
 
+import { MISSPELLINGS } from './spelling.js';
+
 export const FOCUS_AREAS = [
   { id: 'grammar', label: 'Grammar' },
   { id: 'vocabulary', label: 'Vocabulary' },
@@ -13,21 +15,6 @@ export const FOCUS_AREAS = [
 ];
 export const areaLabel = (id) => FOCUS_AREAS.find((a) => a.id === id)?.label ?? id;
 
-// Common learner misspellings → correct form.
-const MISSPELLINGS = {
-  definately: 'definitely', definatly: 'definitely', recieve: 'receive', recieved: 'received',
-  seperate: 'separate', seperately: 'separately', neccessary: 'necessary', necesary: 'necessary',
-  ocassion: 'occasion', occassion: 'occasion', accomodate: 'accommodate', untill: 'until',
-  wich: 'which', becuase: 'because', beacause: 'because', beleive: 'believe', freind: 'friend',
-  goverment: 'government', enviroment: 'environment', tommorow: 'tomorrow', tomorow: 'tomorrow',
-  begining: 'beginning', occured: 'occurred', wierd: 'weird', thier: 'their', alot: 'a lot',
-  realy: 'really', finaly: 'finally', truely: 'truly', arguement: 'argument', calender: 'calendar',
-  embarass: 'embarrass', existance: 'existence', foward: 'forward', grammer: 'grammar',
-  independant: 'independent', knowlege: 'knowledge', libary: 'library', noticable: 'noticeable',
-  persue: 'pursue', posession: 'possession', prefered: 'preferred', publically: 'publicly',
-  succesful: 'successful', successfull: 'successful', suprise: 'surprise', writting: 'writing',
-  diffrent: 'different', intresting: 'interesting', beautifull: 'beautiful', comming: 'coming',
-};
 
 const WEAK_WORDS = {
   good: ['helpful', 'enjoyable', 'valuable'], nice: ['pleasant', 'welcoming', 'thoughtful'],

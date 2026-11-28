@@ -1,0 +1,68 @@
+/**
+ * Words English learners often misspell: the correct word, a simple meaning,
+ * an example sentence (must contain the word) and the common wrong spellings.
+ * Used by the analyzer to spot mistakes and by Practice to quiz them.
+ */
+export const SPELLING_WORDS = [
+  { word: 'definitely', meaning: 'without any doubt', example: 'I will definitely finish my draft today.', misspellings: ['definately', 'definatly', 'definetly'] },
+  { word: 'receive', meaning: 'to get something that is sent or given', example: 'I hope to receive your feedback soon.', misspellings: ['recieve'] },
+  { word: 'received', meaning: 'got something that was sent or given', example: 'I received a letter from my aunt.', misspellings: ['recieved'] },
+  { word: 'separate', meaning: 'apart, not joined together', example: 'Keep each idea in a separate paragraph.', misspellings: ['seperate'] },
+  { word: 'separately', meaning: 'one at a time, not together', example: 'We checked each answer separately.', misspellings: ['seperately'] },
+  { word: 'necessary', meaning: 'needed; you cannot do without it', example: 'It is necessary to read your work aloud.', misspellings: ['neccessary', 'necesary', 'neccesary'] },
+  { word: 'occasion', meaning: 'a particular time or event', example: 'Write a thank-you note for every occasion.', misspellings: ['ocassion', 'occassion'] },
+  { word: 'accommodate', meaning: 'to make room for; to fit in', example: 'The new schedule can accommodate more writing time.', misspellings: ['accomodate', 'acommodate'] },
+  { word: 'until', meaning: 'up to a certain time', example: 'Wait until the end of the lesson.', misspellings: ['untill'] },
+  { word: 'which', meaning: 'used to ask or say what one thing from a group', example: 'Which book did you choose?', misspellings: ['wich'] },
+  { word: 'because', meaning: 'for the reason that', example: 'I stayed inside because it was raining.', misspellings: ['becuase', 'beacause', 'becasue'] },
+  { word: 'believe', meaning: 'to think that something is true', example: 'I believe you can do it.', misspellings: ['beleive', 'belive'] },
+  { word: 'friend', meaning: 'a person you know well and like', example: 'My friend lives next door.', misspellings: ['freind', 'frend'] },
+  { word: 'government', meaning: 'the group of people who control a country', example: 'The government built a new school.', misspellings: ['goverment'] },
+  { word: 'environment', meaning: 'the natural world, or the place around you', example: 'We should protect the environment.', misspellings: ['enviroment', 'enviorment'] },
+  { word: 'tomorrow', meaning: 'the day after today', example: 'See you tomorrow morning.', misspellings: ['tommorow', 'tomorow', 'tommorrow'] },
+  { word: 'beginning', meaning: 'the start of something', example: 'The beginning of the story is exciting.', misspellings: ['begining'] },
+  { word: 'occurred', meaning: 'happened', example: 'The accident occurred last night.', misspellings: ['occured'] },
+  { word: 'weird', meaning: 'very strange', example: 'I heard a weird noise outside.', misspellings: ['wierd'] },
+  { word: 'their', meaning: 'belonging to them', example: 'The students opened their books.', misspellings: ['thier'] },
+  { word: 'a lot', meaning: 'many, or much', example: 'I learned a lot this week.', misspellings: ['alot'] },
+  { word: 'really', meaning: 'very, or in fact', example: 'The film was really good.', misspellings: ['realy'] },
+  { word: 'finally', meaning: 'after a long time; at last', example: 'The bus finally arrived.', misspellings: ['finaly'] },
+  { word: 'truly', meaning: 'in a real and honest way', example: 'I am truly sorry.', misspellings: ['truely'] },
+  { word: 'argument', meaning: 'a disagreement, or reasons for an opinion', example: 'Her argument was clear and strong.', misspellings: ['arguement'] },
+  { word: 'calendar', meaning: 'a chart showing the days and months', example: 'I wrote the date in my calendar.', misspellings: ['calender'] },
+  { word: 'embarrass', meaning: 'to make someone feel shy or ashamed', example: 'Please do not embarrass me in front of my friends.', misspellings: ['embarass', 'embarras'] },
+  { word: 'existence', meaning: 'the state of being real', example: 'Scientists studied the existence of water on Mars.', misspellings: ['existance'] },
+  { word: 'forward', meaning: 'towards the front or the future', example: 'I look forward to your reply.', misspellings: ['foward'] },
+  { word: 'grammar', meaning: 'the rules of a language', example: 'Good grammar makes your writing clear.', misspellings: ['grammer'] },
+  { word: 'independent', meaning: 'not needing help from others', example: 'She is an independent learner.', misspellings: ['independant'] },
+  { word: 'knowledge', meaning: 'what you know', example: 'Reading builds your knowledge.', misspellings: ['knowlege'] },
+  { word: 'library', meaning: 'a place where you can borrow books', example: 'I study at the library after school.', misspellings: ['libary'] },
+  { word: 'noticeable', meaning: 'easy to see', example: 'There was a noticeable change in his writing.', misspellings: ['noticable'] },
+  { word: 'pursue', meaning: 'to follow or try to reach a goal', example: 'She wants to pursue a career in science.', misspellings: ['persue'] },
+  { word: 'possession', meaning: 'something you own', example: 'This old watch is my favourite possession.', misspellings: ['posession'] },
+  { word: 'preferred', meaning: 'liked more than something else', example: 'He preferred tea to coffee.', misspellings: ['prefered'] },
+  { word: 'publicly', meaning: 'in a way that everyone can see or hear', example: 'The winner was thanked publicly.', misspellings: ['publically'] },
+  { word: 'successful', meaning: 'having achieved what you wanted', example: 'The project was successful.', misspellings: ['succesful', 'successfull', 'sucessful'] },
+  { word: 'surprise', meaning: 'something you did not expect', example: 'The party was a big surprise.', misspellings: ['suprise'] },
+  { word: 'writing', meaning: 'the activity of putting words on paper or a screen', example: 'My writing gets better every week.', misspellings: ['writting'] },
+  { word: 'different', meaning: 'not the same', example: 'We have different ideas.', misspellings: ['diffrent', 'diferent'] },
+  { word: 'interesting', meaning: 'making you want to know more', example: 'That was an interesting article.', misspellings: ['intresting'] },
+  { word: 'beautiful', meaning: 'very pleasant to look at', example: 'The view from the hill is beautiful.', misspellings: ['beautifull', 'beutiful'] },
+  { word: 'coming', meaning: 'moving towards here, or arriving', example: 'Are you coming to the party?', misspellings: ['comming'] },
+  { word: 'address', meaning: 'where someone lives, or to speak to someone', example: 'Please write your address on the form.', misspellings: ['adress'] },
+  { word: 'business', meaning: 'buying and selling, or a company', example: 'My uncle runs a small business.', misspellings: ['buisness', 'bussiness'] },
+  { word: 'disappear', meaning: 'to go out of sight', example: 'The sun began to disappear behind the clouds.', misspellings: ['dissapear', 'disapear'] },
+  { word: 'immediately', meaning: 'right now, without waiting', example: 'Please reply immediately.', misspellings: ['immediatly', 'imediately'] },
+  { word: 'probably', meaning: 'almost certainly', example: 'It will probably rain later.', misspellings: ['probaly', 'propably'] },
+  { word: 'recommend', meaning: 'to say that something is good', example: 'I recommend this book to everyone.', misspellings: ['recomend', 'reccomend'] },
+];
+
+/** misspelling → correct word */
+export const MISSPELLINGS = Object.fromEntries(
+  SPELLING_WORDS.flatMap((w) => w.misspellings.map((m) => [m, w.word]))
+);
+
+export const spellingInfo = (word) => SPELLING_WORDS.find((w) => w.word === word.toLowerCase());
+
+/** The starter list shown before someone has any mistakes of their own. */
+export const STARTER_WORDS = ['definitely', 'receive', 'separate', 'necessary', 'occasion', 'accommodate'];

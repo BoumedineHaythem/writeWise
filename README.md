@@ -58,5 +58,7 @@ All routes are under `/api`. Routes marked 🔒 need `Authorization: Bearer <tok
 | PUT | `/learning/flashcards/:wordId/known` 🔒 | `{known: boolean}` |
 | PUT / DELETE | `/learning/practice/:wordId` 🔒, POST `/learning/practice` `{wordIds}` | practice list |
 | PUT / DELETE | `/learning/milestones/:courseId/:milestoneId` 🔒 | course progress |
+| GET | `/practice` 🔒 | spelling words to practise, from mistakes in your own writing (common ones if you have none yet) |
+| POST | `/practice/results` 🔒 | `{results: [{word, correct}]}`; 2 correct in a row masters a word, until it is misspelled again |
 
 Errors are returned as `{error, fields?}`, where `fields` maps an input name to a message.
