@@ -2,7 +2,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 process.env.DB_PATH = ':memory:';
-process.env.AI_FEEDBACK = '0';
+process.env.AI_PROVIDER = 'rules';
+process.env.GEMINI_API_KEY = '';
 const { createApp } = await import('./index.js');
 const { analyzeWriting } = await import('./feedback/analyze.js');
 
@@ -174,4 +175,15 @@ test('practice from own mistakes, mastery and comeback', async () => {
   assert.match(back.sentence, /Tomorrow I will ____ visit/);
 
   assert.equal((await call('POST', '/practice/results', { token, body: { results: [] } })).status, 400);
+});
+
+test('AI routes explain when AI is not set up', async () => {
+  const { token } = (await call('POST', '/auth/signup', { body: { name: 'Al', email: 'al@example.com', password: 'password123' } })).body;
+  assert.equal((await call('POST', '/ai/prompt', { token, body: {} })).status, 503);
+  const s = (await call('POST', '/sessions', { token, body: { prompt: 'Calm place', text: SAMPLE } })).body.session;
+  // rule-based feedback still gives highlightable corrections
+  assert.ok(s.feedback.corrections.some((c) => c.original.toLowerCase() === 'definately' && SAMPLE.includes(c.original)));
+  assert.equal((await call('POST', `/sessions/${s.id}/coach`, { token, body: { question: 'Why?' } })).status, 503);
+  assert.equal((await call('POST', '/ai/prompt', { body: {} })).status, 401);
+  assert.equal((await call('GET', '/health')).body.feedbackEngine, 'rules');
 });

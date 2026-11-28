@@ -18,6 +18,15 @@
 
   /* Typography */
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-page: 'Literata', Georgia, 'Times New Roman', serif;   /* the learner's own writing */
+  --font-pen:  'Caveat', 'Segoe Print', 'Bradley Hand', cursive; /* corrections, like a teacher's pen */
+
+  /* Correction marks, one colour per kind of fix */
+  --mark-spelling:    #c2452d;
+  --mark-grammar:     #4a52c4;
+  --mark-word-choice: #a06a12;
+  --mark-punctuation: #217a6e;
+  --mark-style:       #7a4f9a;
   --font-size-xs:   0.75rem;
   --font-size-sm:   0.875rem;
   --font-size-base: 1rem;

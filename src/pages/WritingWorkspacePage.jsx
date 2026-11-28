@@ -8,10 +8,19 @@ import SlashEditor, {
 } from '../components/SlashEditor';
 import { mockWritingPrompts } from '../data/mockData';
 import { api } from '../api/client';
+import MarkedText from '../components/MarkedText';
+import FeedbackPanel from '../components/FeedbackPanel';
 import styles from './WritingWorkspacePage.module.css';
 
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
 const MIN_WORDS = 20;
+
+const TOPICS = ['Everyday life', 'Travel', 'Work and study', 'Stories', 'Opinions', 'Emails', 'Food', 'Nature', 'Technology'];
+const LEVELS = [
+  { id: 'beginner', label: 'Beginner' },
+  { id: 'intermediate', label: 'Intermediate' },
+  { id: 'advanced', label: 'Advanced' },
+];
 
 function countWords(text) {
   return text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
@@ -38,6 +47,14 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const [prompts, setPrompts] = useState(mockWritingPrompts);
   const [feedback, setFeedback] = useState(null);
   const [pending, setPending] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
+  const [selected, setSelected] = useState(null); // index of the correction being looked at
+  const [view, setView] = useState('marked'); // 'marked' | 'improved' | 'original'
+  const [aiReady, setAiReady] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState(null); // {prompt, tips, usefulWords, targetWords}
+  const [promptOptions, setPromptOptions] = useState({ topic: '', level: 'intermediate' });
+  const [generating, setGenerating] = useState(false);
+  const [promptError, setPromptError] = useState('');
 
   const root = useRef(null);
   const feedbackRef = useRef(null);
@@ -46,17 +63,43 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const firstPrompt = useRef(true);
   const wasUnlocked = useRef(false);
 
-  const prompt = prompts[promptIndex % prompts.length];
+  const prompt = aiPrompt?.prompt ?? prompts[promptIndex % prompts.length];
   const text = blocksToPlainText(blocks);
   const wordCount = countWords(text);
   const unlocked = wordCount >= MIN_WORDS;
   const progress = Math.min(100, Math.round((wordCount / MIN_WORDS) * 100));
   const focusing = focusMode && !submitted;
 
-  /* ── prompts come from the server (the built-in list is the fallback) ── */
+  /* ── prompts come from the server (the built-in list is the fallback); check whether AI is on ── */
   useEffect(() => {
     api.prompts().then((list) => list.length && setPrompts(list)).catch(() => {});
+    api.health().then((h) => setAiReady(Boolean(h.ai?.prompts))).catch(() => {});
   }, []);
+
+  const nextListPrompt = () => {
+    setAiPrompt(null);
+    setPromptError('');
+    setPromptIndex((i) => (i + 1) % prompts.length);
+  };
+
+  const generatePrompt = async () => {
+    if (generating) return;
+    setGenerating(true);
+    setPromptError('');
+    try {
+      const out = await api.generatePrompt({
+        level: promptOptions.level,
+        ...(promptOptions.topic ? { topic: promptOptions.topic.toLowerCase() } : {}),
+      });
+      if (out.source === 'fallback') setPromptError('The AI is busy right now, so here is a prompt from the list.');
+      setAiPrompt(out);
+      setPromptIndex((i) => i + 1); // replays the prompt swap motion
+    } catch (err) {
+      setPromptError(err.message);
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   /* ── page intro ── */
   useLayoutEffect(() => {
@@ -78,6 +121,15 @@ export default function WritingWorkspacePage({ onNavigate }) {
     mm.add(MOTION_OK, () => {
       gsap.from('[data-anim="submitted"]', { opacity: 0, y: 24, duration: 0.7, ease: 'power3.out' });
       gsap.from('[data-anim="feedback"]', { opacity: 0, x: 60, duration: 0.9, ease: 'power3.out' });
+      gsap.from('[data-anim="submitted"] rt', {
+        opacity: 0,
+        y: -8,
+        duration: 0.45,
+        stagger: 0.14,
+        delay: 0.6,
+        ease: 'back.out(2)',
+        clearProps: 'opacity,transform',
+      });
       gsap.from('[data-anim="fb-item"]', {
         opacity: 0,
         y: 20,
@@ -139,6 +191,9 @@ export default function WritingWorkspacePage({ onNavigate }) {
     try {
       const session = await api.submitWriting(prompt, text, blocks);
       setFeedback(session.feedback);
+      setSessionId(session.id);
+      setSelected(null);
+      setView('marked');
       setFocusMode(false);
       setSubmitted(true);
     } catch (err) {
@@ -152,8 +207,12 @@ export default function WritingWorkspacePage({ onNavigate }) {
     setBlocks(createInitialBlocks());
     setSubmitted(false);
     setFeedback(null);
+    setSessionId(null);
+    setSelected(null);
     setError('');
     setFocusMode(false);
+    setAiPrompt(null);
+    setPromptError('');
     setPromptIndex((i) => (i + 1) % prompts.length);
   };
 
@@ -193,16 +252,74 @@ export default function WritingWorkspacePage({ onNavigate }) {
             <Card variant="accent" className={styles.promptCard} data-anim="rise">
               <p className={styles.promptLabel}>Today&apos;s prompt</p>
               <p className={styles.promptText} ref={promptRef}>{prompt}</p>
-              {!submitted && (
-                <button
-                  type="button"
-                  className={styles.changePrompt}
-                  onClick={() => setPromptIndex((i) => (i + 1) % prompts.length)}
-                  aria-label="Try a different writing prompt"
-                >
-                  Try a different prompt
-                </button>
+              {!submitted && aiPrompt && (aiPrompt.tips?.length > 0 || aiPrompt.usefulWords?.length > 0) && (
+                <div className={styles.promptExtras}>
+                  {aiPrompt.usefulWords?.length > 0 && (
+                    <p className={styles.usefulWords}>
+                      <span className={styles.extrasLabel}>Useful words:</span>{' '}
+                      {aiPrompt.usefulWords.map((w) => (
+                        <span key={w} className={styles.chip}>
+                          {w}
+                        </span>
+                      ))}
+                    </p>
+                  )}
+                  {aiPrompt.tips?.length > 0 && (
+                    <ul className={styles.tips}>
+                      {aiPrompt.tips.map((t) => (
+                        <li key={t}>{t}</li>
+                      ))}
+                    </ul>
+                  )}
+                  {aiPrompt.targetWords && (
+                    <p className={styles.extrasLabel}>Aim for about {aiPrompt.targetWords} words.</p>
+                  )}
+                </div>
               )}
+
+              {!submitted && (
+                <div className={styles.promptTools}>
+                  {aiReady && (
+                    <div className={styles.generator}>
+                      <label className="sr-only" htmlFor="prompt-topic">Topic</label>
+                      <select
+                        id="prompt-topic"
+                        className={styles.select}
+                        value={promptOptions.topic}
+                        onChange={(e) => setPromptOptions((o) => ({ ...o, topic: e.target.value }))}
+                      >
+                        <option value="">Any topic</option>
+                        {TOPICS.map((t) => (
+                          <option key={t} value={t}>{t}</option>
+                        ))}
+                      </select>
+                      <label className="sr-only" htmlFor="prompt-level">Level</label>
+                      <select
+                        id="prompt-level"
+                        className={styles.select}
+                        value={promptOptions.level}
+                        onChange={(e) => setPromptOptions((o) => ({ ...o, level: e.target.value }))}
+                      >
+                        {LEVELS.map((l) => (
+                          <option key={l.id} value={l.id}>{l.label}</option>
+                        ))}
+                      </select>
+                      <button type="button" className={styles.generateBtn} onClick={generatePrompt} disabled={generating}>
+                        {generating ? 'Writing a prompt…' : 'New prompt from AI'}
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.changePrompt}
+                    onClick={nextListPrompt}
+                    aria-label="Show the next prompt from the list"
+                  >
+                    Next prompt from the list
+                  </button>
+                </div>
+              )}
+              {promptError && <p className={styles.promptError} role="status">{promptError}</p>}
             </Card>
 
             {/* Editor */}
@@ -279,14 +396,44 @@ export default function WritingWorkspacePage({ onNavigate }) {
                 </div>
               </form>
             ) : (
-              /* Submitted: show what they wrote (read-only, keeps formatting) */
+              /* Submitted: their writing, marked up by the teacher */
               <div className={styles.submittedText} data-anim="submitted">
-                <p className={styles.submittedLabel}>
-                  <strong>Your writing</strong> · {wordCount} words
-                </p>
-                <div className={styles.textDisplay}>
-                  <SlashEditor readOnly value={blocks} />
+                <div className={styles.viewTabs} role="tablist" aria-label="How to show your writing">
+                  {[
+                    { id: 'marked', label: `Marked up (${feedback?.corrections?.length ?? 0})` },
+                    ...(feedback?.improvedVersion ? [{ id: 'improved', label: 'Improved version' }] : []),
+                    { id: 'original', label: 'As you wrote it' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={view === t.id}
+                      className={styles.viewTab}
+                      onClick={() => setView(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                  <span className={styles.viewCount}>{wordCount} words</span>
                 </div>
+                <div className={styles.textDisplay} role="tabpanel">
+                  {view === 'marked' && (
+                    <MarkedText
+                      text={text}
+                      corrections={feedback?.corrections || []}
+                      selected={selected}
+                      onSelect={setSelected}
+                    />
+                  )}
+                  {view === 'improved' && <div className={styles.improved}>{feedback.improvedVersion}</div>}
+                  {view === 'original' && <SlashEditor readOnly value={blocks} />}
+                </div>
+                {view === 'improved' && (
+                  <p className={styles.improvedNote}>
+                    Compare this with your text. Copying it won&apos;t help you learn, so notice the changes.
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -300,48 +447,15 @@ export default function WritingWorkspacePage({ onNavigate }) {
               tabIndex={-1}
               data-anim="feedback"
             >
-              <div className={styles.disclaimerBanner} role="note">
-                <strong>{feedback.source === 'claude' ? 'AI feedback.' : 'Automatic feedback.'}</strong>
-                <span> These notes are generated automatically and can miss things. Use them as hints, not rules.</span>
-              </div>
-
-              <Card className={styles.feedbackCard}>
-                <h2 id="feedback-heading" className={styles.feedbackTitle}>
-                  Your feedback
-                </h2>
-                <p className={styles.feedbackOverall} data-anim="fb-item">{feedback.overallComment}</p>
-
-                <ul className={styles.observationList} aria-label="Feedback observations">
-                  {feedback.observations.map((obs) => (
-                    <li key={obs.id} className={styles.observation} data-anim="fb-item">
-                      <div className={styles.obsHeader}>
-                        <span className={styles.obsDot} aria-hidden="true" />
-                        <strong>{obs.category}</strong>
-                        {typeof obs.score === 'number' && <span> · {obs.score}/100</span>}
-                      </div>
-                      <p className={styles.obsText}>{obs.text}</p>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className={styles.nextStep} data-anim="fb-item">
-                  <p className={styles.nextStepLabel}>Suggested next step</p>
-                  <p>{feedback.nextStep}</p>
-                </div>
-
-                <div className={styles.feedbackActions} data-anim="fb-item">
-                  <Button onClick={handleNewSession} fullWidth>
-                    Start a new session
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => onNavigate('progress')}
-                    fullWidth
-                  >
-                    View my progress
-                  </Button>
-                </div>
-              </Card>
+              <FeedbackPanel
+                feedback={feedback}
+                sessionId={sessionId}
+                coachAvailable={aiReady}
+                selected={selected}
+                onSelect={setSelected}
+                onNewSession={handleNewSession}
+                onNavigate={onNavigate}
+              />
             </aside>
           )}
         </div>

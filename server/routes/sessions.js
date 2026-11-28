@@ -6,6 +6,7 @@ import { requireAuth } from '../auth.js';
 import { HttpError, asyncRoute, parseBody } from '../errors.js';
 import { analyzeWriting, countWords, areaLabel, FOCUS_AREAS } from '../feedback/analyze.js';
 import { analyzeWithClaude } from '../feedback/claude.js';
+import { analyzeWithGemini } from '../feedback/gemini.js';
 
 /** Writing sessions: submit a piece of writing, get feedback, list history, see progress. */
 const router = Router();
@@ -49,11 +50,13 @@ router.post(
     }
 
     let feedback;
-    if (config.aiFeedback) {
+    const engines = { gemini: analyzeWithGemini, claude: analyzeWithClaude };
+    const engine = engines[config.aiProvider];
+    if (engine) {
       try {
-        feedback = await analyzeWithClaude(body.text, body.prompt);
+        feedback = await engine(body.text, body.prompt);
       } catch (err) {
-        console.warn('[feedback] Claude feedback failed, using built-in analyzer:', err.message);
+        console.warn(`[feedback] ${config.aiProvider} feedback failed, using built-in analyzer:`, err.message);
       }
     }
     feedback ??= analyzeWriting(body.text, body.prompt);

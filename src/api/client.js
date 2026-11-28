@@ -83,6 +83,11 @@ export const api = {
   session: (id) => request('GET', `/sessions/${enc(id)}`).then((d) => d.session),
   progress: () => request('GET', `/progress?tzOffset=${new Date().getTimezoneOffset()}`),
 
+  // AI (Gemini) helpers
+  health: () => request('GET', '/health'),
+  generatePrompt: (options = {}) => request('POST', '/ai/prompt', options),
+  coach: (sessionId, question, history) => request('POST', `/sessions/${enc(sessionId)}/coach`, { question, history }),
+
   // spelling practice built from the user's own mistakes
   practice: () => request('GET', '/practice'),
   savePracticeResults: (results) => request('POST', '/practice/results', { results }),

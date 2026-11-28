@@ -8,6 +8,8 @@ setInterval(purgeExpiredTokens, 6 * 3600000).unref();
 createApp().listen(config.port, () => {
   console.log(`Writewise API listening on http://localhost:${config.port}`);
   console.log(
-    `Feedback engine: ${config.aiFeedback ? `Claude (${config.aiModel}), with built-in fallback` : 'built-in analyzer'}`
+    `Feedback engine: ${
+      { gemini: `Gemini (${config.geminiModel})`, claude: `Claude (${config.aiModel})` }[config.aiProvider] ?? 'built-in analyzer'
+    }${config.aiProvider !== 'rules' ? ', with built-in fallback' : ''}`
   );
 });

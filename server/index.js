@@ -8,6 +8,8 @@ import contentRoutes from './routes/content.js';
 import learningRoutes from './routes/learning.js';
 import sessionRoutes from './routes/sessions.js';
 import practiceRoutes from './routes/practice.js';
+import aiRoutes from './routes/ai.js';
+import { geminiEnabled } from './ai/gemini.js';
 
 export function createApp() {
   const app = express();
@@ -15,8 +17,10 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
 
   const api = express.Router();
-  api.get('/health', (_req, res) => res.json({ ok: true, aiFeedback: config.aiFeedback }));
-  api.use(authRoutes, contentRoutes, learningRoutes, sessionRoutes, practiceRoutes);
+  api.get('/health', (_req, res) =>
+    res.json({ ok: true, feedbackEngine: config.aiProvider, ai: { prompts: geminiEnabled(), coach: geminiEnabled() } })
+  );
+  api.use(authRoutes, contentRoutes, learningRoutes, sessionRoutes, practiceRoutes, aiRoutes);
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
 
@@ -30,7 +34,7 @@ export function createApp() {
   app.use((err, _req, res, _next) => {
     if (err.type === 'entity.parse.failed') err = new HttpError(400, 'Request body is not valid JSON.');
     const status = err.status || 500;
-    if (status >= 500) console.error(err);
+    if (status >= 500 && status !== 503) console.error(err);
     res.status(status).json({
       error: status >= 500 ? 'Something went wrong on our side. Please try again.' : err.message,
       ...(err.details || {}),

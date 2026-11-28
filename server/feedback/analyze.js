@@ -228,8 +228,22 @@ export function analyzeWriting(text, prompt = '') {
     `${areaLabel(weakest).toLowerCase()} is the best place to focus next.` +
     (onTopic ? '' : ' Make sure your writing answers the prompt directly.');
 
+  // Exact spans the UI can highlight: misspellings and a lowercase pronoun "i".
+  const corrections = [];
+  for (const m of grammar.mistakes) {
+    const hit = clean.match(new RegExp(`\\b${m.mistake}\\b`, 'i'));
+    if (hit) corrections.push({ original: hit[0], suggestion: m.word, explanation: 'Spelling.', type: 'spelling' });
+  }
+  if (/(^|[\s(])i(?=[\s',.!?;:]|$)/.test(clean)) {
+    corrections.push({ original: 'i', suggestion: 'I', explanation: 'The pronoun “I” is always a capital letter.', type: 'grammar' });
+  }
+
   return {
     source: 'rules',
+    level: null,
+    strengths: [],
+    corrections,
+    improvedVersion: null,
     overallComment,
     observations,
     mistakes: grammar.mistakes,
