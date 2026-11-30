@@ -6,6 +6,8 @@ process.env.AI_PROVIDER = 'rules';
 process.env.GEMINI_API_KEY = '';
 const { createApp } = await import('./index.js');
 const { analyzeWriting } = await import('./feedback/analyze.js');
+const { db } = await import('./db.js');
+const { rankCorrections } = await import('./routes/sessions.js');
 
 let server;
 let base;
@@ -164,12 +166,32 @@ test('practice from own mistakes, mastery and comeback', async () => {
   assert.match(def.sentence, /I ____ feel calm/); // their own sentence, blanked
   assert.ok(def.meaning);
 
-  // Right twice in a row → mastered; a wrong answer resets the streak
+  // Spaced mastery: right on 3 different days. Answers before the due day don't count.
+  // "Time passes" by moving the due date into the past.
+  const passDays = () => db.prepare("UPDATE spelling_practice SET due_at = '2000-01-01T00:00:00.000Z' WHERE due_at IS NOT NULL").run();
   p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'definitely', correct: true }, { word: 'receive', correct: false }] } })).body;
-  assert.equal(p.words.find((w) => w.word === 'definitely').streak, 1);
+  assert.deepEqual(p.words.map((w) => w.word), ['receive']); // definitely is not due again today
+  const later = p.later.find((w) => w.word === 'definitely');
+  assert.equal(later.stage, 1);
+  assert.ok(later.dueAt > new Date().toISOString()); // scheduled for a later day
   p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'definitely', correct: true }] } })).body;
-  assert.deepEqual(p.words.map((w) => w.word), ['receive']);
+  assert.equal(p.later.find((w) => w.word === 'definitely').stage, 1); // extra practice on the same day: no progress
+
+  passDays();
+  p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'definitely', correct: true }] } })).body;
+  assert.equal(p.later.find((w) => w.word === 'definitely').stage, 2);
+  passDays();
+  p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'definitely', correct: true }] } })).body;
   assert.deepEqual(p.mastered, ['definitely']);
+  assert.equal(p.masterySessions, 3);
+
+  // A wrong answer moves a word back a step and makes it due again
+  p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'receive', correct: true }] } })).body;
+  passDays();
+  p = (await call('POST', '/practice/results', { token, body: { results: [{ word: 'receive', correct: false }] } })).body;
+  const rec = p.words.find((w) => w.word === 'receive');
+  assert.ok(rec, 'receive is due again');
+  assert.equal(rec.stage, 0);
 
   // Misspelling it again in new writing brings it back
   await new Promise((r) => setTimeout(r, 5));
@@ -193,4 +215,19 @@ test('AI routes explain when AI is not set up', async () => {
   assert.equal((await call('POST', `/sessions/${s.id}/coach`, { token, body: { question: 'Why?' } })).status, 503);
   assert.equal((await call('POST', '/ai/prompt', { body: {} })).status, 401);
   assert.equal((await call('GET', '/health')).body.feedbackEngine, 'rules');
+});
+
+test('top corrections put recurring mistakes and the weakest area first', () => {
+  const feedback = {
+    focusArea: 'vocabulary',
+    corrections: [
+      { original: 'goed', suggestion: 'went', type: 'grammar' },
+      { original: 'nice', suggestion: 'pleasant', type: 'word-choice' },
+      { original: 'definately', suggestion: 'definitely', type: 'spelling' },
+      { original: ',', suggestion: '.', type: 'punctuation' },
+    ],
+  };
+  const previous = [{ corrections: [{ original: 'Definately', suggestion: 'definitely', type: 'spelling' }] }];
+  assert.deepEqual(rankCorrections(feedback, previous), [2, 1, 0]);
+  assert.deepEqual(rankCorrections(feedback, []), [1, 2, 0]);
 });

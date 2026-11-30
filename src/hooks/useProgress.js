@@ -11,7 +11,7 @@ const EMPTY = {
   timeline: [],
   mistakeTypes: [],
   topMisspellings: [],
-  latestLevel: null,
+  level: { typical: null, recent: [], needed: 3 },
   focusAreas: mockFocusAreas.map((a) => ({ ...a, progress: 0 })),
   sessions: [],
 };

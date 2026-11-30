@@ -6,11 +6,21 @@ import { maskWord } from '../data/learningData';
 import { api } from '../api/client';
 import styles from './PracticePage.module.css';
 
+/** "Tomorrow", "Thursday" or "Dec 4" for a due date. */
+function formatDue(iso) {
+  const days = Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5);
+  if (days <= 1) return 'Tomorrow';
+  const d = new Date(iso);
+  return days < 7
+    ? d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
 export default function PracticePage({ onNavigate }) {
   // Spelling mistakes come from the server (found in the person's own writing);
   // words saved from Explore join the list.
   const { practiceWords } = useLearning();
-  const [spelling, setSpelling] = useState({ words: [], starter: false, mastered: [], masteryStreak: 2 });
+  const [spelling, setSpelling] = useState({ words: [], later: [], starter: false, mastered: [], masterySessions: 3 });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -128,7 +138,7 @@ export default function PracticePage({ onNavigate }) {
           {/* ── Overview: the words + start button ── */}
           {mode === 'overview' && (
             <>
-              <h2 className={styles.cardTitle}>Words to practise</h2>
+              <h2 className={styles.cardTitle}>Due today</h2>
               {loading ? (
                 <p className={styles.cardText} role="status">Loading your words…</p>
               ) : (
@@ -140,9 +150,12 @@ export default function PracticePage({ onNavigate }) {
                     {spelling.starter
                       ? 'No spelling mistakes in your writing yet, so here are words English learners often get wrong. '
                       : spelling.words.length
-                      ? `These are spelling mistakes from your own writing. Get a word right ${spelling.masteryStreak} times in a row to master it. `
+                      ? 'These are spelling mistakes from your own writing. '
+                      : spelling.later.length
+                      ? 'Nothing from your writing is due today. '
                       : 'You have mastered every spelling mistake from your writing. '}
-                    Words you save in Explore appear here too.
+                    A word is mastered when you get it right on {spelling.masterySessions} different days, a few days apart. Words you
+                    save in Explore appear here too.
                   </p>
                   {spelling.mastered.length > 0 && (
                     <p className={styles.correct}>
@@ -163,7 +176,7 @@ export default function PracticePage({ onNavigate }) {
                                 <>
                                   You wrote: <s>{w.mistake}</s>
                                   {w.count > 1 && <> ({w.count}×)</>}
-                                  {w.streak > 0 && <> · {w.streak}/{spelling.masteryStreak} right</>}
+                                  {w.stage > 0 && <> · day {w.stage + 1} of {spelling.masterySessions}</>}
                                 </>
                               ) : (
                                 <>Often written: <s>{w.mistake}</s></>
@@ -181,6 +194,23 @@ export default function PracticePage({ onNavigate }) {
                     <Button size="lg" fullWidth onClick={() => onNavigate('workspace')}>
                       Write something new
                     </Button>
+                  )}
+
+                  {spelling.later.length > 0 && (
+                    <div className={styles.later}>
+                      <h3 className={styles.laterTitle}>Coming back later</h3>
+                      <p className={styles.cardText}>Spacing your practice over days helps the spelling stick.</p>
+                      <ul className={styles.laterList}>
+                        {spelling.later.map((w) => (
+                          <li key={w.id}>
+                            <span className={styles.wordCorrect}>{w.word}</span>
+                            <span className={styles.wordMistake}>
+                              {formatDue(w.dueAt)} · day {w.stage + 1} of {spelling.masterySessions}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </>
               )}

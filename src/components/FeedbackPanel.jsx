@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import Button from './Button';
 import CoachChat from './CoachChat';
+import { topCorrectionIndices } from '../utils/corrections';
 import styles from './FeedbackPanel.module.css';
 
 const TYPE_LABEL = {
@@ -11,16 +12,25 @@ const TYPE_LABEL = {
   style: 'Style',
 };
 
-const LEVEL_NAME = {
-  A1: 'Beginner', A2: 'Elementary', B1: 'Intermediate', B2: 'Upper intermediate', C1: 'Advanced', C2: 'Proficient',
-};
-
 /**
- * Feedback on one submitted piece: level, scores per area, strengths,
- * the list of corrections (linked to the marks in the text), a next step and the AI coach.
+ * Feedback on one submitted piece. Comments come first (what went well, what to do next),
+ * then the few corrections that matter most, then the scores.
+ * `showAll` / `onShowAll` are shared with the marked text, which shows the same corrections.
  */
-export default function FeedbackPanel({ feedback, sessionId, coachAvailable, selected, onSelect, onNewSession, onNavigate }) {
+export default function FeedbackPanel({
+  feedback,
+  sessionId,
+  coachAvailable,
+  selected,
+  onSelect,
+  showAll,
+  onShowAll,
+  onNewSession,
+  onNavigate,
+}) {
   const corrections = feedback.corrections || [];
+  const top = topCorrectionIndices(feedback);
+  const rest = corrections.map((_, i) => i).filter((i) => !top.includes(i));
   const listRef = useRef(null);
 
   // When a mark in the text is chosen, bring its explanation into view.
@@ -36,35 +46,41 @@ export default function FeedbackPanel({ feedback, sessionId, coachAvailable, sel
     document.getElementById(`mark-${i}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
+  const item = (i) => {
+    const c = corrections[i];
+    return (
+      <li key={i} data-index={i}>
+        <button
+          type="button"
+          className={[styles.correction, selected === i ? styles.correctionOn : ''].join(' ')}
+          data-type={c.type}
+          aria-pressed={selected === i}
+          onClick={() => showMark(i)}
+        >
+          <span className={styles.change}>
+            <s>{c.original}</s>
+            <span className={styles.arrow} aria-label="becomes">
+              ›
+            </span>
+            <span className={styles.suggestion}>{c.suggestion}</span>
+          </span>
+          <span className={styles.why}>
+            <span className={styles.kind}>{TYPE_LABEL[c.type] || 'Grammar'}.</span> {c.explanation}
+          </span>
+        </button>
+      </li>
+    );
+  };
+
   return (
     <div className={styles.panel}>
+      {/* ── Comments first ── */}
       <header className={styles.head} data-anim="fb-item">
-        {feedback.level && (
-          <div className={styles.level} title="Estimated CEFR level of this piece">
-            <span className={styles.levelCode}>{feedback.level}</span>
-            <span className={styles.levelName}>{LEVEL_NAME[feedback.level]}</span>
-          </div>
-        )}
-        <h2 id="feedback-heading" className={styles.title}>Your feedback</h2>
+        <h2 id="feedback-heading" className={styles.title}>
+          Your feedback
+        </h2>
         <p className={styles.overall}>{feedback.overallComment}</p>
       </header>
-
-      <ul className={styles.scores} aria-label="Scores by area" data-anim="fb-item">
-        {feedback.observations.map((o) => (
-          <li key={o.id} className={styles.score}>
-            <div className={styles.scoreRow}>
-              <span className={styles.scoreLabel}>{o.category}</span>
-              {typeof o.score === 'number' && <span className={styles.scoreValue}>{o.score}</span>}
-            </div>
-            {typeof o.score === 'number' && (
-              <span className={styles.bar} aria-hidden="true">
-                <span style={{ width: `${o.score}%` }} />
-              </span>
-            )}
-            <p className={styles.scoreText}>{o.text}</p>
-          </li>
-        ))}
-      </ul>
 
       {feedback.strengths?.length > 0 && (
         <section data-anim="fb-item">
@@ -77,49 +93,68 @@ export default function FeedbackPanel({ feedback, sessionId, coachAvailable, sel
         </section>
       )}
 
-      <section data-anim="fb-item">
-        <h3 className={styles.sectionTitle}>
-          {corrections.length === 0
-            ? 'No corrections needed'
-            : `${corrections.length} ${corrections.length === 1 ? 'correction' : 'corrections'}`}
-        </h3>
-        {corrections.length > 0 && (
-          <>
-            <p className={styles.hint}>Select one to find it in your text.</p>
-            <ol className={styles.corrections} ref={listRef}>
-              {corrections.map((c, i) => (
-                <li key={i} data-index={i}>
-                  <button
-                    type="button"
-                    className={[styles.correction, selected === i ? styles.correctionOn : ''].join(' ')}
-                    data-type={c.type}
-                    aria-pressed={selected === i}
-                    onClick={() => showMark(i)}
-                  >
-                    <span className={styles.change}>
-                      <s>{c.original}</s>
-                      <span className={styles.arrow} aria-label="becomes">
-                        ›
-                      </span>
-                      <span className={styles.suggestion}>{c.suggestion}</span>
-                    </span>
-                    <span className={styles.why}>
-                      <span className={styles.kind}>{TYPE_LABEL[c.type] || 'Grammar'}.</span> {c.explanation}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-      </section>
-
       <section className={styles.next} data-anim="fb-item">
         <h3 className={styles.sectionTitle}>Try this next time</h3>
         <p>{feedback.nextStep}</p>
       </section>
 
+      {/* ── The corrections that matter most ── */}
+      <section data-anim="fb-item">
+        {corrections.length === 0 ? (
+          <h3 className={styles.sectionTitle}>No corrections needed</h3>
+        ) : (
+          <>
+            <h3 className={styles.sectionTitle}>{top.length === 1 ? 'Fix this first' : `Fix these ${top.length} first`}</h3>
+            <p className={styles.hint}>
+              {top.length < corrections.length
+                ? 'The mistakes that matter most for you right now. Select one to find it in your text.'
+                : 'Select one to find it in your text.'}
+            </p>
+            <ol className={styles.corrections} ref={listRef}>
+              {top.map(item)}
+              {showAll && rest.length > 0 && (
+                <>
+                  <li className={styles.divider} aria-hidden="true">
+                    Other corrections
+                  </li>
+                  {rest.map(item)}
+                </>
+              )}
+            </ol>
+            {rest.length > 0 && (
+              <button type="button" className={styles.more} aria-expanded={showAll} onClick={() => onShowAll(!showAll)}>
+                {showAll ? `Show only the top ${top.length}` : `Show all ${corrections.length} corrections`}
+              </button>
+            )}
+          </>
+        )}
+      </section>
+
       {coachAvailable && sessionId && <CoachChat key={sessionId} sessionId={sessionId} />}
+
+      {/* ── Scores after the comments ── */}
+      <section data-anim="fb-item">
+        <h3 className={styles.sectionTitle}>Scores for this piece</h3>
+        <ul className={styles.scores} aria-label="Scores by area">
+          {feedback.observations.map((o) => (
+            <li key={o.id} className={styles.score}>
+              <div className={styles.scoreRow}>
+                <span className={styles.scoreLabel}>{o.category}</span>
+                {typeof o.score === 'number' && <span className={styles.scoreValue}>{o.score}</span>}
+              </div>
+              {typeof o.score === 'number' && (
+                <span className={styles.bar} aria-hidden="true">
+                  <span style={{ width: `${o.score}%` }} />
+                </span>
+              )}
+              <p className={styles.scoreText}>{o.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className={styles.hint}>
+          Scores are out of 100. Your level is estimated from several pieces and shown on your Progress page.
+        </p>
+      </section>
 
       <div className={styles.actions} data-anim="fb-item">
         <Button onClick={onNewSession} fullWidth>

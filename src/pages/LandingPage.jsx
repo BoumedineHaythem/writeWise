@@ -26,7 +26,7 @@ const STEPS = [
   },
   {
     title: 'Get it marked',
-    body: 'Every mistake is underlined on your own page with the fix written above it. Each one comes with the rule in one plain sentence, plus your estimated level and an improved version.',
+    body: 'Every mistake is underlined on your own page with the fix written above it. Each one comes with the rule in one plain sentence, and you try the fixes yourself before you see an improved version.',
   },
   {
     title: 'Practise what you got wrong',
@@ -86,8 +86,8 @@ export default function LandingPage({ onNavigate }) {
               <p className={styles.sheetPrompt}>{DEMO_PROMPT}</p>
               <MarkedText text={DEMO_TEXT} corrections={DEMO_CORRECTIONS} interactive={false} />
               <div className={styles.verdict} data-anim="verdict" aria-hidden="true">
-                <span className={styles.verdictLevel}>B1</span>
-                <span className={styles.verdictNote}>5 fixes. Lovely details!</span>
+                <span className={styles.verdictLevel}>5</span>
+                <span className={styles.verdictNote}>fixes. Lovely details!</span>
               </div>
             </div>
             <figcaption className={styles.caption}>

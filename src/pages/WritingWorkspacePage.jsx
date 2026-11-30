@@ -69,6 +69,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const [pending, setPending] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [showAll, setShowAll] = useState(false); // all corrections, or only the top ones
   const [aiReady, setAiReady] = useState(false);
   const [promptOptions, setPromptOptions] = useState({ topic: '', level: 'intermediate' });
   const [generating, setGenerating] = useState(false);
@@ -185,6 +186,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
       setFeedback(session.feedback);
       setSessionId(session.id);
       setSelected(null);
+      setShowAll(false);
       setFocusMode(false);
       setSubmitted(true);
       saveDraft(null);
@@ -243,6 +245,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
               wordCount={wordCount}
               selected={selected}
               onSelect={setSelected}
+              showAll={showAll}
             />
             <aside className={styles.feedbackCol} aria-labelledby="feedback-heading" ref={feedbackRef} data-anim="feedback">
               <FeedbackPanel
@@ -251,6 +254,8 @@ export default function WritingWorkspacePage({ onNavigate }) {
                 coachAvailable={aiReady}
                 selected={selected}
                 onSelect={setSelected}
+                showAll={showAll}
+                onShowAll={setShowAll}
                 onNewSession={handleNewSession}
                 onNavigate={onNavigate}
               />

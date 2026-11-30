@@ -11,6 +11,7 @@ export default function SessionPage({ sessionId, onNavigate }) {
   const [session, setSession] = useState(null);
   const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
+  const [showAll, setShowAll] = useState(false);
   const [aiReady, setAiReady] = useState(false);
 
   useEffect(() => {
@@ -46,10 +47,7 @@ export default function SessionPage({ sessionId, onNavigate }) {
         {session && (
           <>
             <header className={styles.header}>
-              <p className={styles.date}>
-                {formatDate(session.createdAt)}
-                {session.feedback.level && <span className={styles.level}>{session.feedback.level}</span>}
-              </p>
+              <p className={styles.date}>{formatDate(session.createdAt)}</p>
               <h1 className={styles.prompt}>{session.prompt}</h1>
             </header>
             <div className={styles.grid}>
@@ -60,6 +58,7 @@ export default function SessionPage({ sessionId, onNavigate }) {
                 wordCount={session.wordCount}
                 selected={selected}
                 onSelect={setSelected}
+                showAll={showAll}
               />
               <aside aria-labelledby="feedback-heading">
                 <FeedbackPanel
@@ -68,6 +67,8 @@ export default function SessionPage({ sessionId, onNavigate }) {
                   coachAvailable={aiReady}
                   selected={selected}
                   onSelect={setSelected}
+                  showAll={showAll}
+                  onShowAll={setShowAll}
                   onNewSession={() => onNavigate('workspace')}
                   onNavigate={onNavigate}
                 />

@@ -183,3 +183,36 @@
     font-size: 1.15rem;
   }
 }
+
+/* ── Words scheduled for a later day ── */
+.later {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border, #d4d0c8);
+}
+
+.laterTitle {
+  font-family: var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  margin-bottom: 0.25rem;
+}
+
+.laterList {
+  display: flex;
+  flex-direction: column;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.laterList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--color-border, #d4d0c8);
+}

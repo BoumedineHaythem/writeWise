@@ -75,3 +75,52 @@
     display: none;
   }
 }
+
+/* ── Improved version, before the learner has tried ── */
+.locked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 52ch;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.lockedTitle {
+  font-family: var(--font-pen);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--brand-teal);
+}
+
+.lockedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin-top: var(--space-2);
+}
+
+.primaryLink,
+.quietLink {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.primaryLink {
+  color: var(--color-text);
+  text-decoration-color: var(--brand-teal);
+  text-decoration-thickness: 2px;
+}
+
+.quietLink {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}

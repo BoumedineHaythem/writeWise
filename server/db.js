@@ -78,6 +78,12 @@ db.exec(`
   );
 `);
 
+// Spaced practice (successive relearning): how many spaced sessions a word has been right in,
+// and when it is next due. Added after the first release, so older databases get the columns here.
+const practiceCols = db.prepare('PRAGMA table_info(spelling_practice)').all().map((c) => c.name);
+if (!practiceCols.includes('stage')) db.exec('ALTER TABLE spelling_practice ADD COLUMN stage INTEGER NOT NULL DEFAULT 0');
+if (!practiceCols.includes('due_at')) db.exec('ALTER TABLE spelling_practice ADD COLUMN due_at TEXT');
+
 /** Run fn inside a transaction; rolls back if it throws. */
 export function transaction(fn) {
   db.exec('BEGIN');

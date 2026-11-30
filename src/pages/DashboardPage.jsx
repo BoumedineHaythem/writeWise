@@ -192,7 +192,7 @@ export default function DashboardPage({ onNavigate, userName }) {
                   <strong>
                     {practiceCount} {practiceCount === 1 ? 'word' : 'words'}
                   </strong>{' '}
-                  from your writing {practiceCount === 1 ? 'is' : 'are'} waiting in Practice.
+                  {practiceCount === 1 ? 'is' : 'are'} due for practice today.
                 </p>
                 <Button variant="secondary" size="sm" onClick={() => onNavigate('practice')}>
                   Practise now

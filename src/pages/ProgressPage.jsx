@@ -23,7 +23,7 @@ const average = (scores) => {
 
 export default function ProgressPage({ onNavigate }) {
   const { data, loading, error } = useProgress(50, 8);
-  const { totals, timeline, focusAreas, weekly, mistakeTypes, topMisspellings, latestLevel, sessions } = data;
+  const { totals, timeline, focusAreas, weekly, mistakeTypes, topMisspellings, level, sessions } = data;
   const hasWriting = totals.totalSessions > 0;
   const firstDate = timeline[0]?.createdAt;
   const maxType = Math.max(1, ...mistakeTypes.map((m) => m.count));
@@ -87,12 +87,23 @@ export default function ProgressPage({ onNavigate }) {
                   {totals.longestStreak} <small>{totals.longestStreak === 1 ? 'day' : 'days'}</small>
                 </dd>
               </div>
-              {latestLevel && (
+              {(level.typical || level.recent.length > 0) && (
                 <div>
-                  <dt>Latest level</dt>
+                  <dt>Your level</dt>
                   <dd>
-                    <span className={styles.level}>{latestLevel}</span> <small>{LEVEL_NAME[latestLevel]}</small>
+                    {level.typical ? (
+                      <>
+                        <span className={styles.level}>{level.typical}</span> <small>{LEVEL_NAME[level.typical]}</small>
+                      </>
+                    ) : (
+                      <small>
+                        after {level.needed} more {level.needed === 1 ? 'piece' : 'pieces'}
+                      </small>
+                    )}
                   </dd>
+                  <p className={styles.statNote}>
+                    {level.typical ? `Most common across your last ${level.recent.length} pieces` : 'Estimated from several pieces'}
+                  </p>
                 </div>
               )}
             </dl>
@@ -177,7 +188,6 @@ export default function ProgressPage({ onNavigate }) {
               </div>
               <ol className={styles.history}>
                 {sessions.map((s) => {
-                  const level = timeline.find((t) => t.id === s.id)?.level;
                   const avg = average(s.scores);
                   return (
                     <li key={s.id}>
@@ -186,7 +196,6 @@ export default function ProgressPage({ onNavigate }) {
                         <span className={styles.piecePrompt}>{s.prompt}</span>
                         <span className={styles.pieceMeta}>
                           {s.wordCount} words
-                          {level && <span className={styles.pieceLevel}>{level}</span>}
                           {avg !== null && <span>Average {avg}</span>}
                         </span>
                         <span className={styles.pieceOpen} aria-hidden="true">

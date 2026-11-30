@@ -7,10 +7,39 @@ import { HttpError, asyncRoute, parseBody } from '../errors.js';
 import { analyzeWriting, countWords, areaLabel, FOCUS_AREAS } from '../feedback/analyze.js';
 import { analyzeWithClaude } from '../feedback/claude.js';
 import { analyzeWithGemini } from '../feedback/gemini.js';
+import { TYPES_FOR_AREA, TOP_COUNT } from '../../src/utils/corrections.js';
 
 /** Writing sessions: submit a piece of writing, get feedback, list history, see progress. */
 const router = Router();
 router.use(['/sessions', '/progress'], requireAuth);
+
+/**
+ * Pick the corrections to show first: a mistake the learner has made before, then a kind of mistake
+ * they make often, then one tied to their weakest area in this piece. Returns up to TOP_COUNT indices.
+ */
+export function rankCorrections(feedback, previousFeedback) {
+  const corrections = feedback.corrections || [];
+  const pastOriginals = new Set();
+  const pastTypes = {};
+  for (const fb of previousFeedback) {
+    for (const c of fb.corrections || []) {
+      pastOriginals.add(String(c.original).toLowerCase());
+      pastTypes[c.type] = (pastTypes[c.type] || 0) + 1;
+    }
+  }
+  const preferred = TYPES_FOR_AREA[feedback.focusArea] || [];
+  return corrections
+    .map((c, i) => ({
+      i,
+      score:
+        (pastOriginals.has(String(c.original).toLowerCase()) ? 4 : 0) +
+        ((pastTypes[c.type] || 0) >= 3 ? 2 : 0) +
+        (preferred.includes(c.type) ? 1 : 0),
+    }))
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, TOP_COUNT)
+    .map((x) => x.i);
+}
 
 const SubmitSchema = z.object({
   prompt: z.string().trim().min(1, 'A prompt is required.').max(500),
@@ -60,6 +89,12 @@ router.post(
       }
     }
     feedback ??= analyzeWriting(body.text, body.prompt);
+
+    const previous = db
+      .prepare('SELECT feedback_json FROM writing_sessions WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 20')
+      .all(req.user.id)
+      .map((r) => JSON.parse(r.feedback_json));
+    feedback.topCorrections = rankCorrections(feedback, previous);
 
     const { lastInsertRowid } = db
       .prepare(
@@ -119,10 +154,10 @@ function writingHistory(rows) {
   const timeline = [];
   const mistakeTypes = {};
   const misspellings = {};
-  let latestLevel = null;
+  const levels = [];
   for (const r of rows) {
     const fb = JSON.parse(r.feedback_json);
-    if (fb.level) latestLevel = fb.level;
+    if (fb.level) levels.push(fb.level);
     timeline.push({ id: r.id, createdAt: r.created_at, wordCount: r.word_count, scores: JSON.parse(r.scores_json), level: fb.level ?? null });
     for (const c of fb.corrections || []) mistakeTypes[c.type] = (mistakeTypes[c.type] || 0) + 1;
     for (const m of fb.mistakes || []) {
@@ -133,9 +168,19 @@ function writingHistory(rows) {
       misspellings[key].count += 1;
     }
   }
+  // One piece of ~80 words is too little to judge a level, so report the most common level
+  // across the last five pieces, and only once there are at least three.
+  const recentLevels = levels.slice(-5);
+  const counts = {};
+  for (const l of recentLevels) counts[l] = (counts[l] || 0) + 1;
+  const typical =
+    recentLevels.length >= 3
+      ? Object.entries(counts).sort((a, b) => b[1] - a[1] || recentLevels.lastIndexOf(b[0]) - recentLevels.lastIndexOf(a[0]))[0][0]
+      : null;
+
   return {
     timeline,
-    latestLevel,
+    level: { typical, recent: recentLevels, needed: Math.max(0, 3 - recentLevels.length) },
     mistakeTypes: Object.entries(mistakeTypes)
       .map(([type, count]) => ({ type, count }))
       .sort((a, b) => b.count - a.count),

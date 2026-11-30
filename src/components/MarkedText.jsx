@@ -31,12 +31,14 @@ export function locateCorrections(text, corrections) {
  * The learner's text with each correction marked the way a teacher would:
  * a coloured wavy underline, and the fix written above it in "pen".
  */
-export default function MarkedText({ text, corrections, selected, onSelect, interactive = true }) {
+export default function MarkedText({ text, corrections, selected, onSelect, interactive = true, only = null }) {
   const ranges = useMemo(() => locateCorrections(text, corrections), [text, corrections]);
 
   const parts = [];
   let pos = 0;
   for (const r of ranges) {
+    // `only` limits which corrections are marked; positions are still found for all of them
+    if (only && !only.includes(r.index)) continue;
     if (r.start > pos) parts.push(text.slice(pos, r.start));
     const c = corrections[r.index];
     const isSelected = selected === r.index;
