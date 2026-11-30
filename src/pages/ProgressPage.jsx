@@ -82,6 +82,11 @@ export default function ProgressPage({ onNavigate }) {
                 </dd>
               </div>
               <div>
+                <dt>Mastered</dt>
+                <dd>{totals.mastered ?? 0}</dd>
+                <p className={styles.statNote}>Words and grammar points</p>
+              </div>
+              <div>
                 <dt>Best streak</dt>
                 <dd>
                   {totals.longestStreak} <small>{totals.longestStreak === 1 ? 'day' : 'days'}</small>
@@ -196,6 +201,7 @@ export default function ProgressPage({ onNavigate }) {
                         <span className={styles.piecePrompt}>{s.prompt}</span>
                         <span className={styles.pieceMeta}>
                           {s.wordCount} words
+                          {s.feedbackSource === 'rules' && <span>basic check</span>}
                           {avg !== null && <span>Average {avg}</span>}
                         </span>
                         <span className={styles.pieceOpen} aria-hidden="true">

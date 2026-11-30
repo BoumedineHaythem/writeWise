@@ -68,3 +68,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.plan {
+  margin-top: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.plan summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--brand-teal);
+}
+
+.plan dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-2);
+}
+
+.plan dl > div {
+  display: contents;
+}
+
+.plan dt {
+  color: var(--color-text-muted);
+}
+
+.plan dd {
+  font-family: var(--font-page);
+}

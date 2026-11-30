@@ -7,7 +7,8 @@ import { HttpError, asyncRoute, parseBody } from '../errors.js';
 import { analyzeWriting, countWords, areaLabel, FOCUS_AREAS } from '../feedback/analyze.js';
 import { analyzeWithClaude } from '../feedback/claude.js';
 import { analyzeWithGemini } from '../feedback/gemini.js';
-import { TYPES_FOR_AREA, TOP_COUNT } from '../../src/utils/corrections.js';
+import { TYPES_FOR_AREA, TOP_COUNT, isCorrectFix, applyAttempts } from '../../src/utils/corrections.js';
+import { practiceState } from './practice.js';
 
 /** Writing sessions: submit a piece of writing, get feedback, list history, see progress. */
 const router = Router();
@@ -41,10 +42,24 @@ export function rankCorrections(feedback, previousFeedback) {
     .map((x) => x.i);
 }
 
+/** Store a plan only if the learner wrote something in it. */
+function planWithContent(plan) {
+  if (!plan) return null;
+  const fields = Object.fromEntries(Object.entries(plan.fields).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+  return Object.keys(fields).length ? JSON.stringify({ kind: plan.kind, fields }) : null;
+}
+
 const SubmitSchema = z.object({
   prompt: z.string().trim().min(1, 'A prompt is required.').max(500),
   text: z.string().max(60000),
   blocks: z.array(z.unknown()).max(2000).optional(),
+  // optional plan written before the piece: { kind: 'email' | 'piece', fields: { name: text } }
+  plan: z
+    .object({
+      kind: z.enum(['email', 'piece']),
+      fields: z.record(z.string().max(40), z.string().max(400)),
+    })
+    .optional(),
 });
 
 function toSession(row, { full = false } = {}) {
@@ -56,6 +71,7 @@ function toSession(row, { full = false } = {}) {
     focusLabel: areaLabel(row.focus_area),
     scores: JSON.parse(row.scores_json),
     createdAt: row.created_at,
+    feedbackSource: JSON.parse(row.feedback_json).source ?? null, // 'gemini' | 'claude' | 'rules'
   };
   if (!full) return base;
   return {
@@ -63,6 +79,12 @@ function toSession(row, { full = false } = {}) {
     text: row.text,
     blocks: row.blocks_json ? JSON.parse(row.blocks_json) : null,
     feedback: JSON.parse(row.feedback_json),
+    revision: row.revision_json ? JSON.parse(row.revision_json) : null,
+    plan: row.plan_json ? JSON.parse(row.plan_json) : null,
+    challenged: db
+      .prepare('SELECT correction_index FROM correction_challenges WHERE session_id = ? ORDER BY correction_index')
+      .all(row.id)
+      .map((r) => r.correction_index),
   };
 }
 
@@ -98,8 +120,8 @@ router.post(
 
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO writing_sessions (user_id, prompt, text, blocks_json, word_count, focus_area, scores_json, feedback_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO writing_sessions (user_id, prompt, text, blocks_json, word_count, focus_area, scores_json, feedback_json, plan_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         req.user.id,
@@ -109,7 +131,8 @@ router.post(
         wordCount,
         feedback.focusArea,
         JSON.stringify(feedback.scores),
-        JSON.stringify(feedback)
+        JSON.stringify(feedback),
+        planWithContent(body.plan)
       );
     const row = db.prepare('SELECT * FROM writing_sessions WHERE id = ?').get(lastInsertRowid);
     res.status(201).json({ session: toSession(row, { full: true }) });
@@ -130,6 +153,68 @@ router.get('/sessions/:id', (req, res) => {
   const row = db.prepare('SELECT * FROM writing_sessions WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
   if (!row) throw new HttpError(404, 'Session not found.');
   res.json({ session: toSession(row, { full: true }) });
+});
+
+// ── "This seems wrong": the learner flags a correction they disagree with ──
+
+function ownedSession(req) {
+  const row = db.prepare('SELECT * FROM writing_sessions WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
+  if (!row) throw new HttpError(404, 'Session not found.');
+  return row;
+}
+
+router.put('/sessions/:id/corrections/:index/challenge', (req, res) => {
+  const row = ownedSession(req);
+  const fb = JSON.parse(row.feedback_json);
+  const index = Number(req.params.index);
+  const c = (fb.corrections || [])[index];
+  if (!Number.isInteger(index) || !c) throw new HttpError(404, 'Correction not found.');
+  db.prepare(
+    `INSERT OR IGNORE INTO correction_challenges (user_id, session_id, correction_index, original, suggestion, type, source)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(req.user.id, row.id, index, c.original, c.suggestion, c.type ?? null, fb.source ?? null);
+  res.json({ session: toSession(ownedSession(req), { full: true }) });
+});
+
+router.delete('/sessions/:id/corrections/:index/challenge', (req, res) => {
+  const row = ownedSession(req);
+  db.prepare('DELETE FROM correction_challenges WHERE session_id = ? AND correction_index = ?').run(row.id, Number(req.params.index));
+  res.json({ session: toSession(ownedSession(req), { full: true }) });
+});
+
+// ── Revise step: the learner fixes marked mistakes themselves ──
+
+const RevisionSchema = z.object({
+  attempts: z
+    .array(z.object({ index: z.number().int().min(0).max(99), text: z.string().max(300) }))
+    .min(1)
+    .max(30),
+});
+
+router.post('/sessions/:id/revision', (req, res) => {
+  const { attempts } = parseBody(RevisionSchema, req.body);
+  const row = db.prepare('SELECT * FROM writing_sessions WHERE id = ? AND user_id = ?').get(Number(req.params.id), req.user.id);
+  if (!row) throw new HttpError(404, 'Session not found.');
+  const { corrections = [] } = JSON.parse(row.feedback_json);
+  const challenged = new Set(
+    db.prepare('SELECT correction_index FROM correction_challenges WHERE session_id = ?').all(row.id).map((r) => r.correction_index)
+  );
+  const seen = new Set();
+  const checked = attempts
+    .filter((a) => !challenged.has(a.index))
+    .filter((a) => a.index < corrections.length && !seen.has(a.index) && seen.add(a.index))
+    .map((a) => ({ index: a.index, text: a.text.trim(), correct: isCorrectFix(a.text, corrections[a.index]) }));
+  if (!checked.length) throw new HttpError(400, 'Those corrections are not part of this piece.');
+  const revision = {
+    attempts: checked,
+    correct: checked.filter((a) => a.correct).length,
+    total: checked.length,
+    revisedText: applyAttempts(row.text, corrections, checked),
+    createdAt: new Date().toISOString(),
+  };
+  db.prepare('UPDATE writing_sessions SET revision_json = ? WHERE id = ?').run(JSON.stringify(revision), row.id);
+  const updated = db.prepare('SELECT * FROM writing_sessions WHERE id = ?').get(row.id);
+  res.json({ session: toSession(updated, { full: true }) });
 });
 
 router.delete('/sessions/:id', (req, res) => {
@@ -190,6 +275,51 @@ function writingHistory(rows) {
   };
 }
 
+/**
+ * Streaks count writing days in a row. A missed day is a "rest day" and keeps the streak going,
+ * once per calendar week (Mon–Sun), so one busy day doesn't wipe out weeks of work.
+ * `days` = sorted distinct day numbers with writing; `today` = today's day number.
+ */
+export function streaks(days, today) {
+  const written = new Set(days);
+  // Current streak: walk back from today (or yesterday, if nothing written yet today).
+  const restDays = new Set();
+  const usedWeeks = new Set();
+  let currentStreak = 0;
+  let d = written.has(today) ? today : today - 1;
+  for (;;) {
+    if (written.has(d)) {
+      currentStreak++;
+      d--;
+    } else if (currentStreak > 0 && written.has(d - 1) && !usedWeeks.has(weekStart(d))) {
+      usedWeeks.add(weekStart(d));
+      restDays.add(d);
+      d--;
+    } else break;
+  }
+  // Longest streak: the same rule, scanning forward through history.
+  let longestStreak = 0;
+  let run = 0;
+  const used = new Set();
+  for (let x = days[0] ?? today; x <= (days.at(-1) ?? today - 1); x++) {
+    if (written.has(x)) {
+      run++;
+    } else if (run > 0 && written.has(x + 1) && !used.has(weekStart(x))) {
+      used.add(weekStart(x));
+    } else {
+      run = 0;
+    }
+    longestStreak = Math.max(longestStreak, run);
+  }
+  return { currentStreak, longestStreak: Math.max(longestStreak, currentStreak), restDays };
+}
+
+/** Everything the learner has mastered: their spelling words, flashcards and grammar points. */
+function masteredCount(userId) {
+  const p = practiceState(userId);
+  return p.mastered.length + p.cards.mastered.length + p.grammarMastered.length;
+}
+
 router.get('/progress', (req, res) => {
   const tzOffset = Math.max(-840, Math.min(840, Number(req.query.tzOffset) || 0));
   const weeks = Math.min(26, Math.max(1, Number(req.query.weeks) || 6));
@@ -200,18 +330,9 @@ router.get('/progress', (req, res) => {
   const today = dayNumber(new Date().toISOString(), tzOffset);
   const thisWeek = weekStart(today);
 
-  // Streaks over distinct writing days.
+  // Streaks over distinct writing days, with one rest day allowed per week.
   const days = [...new Set(rows.map((r) => dayNumber(r.created_at, tzOffset)))].sort((a, b) => a - b);
-  let longestStreak = 0;
-  let run = 0;
-  for (let i = 0; i < days.length; i++) {
-    run = i > 0 && days[i] === days[i - 1] + 1 ? run + 1 : 1;
-    longestStreak = Math.max(longestStreak, run);
-  }
-  const daySet = new Set(days);
-  let currentStreak = 0;
-  // A streak stays alive through today even if you haven't written yet today.
-  for (let d = daySet.has(today) ? today : today - 1; daySet.has(d); d--) currentStreak++;
+  const { currentStreak, longestStreak, restDays } = streaks(days, today);
 
   // Weekly buckets, oldest first.
   const weekly = [];
@@ -241,7 +362,12 @@ router.get('/progress', (req, res) => {
   }
   const lastSevenDays = [];
   for (let d = today - 6; d <= today; d++) {
-    lastSevenDays.push({ date: dayToDate(d).toISOString().slice(0, 10), sessions: countByDay[d] || 0, today: d === today });
+    lastSevenDays.push({
+      date: dayToDate(d).toISOString().slice(0, 10),
+      sessions: countByDay[d] || 0,
+      today: d === today,
+      rest: restDays.has(d),
+    });
   }
 
   res.json({
@@ -251,6 +377,8 @@ router.get('/progress', (req, res) => {
       totalWords: rows.reduce((a, r) => a + r.word_count, 0),
       currentStreak,
       longestStreak,
+      restDayUsedThisWeek: [...restDays].some((d) => weekStart(d) === thisWeek),
+      mastered: masteredCount(req.user.id),
     },
     weeklyGoal: req.user.weekly_goal,
     sessionsThisWeek: weekly[weekly.length - 1].sessions,

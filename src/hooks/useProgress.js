@@ -3,7 +3,7 @@ import { api } from '../api/client';
 import { mockFocusAreas } from '../data/mockData';
 
 const EMPTY = {
-  totals: { totalSessions: 0, totalWords: 0, currentStreak: 0, longestStreak: 0 },
+  totals: { totalSessions: 0, totalWords: 0, currentStreak: 0, longestStreak: 0, mastered: 0, restDayUsedThisWeek: false },
   weeklyGoal: 3,
   sessionsThisWeek: 0,
   weekly: [],

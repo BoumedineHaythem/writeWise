@@ -57,3 +57,10 @@ span.mark {
 span.mark:hover {
   background: none;
 }
+
+/* a hint instead of the answer: "spelling?" */
+.hint {
+  font-size: 0.95em;
+  opacity: 0.85;
+  font-style: italic;
+}

@@ -3,7 +3,13 @@ import { z } from 'zod';
 import { db, transaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { parseBody } from '../errors.js';
-import { spellingInfo, STARTER_WORDS } from '../feedback/spelling.js';
+import { spellingInfo, STARTER_WORDS, SPELLING_PATTERNS, patternFor } from '../feedback/spelling.js';
+import { getGrammarRule } from '../../src/data/grammarRules.js';
+import { getWord, maskWord } from '../../src/data/learningData.js';
+import { locateCorrections, sentenceAround } from '../../src/utils/corrections.js';
+
+/** A grammar point becomes practice once the learner has made that mistake in this many pieces. */
+export const GRAMMAR_MIN_PIECES = 2;
 
 /**
  * Spelling practice built from the mistakes found in the user's own writing.
@@ -75,10 +81,22 @@ function exampleWithBlank(example, word) {
   return example.replace(new RegExp(`\\b${escapeRe(word)}\\b`, 'i'), BLANK);
 }
 
+/** Per session, the corrections the learner flagged as wrong (original text, lowercase). */
+function challengedBySession(userId) {
+  const map = new Map();
+  for (const r of db.prepare('SELECT session_id, original FROM correction_challenges WHERE user_id = ?').all(userId)) {
+    if (!map.has(r.session_id)) map.set(r.session_id, new Set());
+    map.get(r.session_id).add(String(r.original).toLowerCase());
+  }
+  return map;
+}
+
 export function practiceState(userId) {
   const now = nowIso();
+  const challenged = challengedBySession(userId);
+  const isChallenged = (sessionId, original) => Boolean(challenged.get(sessionId)?.has(String(original).toLowerCase()));
   const sessions = db
-    .prepare('SELECT text, feedback_json, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at, id')
+    .prepare('SELECT id, text, feedback_json, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at, id')
     .all(userId);
 
   // Collect each misspelled word across all writing, newest occurrence wins for the example sentence.
@@ -88,7 +106,7 @@ export function practiceState(userId) {
     for (const m of mistakes) {
       const word = String(m.word || '').toLowerCase().trim();
       const mistake = String(m.mistake || '').trim();
-      if (!word || !mistake || word === mistake.toLowerCase()) continue;
+      if (!word || !mistake || word === mistake.toLowerCase() || isChallenged(s.id, mistake)) continue;
       const entry = byWord.get(word) || { word, count: 0 };
       entry.count += 1;
       entry.mistake = mistake.toLowerCase();
@@ -130,7 +148,105 @@ export function practiceState(userId) {
     // a card needs a sentence to blank out
     .filter((x) => x.card.sentence);
 
+  // Grammar: the same grammar point mistaken in 2+ pieces → correct a sentence from your own writing.
+  const byRule = new Map();
+  for (const s of sessions) {
+    const fb = JSON.parse(s.feedback_json);
+    for (const c of fb.corrections || []) {
+      if (c.type !== 'grammar' || !getGrammarRule(c.rule) || isChallenged(s.id, c.original)) continue;
+      const range = locateCorrections(s.text, [c])[0];
+      if (!range) continue;
+      const parts = sentenceAround(s.text, range);
+      const g = byRule.get(c.rule) || { rule: c.rule, pieces: new Set(), count: 0 };
+      g.pieces.add(s.id);
+      g.count += 1;
+      g.lastSeen = s.created_at;
+      g.example = {
+        sentence: (parts.before + parts.mistake + parts.after).trim(),
+        expected: (parts.before + c.suggestion + parts.after).trim(),
+        original: c.original,
+        suggestion: c.suggestion,
+      };
+      byRule.set(c.rule, g);
+    }
+  }
+  const grammarPool = [...byRule.values()]
+    .filter((g) => g.pieces.size >= GRAMMAR_MIN_PIECES)
+    .map((g) => {
+      const key = `grammar:${g.rule}`;
+      const st = wordState(results.get(key), g.lastSeen, now);
+      const info = getGrammarRule(g.rule);
+      return {
+        st,
+        card: {
+          id: key,
+          kind: 'grammar',
+          rule: g.rule,
+          label: info.label,
+          ruleText: info.rule,
+          modelWrong: info.wrong,
+          modelRight: info.right,
+          pieces: g.pieces.size,
+          count: g.count,
+          ...g.example,
+          stage: st.stage,
+          dueAt: st.dueAt,
+        },
+      };
+    });
+
+  // Spelling patterns shared by 2+ of the learner's own misspellings → a mini-lesson.
+  const byPattern = new Map();
+  for (const e of own) {
+    const p = e.mistake && patternFor(e.mistake, e.word);
+    if (!p) continue;
+    const list = byPattern.get(p.id) || [];
+    list.push({ word: e.word, mistake: e.mistake, mastered: isMastered(e) });
+    byPattern.set(p.id, list);
+  }
+  const patterns = SPELLING_PATTERNS.filter((p) => (byPattern.get(p.id) || []).length >= 2).map((p) => ({
+    id: p.id,
+    title: p.title,
+    rule: p.rule,
+    family: p.family,
+    yourWords: byPattern.get(p.id),
+  }));
+
+  // Saved flashcards: recalled from their meaning, on the same spaced schedule.
+  const cardRows = db.prepare('SELECT word_id FROM flashcards WHERE user_id = ? ORDER BY created_at, rowid').all(userId);
+  const cardPool = cardRows
+    .map((r) => getWord(r.word_id))
+    .filter(Boolean)
+    .map((w) => {
+      const key = `card:${w.id}`;
+      const st = wordState(results.get(key), null, now);
+      return {
+        st,
+        card: {
+          id: key,
+          wordId: w.id,
+          word: w.word,
+          pos: w.pos,
+          level: w.level,
+          definition: w.definition,
+          example: w.example,
+          sentence: maskWord(w.example, w.word),
+          stage: st.stage,
+          dueAt: st.dueAt,
+        },
+      };
+    });
+
   return {
+    cards: {
+      due: cardPool.filter((x) => x.st.due).map((x) => x.card),
+      later: cardPool.filter((x) => !x.st.due && !x.st.mastered).map((x) => x.card),
+      mastered: cardPool.filter((x) => x.st.mastered).map((x) => x.card),
+    },
+    patterns,
+    grammar: grammarPool.filter((x) => x.st.due).map((x) => x.card),
+    grammarLater: grammarPool.filter((x) => !x.st.due && !x.st.mastered).map((x) => x.card),
+    grammarMastered: grammarPool.filter((x) => x.st.mastered).map((x) => x.card.label),
     words: pool.filter((x) => x.due).map((x) => x.card), // due today: this is the practice round
     later: pool
       .filter((x) => !x.due)
@@ -156,10 +272,12 @@ const ResultsSchema = z.object({
 function lastSeenByWord(userId) {
   const seen = {};
   for (const s of db.prepare('SELECT feedback_json, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at, id').all(userId)) {
-    for (const m of JSON.parse(s.feedback_json).mistakes || []) {
+    const fb = JSON.parse(s.feedback_json);
+    for (const m of fb.mistakes || []) {
       const w = String(m.word || '').toLowerCase().trim();
       if (w) seen[w] = s.created_at;
     }
+    for (const c of fb.corrections || []) if (c.type === 'grammar' && c.rule) seen[`grammar:${c.rule}`] = s.created_at;
   }
   return seen;
 }

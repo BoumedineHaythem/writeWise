@@ -8,11 +8,24 @@ const router = Router();
 
 const email = z.string().trim().toLowerCase().email('Please enter a valid email address.').max(254);
 
-const SignupSchema = z.object({
-  name: z.string().trim().min(1, 'Your name is required.').max(80),
-  email,
-  password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
-});
+const SignupSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Your name is required.').max(80),
+    email,
+    password: z.string().min(8, 'Password must be at least 8 characters.').max(200),
+    ageGroup: z.enum(['15-or-older', 'under-15'], { message: 'Please tell us your age group.' }),
+    // the learner confirms they know their writing is sent to an AI service to be marked
+    aiConsent: z.literal(true, { message: 'Please confirm you understand how your writing is marked.' }),
+    parentEmail: z.string().trim().toLowerCase().email('Please enter a valid email address.').max(254).optional().or(z.literal('')),
+    parentConsent: z.boolean().optional(),
+  })
+  // Under 15 (France: CNIL), a parent or guardian must agree.
+  .superRefine((v, ctx) => {
+    if (v.ageGroup !== 'under-15') return;
+    if (!v.parentEmail) ctx.addIssue({ code: 'custom', path: ['parentEmail'], message: 'A parent or guardian’s email is needed.' });
+    else if (v.parentEmail === v.email) ctx.addIssue({ code: 'custom', path: ['parentEmail'], message: 'Use your parent or guardian’s own email.' });
+    if (v.parentConsent !== true) ctx.addIssue({ code: 'custom', path: ['parentConsent'], message: 'Your parent or guardian needs to agree.' });
+  });
 
 const LoginSchema = z.object({
   email,
@@ -29,8 +42,11 @@ router.post('/auth/signup', (req, res) => {
   const exists = db.prepare('SELECT 1 FROM users WHERE email = ?').get(body.email);
   if (exists) throw new HttpError(409, 'An account with this email already exists.', { fields: { email: 'This email is already registered. Try logging in.' } });
   const { lastInsertRowid } = db
-    .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-    .run(body.name, body.email, hashPassword(body.password));
+    .prepare(
+      `INSERT INTO users (name, email, password_hash, age_group, parent_email, consented_at)
+       VALUES (?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`
+    )
+    .run(body.name, body.email, hashPassword(body.password), body.ageGroup, body.ageGroup === 'under-15' ? body.parentEmail : null);
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(lastInsertRowid);
   res.status(201).json({ token: createToken(user.id), user: publicUser(user) });
 });

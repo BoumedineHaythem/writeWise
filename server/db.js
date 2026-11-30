@@ -69,6 +69,19 @@ db.exec(`
     PRIMARY KEY (user_id, word)
   );
 
+  -- Corrections a learner flagged as wrong ("This seems wrong"), to track how often the AI is challenged.
+  CREATE TABLE IF NOT EXISTS correction_challenges (
+    user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id       INTEGER NOT NULL REFERENCES writing_sessions(id) ON DELETE CASCADE,
+    correction_index INTEGER NOT NULL,
+    original         TEXT NOT NULL,
+    suggestion       TEXT NOT NULL,
+    type             TEXT,
+    source           TEXT,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (session_id, correction_index)
+  );
+
   CREATE TABLE IF NOT EXISTS milestones (
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     course_id    TEXT NOT NULL,
@@ -83,6 +96,18 @@ db.exec(`
 const practiceCols = db.prepare('PRAGMA table_info(spelling_practice)').all().map((c) => c.name);
 if (!practiceCols.includes('stage')) db.exec('ALTER TABLE spelling_practice ADD COLUMN stage INTEGER NOT NULL DEFAULT 0');
 if (!practiceCols.includes('due_at')) db.exec('ALTER TABLE spelling_practice ADD COLUMN due_at TEXT');
+
+// Age group and consent, asked at sign-up (added with the privacy step).
+const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+if (!userCols.includes('age_group')) db.exec('ALTER TABLE users ADD COLUMN age_group TEXT');
+if (!userCols.includes('parent_email')) db.exec('ALTER TABLE users ADD COLUMN parent_email TEXT');
+if (!userCols.includes('consented_at')) db.exec('ALTER TABLE users ADD COLUMN consented_at TEXT');
+
+// The learner's own revision of a marked piece (added with the revise step).
+const sessionCols = db.prepare('PRAGMA table_info(writing_sessions)').all().map((c) => c.name);
+if (!sessionCols.includes('revision_json')) db.exec('ALTER TABLE writing_sessions ADD COLUMN revision_json TEXT');
+// The learner's short plan, written before the piece (added with the planning step).
+if (!sessionCols.includes('plan_json')) db.exec('ALTER TABLE writing_sessions ADD COLUMN plan_json TEXT');
 
 /** Run fn inside a transaction; rolls back if it throws. */
 export function transaction(fn) {

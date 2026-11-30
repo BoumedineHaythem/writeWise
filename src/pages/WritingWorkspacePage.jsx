@@ -4,6 +4,9 @@ import Button from '../components/Button';
 import SlashEditor, { createInitialBlocks, blocksToPlainText } from '../components/SlashEditor';
 import SubmittedWriting from '../components/SubmittedWriting';
 import FeedbackPanel from '../components/FeedbackPanel';
+import ReviseStep from '../components/ReviseStep';
+import PlanBox from '../components/PlanBox';
+import { topCorrectionIndices } from '../utils/corrections';
 import { mockWritingPrompts } from '../data/mockData';
 import { api } from '../api/client';
 import styles from './WritingWorkspacePage.module.css';
@@ -61,6 +64,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const [customPrompt, setCustomPrompt] = useState(() => initialDraft?.prompt ?? null);
   const [restored, setRestored] = useState(Boolean(initialDraft));
   const [elapsed, setElapsed] = useState(() => initialDraft?.elapsed ?? 0);
+  const [plan, setPlan] = useState(() => initialDraft?.plan ?? null);
 
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -70,6 +74,10 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const [sessionId, setSessionId] = useState(null);
   const [selected, setSelected] = useState(null);
   const [showAll, setShowAll] = useState(false); // all corrections, or only the top ones
+  const [revision, setRevision] = useState(null); // the learner's own fixes, once saved
+  const [revising, setRevising] = useState(false);
+  const [revealed, setRevealed] = useState(false); // answers for spelling/punctuation/word choice
+  const [challenged, setChallenged] = useState([]); // corrections the learner flagged as wrong
   const [aiReady, setAiReady] = useState(false);
   const [promptOptions, setPromptOptions] = useState({ topic: '', level: 'intermediate' });
   const [generating, setGenerating] = useState(false);
@@ -99,10 +107,10 @@ export default function WritingWorkspacePage({ onNavigate }) {
   useEffect(() => {
     if (submitted) return undefined;
     const t = setTimeout(() => {
-      saveDraft(wordCount > 0 ? { blocks, prompt, aiPrompt, elapsed, savedAt: Date.now() } : null);
+      saveDraft(wordCount > 0 ? { blocks, prompt, aiPrompt, plan, elapsed, savedAt: Date.now() } : null);
     }, 400);
     return () => clearTimeout(t);
-  }, [blocks, prompt, aiPrompt, elapsed, wordCount, submitted]);
+  }, [blocks, prompt, aiPrompt, plan, elapsed, wordCount, submitted]);
 
   /* ── writing timer: runs once you have started, while the tab is visible ── */
   useEffect(() => {
@@ -182,9 +190,13 @@ export default function WritingWorkspacePage({ onNavigate }) {
     setError('');
     setPending(true);
     try {
-      const session = await api.submitWriting(prompt, text, blocks);
+      const session = await api.submitWriting(prompt, text, blocks, plan || undefined);
       setFeedback(session.feedback);
       setSessionId(session.id);
+      setRevision(null);
+      setRevising(false);
+      setRevealed(false);
+      setChallenged([]);
       setSelected(null);
       setShowAll(false);
       setFocusMode(false);
@@ -210,6 +222,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
     setPromptError('');
     setRestored(false);
     setElapsed(0);
+    setPlan(null);
     saveDraft(null);
   };
 
@@ -238,15 +251,34 @@ export default function WritingWorkspacePage({ onNavigate }) {
             </Button>
           </header>
           <div className={styles.resultGrid}>
-            <SubmittedWriting
-              text={text}
-              blocks={blocks}
-              feedback={feedback}
-              wordCount={wordCount}
-              selected={selected}
-              onSelect={setSelected}
-              showAll={showAll}
-            />
+            {revising ? (
+              <ReviseStep
+                sessionId={sessionId}
+                text={text}
+                feedback={feedback}
+                scope={(showAll ? (feedback.corrections || []).map((_, i) => i) : topCorrectionIndices(feedback)).filter((i) => !challenged.includes(i))}
+                onDone={(s) => {
+                  setRevision(s.revision);
+                  setRevealed(true);
+                  setRevising(false);
+                  window.scrollTo({ top: 0 });
+                }}
+                onCancel={() => setRevising(false)}
+              />
+            ) : (
+              <SubmittedWriting
+                text={text}
+                blocks={blocks}
+                feedback={feedback}
+                wordCount={wordCount}
+                selected={selected}
+                onSelect={setSelected}
+                showAll={showAll}
+                revision={revision}
+                revealed={revealed || Boolean(revision)}
+                onRevise={() => setRevising(true)}
+              />
+            )}
             <aside className={styles.feedbackCol} aria-labelledby="feedback-heading" ref={feedbackRef} data-anim="feedback">
               <FeedbackPanel
                 feedback={feedback}
@@ -256,6 +288,15 @@ export default function WritingWorkspacePage({ onNavigate }) {
                 onSelect={setSelected}
                 showAll={showAll}
                 onShowAll={setShowAll}
+                revealed={revealed || Boolean(revision)}
+                onReveal={() => setRevealed(true)}
+                challenged={challenged}
+                onChallenge={(i, on) =>
+                  api
+                    .challengeCorrection(sessionId, i, on)
+                    .then((s) => setChallenged(s.challenged))
+                    .catch(() => {})
+                }
                 onNewSession={handleNewSession}
                 onNavigate={onNavigate}
               />
@@ -296,6 +337,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
             <p className={styles.prompt} aria-live="polite">
               {prompt}
             </p>
+            <PlanBox key={prompt} prompt={prompt} plan={plan} onChange={setPlan} aiReady={aiReady} />
             <div className={styles.editor}>
               <SlashEditor
                 id="writing-area"
@@ -324,6 +366,14 @@ export default function WritingWorkspacePage({ onNavigate }) {
                 {pending ? 'Marking…' : 'Get feedback'}
               </Button>
             </div>
+
+            <p className={styles.privacyNote}>
+              Your text is sent to an AI to be marked, so leave out personal details like full names, addresses and phone
+              numbers.{' '}
+              <button type="button" onClick={() => onNavigate('privacy')}>
+                Why?
+              </button>
+            </p>
 
             {pending && (
               <div className={styles.marking} role="status">

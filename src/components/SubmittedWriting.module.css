@@ -124,3 +124,81 @@
   color: var(--color-text-muted);
   font-weight: 500;
 }
+
+/* ── Revise call to action, under the marked page ── */
+.reviseCta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-accent-light);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}
+
+.reviseBtn {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  padding: var(--space-2) var(--space-5);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--brand-teal);
+  color: #fff;
+  cursor: pointer;
+}
+
+.reviseBtn:hover {
+  background: var(--color-accent-dark);
+}
+
+/* ── Compare: your revision beside the improved version ── */
+.score {
+  margin-bottom: var(--space-5);
+  font-size: var(--font-size-lg);
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.compare .improved {
+  font-size: 1.05rem;
+}
+
+.compareTitle {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-pen);
+  font-size: 1.3rem;
+  font-weight: 600;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  color: var(--brand-teal);
+}
+
+.fixRight {
+  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  border-bottom: 2px solid var(--color-success);
+}
+
+.fixWrong {
+  background: color-mix(in srgb, var(--mark-word-choice) 14%, transparent);
+  border-bottom: 2px dashed var(--mark-word-choice);
+}
+
+.compare + .quietLink {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 760px) {
+  .compare {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+}

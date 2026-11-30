@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import Button from './Button';
 import CoachChat from './CoachChat';
-import { topCorrectionIndices } from '../utils/corrections';
+import { topCorrectionIndices, isIndirect } from '../utils/corrections';
 import styles from './FeedbackPanel.module.css';
 
 const TYPE_LABEL = {
@@ -25,6 +25,10 @@ export default function FeedbackPanel({
   onSelect,
   showAll,
   onShowAll,
+  revealed = true,
+  onReveal,
+  challenged = [],
+  onChallenge,
   onNewSession,
   onNavigate,
 }) {
@@ -46,10 +50,15 @@ export default function FeedbackPanel({
     document.getElementById(`mark-${i}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
+  const hidden = (c) => !revealed && isIndirect(c);
+  const anyHidden = corrections.some(hidden);
+
   const item = (i) => {
     const c = corrections[i];
+    const hide = hidden(c);
+    const flagged = challenged.includes(i);
     return (
-      <li key={i} data-index={i}>
+      <li key={i} data-index={i} className={flagged ? styles.flagged : ''}>
         <button
           type="button"
           className={[styles.correction, selected === i ? styles.correctionOn : ''].join(' ')}
@@ -62,18 +71,39 @@ export default function FeedbackPanel({
             <span className={styles.arrow} aria-label="becomes">
               ›
             </span>
-            <span className={styles.suggestion}>{c.suggestion}</span>
+            <span className={styles.suggestion}>{hide ? '?' : c.suggestion}</span>
           </span>
           <span className={styles.why}>
-            <span className={styles.kind}>{TYPE_LABEL[c.type] || 'Grammar'}.</span> {c.explanation}
+            <span className={styles.kind}>{TYPE_LABEL[c.type] || 'Grammar'}.</span>{' '}
+            {hide ? 'Find the fix yourself when you revise. The answer is shown afterwards.' : c.explanation}
           </span>
         </button>
+        {onChallenge &&
+          (flagged ? (
+            <p className={styles.flagNote}>
+              You flagged this. It is left out of your practice.{' '}
+              <button type="button" className={styles.flagBtn} onClick={() => onChallenge(i, false)}>
+                Undo
+              </button>
+            </p>
+          ) : (
+            <button type="button" className={styles.flagBtn} onClick={() => onChallenge(i, true)}>
+              This seems wrong
+            </button>
+          ))}
       </li>
     );
   };
 
   return (
     <div className={styles.panel}>
+      {feedback.source === 'rules' && (
+        <p className={styles.basic} role="note">
+          <strong>Marked by the basic checker.</strong> The AI coach couldn&apos;t be reached, so this feedback only catches
+          common spelling and capital-letter mistakes. It has no level, strengths or improved version.
+        </p>
+      )}
+
       {/* ── Comments first ── */}
       <header className={styles.head} data-anim="fb-item">
         <h2 id="feedback-heading" className={styles.title}>
@@ -121,11 +151,18 @@ export default function FeedbackPanel({
                 </>
               )}
             </ol>
-            {rest.length > 0 && (
-              <button type="button" className={styles.more} aria-expanded={showAll} onClick={() => onShowAll(!showAll)}>
-                {showAll ? `Show only the top ${top.length}` : `Show all ${corrections.length} corrections`}
-              </button>
-            )}
+            <div className={styles.moreRow}>
+              {rest.length > 0 && (
+                <button type="button" className={styles.more} aria-expanded={showAll} onClick={() => onShowAll(!showAll)}>
+                  {showAll ? `Show only the top ${top.length}` : `Show all ${corrections.length} corrections`}
+                </button>
+              )}
+              {anyHidden && onReveal && (
+                <button type="button" className={styles.reveal} onClick={onReveal}>
+                  Show the answers
+                </button>
+              )}
+            </div>
           </>
         )}
       </section>

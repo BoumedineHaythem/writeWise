@@ -21,18 +21,33 @@ function validate(fields, isSignUp) {
   if (isSignUp && !fields.name.trim()) {
     errors.name = 'Your name is required.';
   }
+  if (isSignUp && !fields.ageGroup) errors.ageGroup = 'Please tell us your age group.';
+  if (isSignUp && fields.ageGroup === 'under-15') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.parentEmail)) errors.parentEmail = 'A parent or guardian’s email is needed.';
+    if (!fields.parentConsent) errors.parentConsent = 'Your parent or guardian needs to agree.';
+  }
+  if (isSignUp && !fields.aiConsent) errors.aiConsent = 'Please confirm you understand how your writing is marked.';
   return errors;
 }
 
 export default function SignUpPage({ onNavigate, onAuthSuccess }) {
-  const [fields, setFields] = useState({ name: '', email: '', password: '' });
+  const [fields, setFields] = useState({
+    name: '',
+    email: '',
+    password: '',
+    ageGroup: '',
+    parentEmail: '',
+    parentConsent: false,
+    aiConsent: false,
+  });
   const [errors, setErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState('');
 
   const set = (key) => (e) => {
-    setFields((f) => ({ ...f, [key]: e.target.value }));
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setFields((f) => ({ ...f, [key]: value }));
     setErrors((current) => current[key] ? { ...current, [key]: '' } : current);
   };
 
@@ -45,7 +60,11 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
     if (Object.keys(errs).length > 0) return;
     setPending(true);
     try {
-      const user = await api.signup(fields.name.trim(), fields.email.trim(), fields.password);
+      const user = await api.signup(fields.name.trim(), fields.email.trim(), fields.password, {
+        ageGroup: fields.ageGroup,
+        aiConsent: fields.aiConsent,
+        ...(fields.ageGroup === 'under-15' ? { parentEmail: fields.parentEmail.trim(), parentConsent: fields.parentConsent } : {}),
+      });
       setSubmitted(true);
       setTimeout(() => onAuthSuccess(user), 1400);
     } catch (err) {
@@ -126,6 +145,67 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
             autoComplete="new-password"
             hint="Minimum 8 characters."
           />
+          <fieldset className={styles.choice} aria-describedby={errors.ageGroup ? 'age-error' : undefined}>
+            <legend className={styles.choiceLegend}>How old are you?</legend>
+            <label className={styles.radio}>
+              <input type="radio" name="ageGroup" value="15-or-older" checked={fields.ageGroup === '15-or-older'} onChange={set('ageGroup')} />
+              15 or older
+            </label>
+            <label className={styles.radio}>
+              <input type="radio" name="ageGroup" value="under-15" checked={fields.ageGroup === 'under-15'} onChange={set('ageGroup')} />
+              Under 15
+            </label>
+            {errors.ageGroup && (
+              <p id="age-error" className={styles.fieldError} role="alert">
+                {errors.ageGroup}
+              </p>
+            )}
+          </fieldset>
+
+          {fields.ageGroup === 'under-15' && (
+            <div className={styles.parent}>
+              <p className={styles.parentNote}>
+                If you are under 15, a parent or guardian needs to agree before you use Writewise.
+              </p>
+              <FormField
+                id="signup-parent-email"
+                label="Parent or guardian’s email"
+                type="email"
+                value={fields.parentEmail}
+                onChange={set('parentEmail')}
+                placeholder="parent@example.com"
+                error={errors.parentEmail}
+                required
+                autoComplete="off"
+              />
+              <label className={styles.check}>
+                <input type="checkbox" checked={fields.parentConsent} onChange={set('parentConsent')} />
+                <span>My parent or guardian has read how Writewise uses my writing and agrees that I can use it.</span>
+              </label>
+              {errors.parentConsent && (
+                <p className={styles.fieldError} role="alert">
+                  {errors.parentConsent}
+                </p>
+              )}
+            </div>
+          )}
+
+          <label className={styles.check}>
+            <input type="checkbox" checked={fields.aiConsent} onChange={set('aiConsent')} />
+            <span>
+              I understand that my writing is sent to Google&apos;s Gemini AI to be marked, so I won&apos;t include personal
+              details in it.{' '}
+              <button type="button" className={styles.linkBtn} onClick={() => onNavigate('privacy')}>
+                How we use your writing
+              </button>
+            </span>
+          </label>
+          {errors.aiConsent && (
+            <p className={styles.fieldError} role="alert">
+              {errors.aiConsent}
+            </p>
+          )}
+
           {formError && (
             <p className={styles.prototypeNote} role="alert">
               {formError}

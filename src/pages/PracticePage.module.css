@@ -216,3 +216,92 @@
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--color-border, #d4d0c8);
 }
+
+/* ── Grammar card in the practice round ── */
+.grammar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.grammarLabel {
+  font-weight: 700;
+  color: var(--mark-grammar);
+}
+
+.grammarTask {
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--font-page);
+  line-height: 1.5;
+}
+
+.ownSentence {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-border, #d4d0c8);
+}
+
+.checkOwn {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--brand-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--brand-ink);
+  cursor: pointer;
+}
+
+.checkOwn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── Spelling pattern mini-lessons ── */
+.patterns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.pattern {
+  padding: 1rem 1.1rem;
+  border-left: 3px solid var(--mark-spelling);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: color-mix(in srgb, var(--mark-spelling) 5%, var(--color-surface));
+}
+
+.patternTitle {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.patternWords {
+  margin-top: 0.35rem;
+  font-family: var(--font-page);
+  font-size: 0.95rem;
+}
+
+.patternWords s {
+  color: var(--color-text-muted);
+  text-decoration-color: var(--mark-spelling);
+}
+
+.patternLabel {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}

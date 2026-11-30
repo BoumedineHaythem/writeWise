@@ -66,3 +66,67 @@ export const spellingInfo = (word) => SPELLING_WORDS.find((w) => w.word === word
 
 /** The starter list shown before someone has any mistakes of their own. */
 export const STARTER_WORDS = ['definitely', 'receive', 'separate', 'necessary', 'occasion', 'accommodate'];
+
+/*
+ * Spelling patterns. Many English misspellings follow a few patterns; teaching the pattern and its
+ * word family works better than single words (Graham & Santangelo, 2014). Each `test(mistake, word)`
+ * says whether a misspelling follows the pattern. Order matters: the first match wins.
+ */
+const collapseDoubles = (s) => s.replace(/(.)\1+/g, '$1');
+const withoutOneE = (s) => [...s].map((ch, i) => (ch === 'e' ? s.slice(0, i) + s.slice(i + 1) : null)).filter(Boolean);
+const withoutOneLetter = (s) => [...s].map((_, i) => s.slice(0, i) + s.slice(i + 1));
+const swapAdjacent = (s) => [...s].slice(0, -1).map((_, i) => s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2));
+
+export const SPELLING_PATTERNS = [
+  {
+    id: 'ie-ei',
+    title: 'i before e',
+    rule: 'Write ie in most words (believe, friend, piece), but ei after c (receive, ceiling). Learn the few exceptions: weird, their, foreign.',
+    family: ['believe', 'friend', 'piece', 'receive', 'ceiling', 'weird', 'their'],
+    test: (m, w) => /ie|ei/.test(w) && w.replace(/ie|ei/g, (x) => (x === 'ie' ? 'ei' : 'ie')) === m,
+  },
+  {
+    id: 'double-letters',
+    title: 'Double letters',
+    rule: 'Some words keep a double letter you hear only once. Say the word in parts and picture the pair: acco-mm-odate, ne-c-e-ss-ary, begi-nn-ing, tomo-rr-ow.',
+    family: ['accommodate', 'necessary', 'beginning', 'tomorrow', 'occurred', 'embarrass', 'successful', 'really'],
+    test: (m, w) => m !== w && collapseDoubles(m) === collapseDoubles(w),
+  },
+  {
+    id: 'silent-e',
+    title: 'The silent e',
+    rule: 'A silent e at the end of a word usually drops before an ending that starts with a vowel or y (argue → argument, true → truly), but stays to keep a soft c or g (notice → noticeable).',
+    family: ['argument', 'truly', 'noticeable', 'writing', 'coming', 'definitely'],
+    test: (m, w) => withoutOneE(m).includes(w) || withoutOneE(w).includes(m),
+  },
+  {
+    id: 'ant-ent',
+    title: '-ant / -ent, -ance / -ence',
+    rule: 'These endings sound the same, so learn them in families: independent, independence; existence; different, difference.',
+    family: ['independent', 'independence', 'existence', 'different', 'difference', 'important'],
+    test: (m, w) => m !== w && m.replace(/an(t|ce)/g, 'en$1') === w.replace(/an(t|ce)/g, 'en$1'),
+  },
+  {
+    id: 'unclear-vowels',
+    title: 'Vowels you can’t hear clearly',
+    rule: 'In unstressed parts of a word, a, e, i and o all sound like “uh”. Link the word to a relative where the vowel is clear: definite → definitely, grammatical → grammar, separation → separate.',
+    family: ['definitely', 'separate', 'grammar', 'calendar', 'different', 'category'],
+    test: (m, w) => m.length === w.length && [...w].filter((ch, i) => ch !== m[i]).length === 1 && [...w].some((ch, i) => ch !== m[i] && /[aeiou]/.test(ch) && /[aeiou]/.test(m[i])),
+  },
+  {
+    id: 'unheard-letters',
+    title: 'Letters you don’t hear',
+    rule: 'Fast speech hides some letters. Say every part slowly when you write: li-brar-y, gov-ern-ment, en-vi-ron-ment, know-ledge.',
+    family: ['library', 'government', 'environment', 'knowledge', 'different', 'interesting', 'probably'],
+    test: (m, w) => withoutOneLetter(w).includes(m),
+  },
+  {
+    id: 'swapped-letters',
+    title: 'Swapped letters',
+    rule: 'Typing fast often swaps two letters. Slow down on words you use a lot, and check them once before you submit.',
+    family: ['because', 'friend', 'their', 'which', 'business'],
+    test: (m, w) => swapAdjacent(w).includes(m),
+  },
+];
+
+export const patternFor = (mistake, word) => SPELLING_PATTERNS.find((p) => p.test(mistake, word)) || null;

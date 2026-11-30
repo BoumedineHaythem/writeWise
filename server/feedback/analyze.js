@@ -235,7 +235,7 @@ export function analyzeWriting(text, prompt = '') {
     if (hit) corrections.push({ original: hit[0], suggestion: m.word, explanation: 'Spelling.', type: 'spelling' });
   }
   if (/(^|[\s(])i(?=[\s',.!?;:]|$)/.test(clean)) {
-    corrections.push({ original: 'i', suggestion: 'I', explanation: 'The pronoun “I” is always a capital letter.', type: 'grammar' });
+    corrections.push({ original: 'i', suggestion: 'I', explanation: 'The pronoun “I” is always a capital letter.', type: 'grammar', rule: 'capital-letters' });
   }
 
   return {

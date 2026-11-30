@@ -1,37 +1,14 @@
 import React, { useMemo } from 'react';
 import styles from './MarkedText.module.css';
 
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-/**
- * Find where each correction sits in the text. Corrections arrive in reading order,
- * so each search starts after the previous match; single words only match whole words.
- * Returns non-overlapping ranges sorted by position.
- */
-export function locateCorrections(text, corrections) {
-  const ranges = [];
-  const overlaps = (s, e) => ranges.some((r) => s < r.end && e > r.start);
-  let cursor = 0;
-  corrections.forEach((c, index) => {
-    if (!c.original) return;
-    const word = /^[A-Za-z']+$/.test(c.original);
-    const re = new RegExp(word ? `(?<![A-Za-z'])${escapeRe(c.original)}(?![A-Za-z'])` : escapeRe(c.original), 'g');
-    const matches = [...text.matchAll(re)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
-    const pick =
-      matches.find((m) => m.start >= cursor && !overlaps(m.start, m.end)) ||
-      matches.find((m) => !overlaps(m.start, m.end));
-    if (!pick) return;
-    ranges.push({ ...pick, index });
-    cursor = pick.end;
-  });
-  return ranges.sort((a, b) => a.start - b.start);
-}
+export { locateCorrections } from '../utils/corrections';
+import { locateCorrections } from '../utils/corrections';
 
 /**
  * The learner's text with each correction marked the way a teacher would:
  * a coloured wavy underline, and the fix written above it in "pen".
  */
-export default function MarkedText({ text, corrections, selected, onSelect, interactive = true, only = null }) {
+export default function MarkedText({ text, corrections, selected, onSelect, interactive = true, only = null, hideFix = null }) {
   const ranges = useMemo(() => locateCorrections(text, corrections), [text, corrections]);
 
   const parts = [];
@@ -42,10 +19,14 @@ export default function MarkedText({ text, corrections, selected, onSelect, inte
     if (r.start > pos) parts.push(text.slice(pos, r.start));
     const c = corrections[r.index];
     const isSelected = selected === r.index;
+    // hideFix(c) → a hint such as "spelling?" instead of the answer (indirect feedback)
+    const hint = hideFix ? hideFix(c) : null;
     const ruby = (
       <ruby>
         <span className={styles.original}>{text.slice(r.start, r.end)}</span>
-        <rt className={styles.fix} aria-hidden="true">{c.suggestion}</rt>
+        <rt className={[styles.fix, hint ? styles.hint : ''].join(' ')} aria-hidden="true">
+          {hint ?? c.suggestion}
+        </rt>
       </ruby>
     );
     if (!interactive) {
@@ -65,7 +46,7 @@ export default function MarkedText({ text, corrections, selected, onSelect, inte
         className={[styles.mark, isSelected ? styles.selected : ''].join(' ')}
         data-type={c.type}
         aria-pressed={isSelected}
-        aria-label={`${c.original}, should be ${c.suggestion}`}
+        aria-label={hint ? `${c.original}: ${hint.replace('?', '')} mistake, find the fix` : `${c.original}, should be ${c.suggestion}`}
         onClick={() => onSelect?.(isSelected ? null : r.index)}
       >
         {ruby}

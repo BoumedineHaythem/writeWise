@@ -14,6 +14,7 @@ import CoursePage from './pages/CoursePage';
 import ExplorePage from './pages/ExplorePage';
 import FlashcardsPage from './pages/FlashcardsPage';
 import SessionPage from './pages/SessionPage';
+import PrivacyPage from './pages/PrivacyPage';
 import { LearningProvider } from './context/LearningContext';
 
 
@@ -103,6 +104,8 @@ export default function App() {
         return <CoursePage key={courseId} courseId={courseId} onNavigate={navigate} />;
       case 'session':
         return <SessionPage key={sessionId} sessionId={sessionId} onNavigate={navigate} />;
+      case 'privacy':
+        return <PrivacyPage onNavigate={navigate} isLoggedIn={isLoggedIn} onAccountDeleted={handleLogout} />;
       case 'explore':
         return <ExplorePage onNavigate={navigate} />;
       case 'flashcards':

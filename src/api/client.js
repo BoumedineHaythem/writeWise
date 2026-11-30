@@ -54,8 +54,8 @@ const enc = encodeURIComponent;
 
 export const api = {
   // auth
-  async signup(name, email, password) {
-    const data = await request('POST', '/auth/signup', { name, email, password });
+  async signup(name, email, password, extra = {}) {
+    const data = await request('POST', '/auth/signup', { name, email, password, ...extra });
     setToken(data.token);
     return data.user;
   },
@@ -73,19 +73,28 @@ export const api = {
   },
   me: () => request('GET', '/me').then((d) => d.user),
   updateMe: (changes) => request('PATCH', '/me', changes).then((d) => d.user),
+  async deleteAccount() {
+    await request('DELETE', '/me');
+    setToken(null);
+  },
 
   // content
   prompts: () => request('GET', '/prompts').then((d) => d.prompts),
 
   // writing sessions
-  submitWriting: (prompt, text, blocks) => request('POST', '/sessions', { prompt, text, blocks }).then((d) => d.session),
+  submitWriting: (prompt, text, blocks, plan) => request('POST', '/sessions', { prompt, text, blocks, plan }).then((d) => d.session),
   sessions: (limit = 20) => request('GET', `/sessions?limit=${limit}`),
   session: (id) => request('GET', `/sessions/${enc(id)}`).then((d) => d.session),
+  challengeCorrection: (id, index, on) =>
+    request(on ? 'PUT' : 'DELETE', `/sessions/${enc(id)}/corrections/${enc(index)}/challenge`).then((d) => d.session),
+  saveRevision: (id, attempts) => request('POST', `/sessions/${enc(id)}/revision`, { attempts }).then((d) => d.session),
   progress: (weeks = 6) => request('GET', `/progress?tzOffset=${new Date().getTimezoneOffset()}&weeks=${weeks}`),
 
   // AI (Gemini) helpers
   health: () => request('GET', '/health'),
   generatePrompt: (options = {}) => request('POST', '/ai/prompt', options),
+  commentOnPlan: (prompt, plan) => request('POST', '/ai/plan', { prompt, ...plan }),
+  checkSentence: (rule, sentence) => request('POST', '/ai/check-sentence', { rule, sentence }),
   coach: (sessionId, question, history) => request('POST', `/sessions/${enc(sessionId)}/coach`, { question, history }),
 
   // spelling practice built from the user's own mistakes

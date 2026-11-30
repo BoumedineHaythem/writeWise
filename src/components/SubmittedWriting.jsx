@@ -1,30 +1,79 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MarkedText from './MarkedText';
 import SlashEditor from './SlashEditor';
-import { topCorrectionIndices } from '../utils/corrections';
+import { topCorrectionIndices, isIndirect, locateCorrections } from '../utils/corrections';
 import styles from './SubmittedWriting.module.css';
 
+const TYPE_LABEL = {
+  spelling: 'spelling',
+  punctuation: 'punctuation',
+  'word-choice': 'word choice',
+};
+
+/** The learner's revised text, each fix they made marked as right or still wrong. */
+function RevisedText({ text, corrections, revision }) {
+  const byIndex = new Map(revision.attempts.map((a) => [a.index, a]));
+  const ranges = locateCorrections(text, corrections).filter((r) => byIndex.has(r.index));
+  const parts = [];
+  let pos = 0;
+  for (const r of ranges) {
+    const a = byIndex.get(r.index);
+    parts.push(text.slice(pos, r.start));
+    parts.push(
+      <span
+        key={r.index}
+        className={a.correct ? styles.fixRight : styles.fixWrong}
+        title={a.correct ? 'You fixed this' : `Not yet: the suggested fix is “${corrections[r.index].suggestion}”`}
+      >
+        {a.text || '—'}
+        <span className="sr-only">{a.correct ? ' (fixed)' : ` (not yet; suggested: ${corrections[r.index].suggestion})`}</span>
+      </span>
+    );
+    pos = r.end;
+  }
+  parts.push(text.slice(pos));
+  return <div className={styles.improved}>{parts}</div>;
+}
+
 /**
- * A submitted piece of writing with its feedback applied:
- * marked up / improved version / as written. Used after submitting and when reopening a past piece.
+ * A submitted piece of writing with its feedback applied: marked up / compare / as written.
+ * Used after submitting and when reopening a past piece.
  *
- * The improved version stays locked at first: seeing a polished rewrite straight away
- * invites copying instead of thinking, so learners try the fixes themselves first.
+ * Learning happens when learners use the feedback, so the improved version stays locked until
+ * the learner has revised; then it is shown beside their own revision.
  */
-export default function SubmittedWriting({ text, blocks, feedback, wordCount, selected, onSelect, showAll = false, improvedUnlocked = false }) {
-  const [view, setView] = useState('marked');
-  const [unlockedHere, setUnlockedHere] = useState(false);
-  const unlocked = improvedUnlocked || unlockedHere;
+export default function SubmittedWriting({
+  text,
+  blocks,
+  feedback,
+  wordCount,
+  selected,
+  onSelect,
+  showAll = false,
+  revision = null,
+  revealed = false,
+  onRevise,
+}) {
+  const [view, setView] = useState(revision ? 'compare' : 'marked');
+  const [peek, setPeek] = useState(false);
   const corrections = feedback?.corrections || [];
   const only = showAll ? null : topCorrectionIndices(feedback);
   const shownCount = only ? only.length : corrections.length;
+  const unlocked = Boolean(revision) || peek;
+
+  // after a revision is saved, show it beside the improved version
+  useEffect(() => {
+    if (revision) setView('compare');
+  }, [revision]);
 
   const tabs = [
     {
       id: 'marked',
       label: shownCount < corrections.length ? `Marked up (top ${shownCount} of ${corrections.length})` : `Marked up (${corrections.length})`,
     },
-    ...(feedback?.improvedVersion ? [{ id: 'improved', label: unlocked ? 'Improved version' : 'Improved version (locked)' }] : []),
+    ...(feedback?.improvedVersion || revision
+      ? [{ id: 'compare', label: revision ? 'Your revision' : unlocked ? 'Improved version' : 'Improved version (locked)' }]
+      : []),
     ...(blocks ? [{ id: 'original', label: 'As you wrote it' }] : []),
   ];
 
@@ -45,35 +94,86 @@ export default function SubmittedWriting({ text, blocks, feedback, wordCount, se
         ))}
         {wordCount != null && <span className={styles.count}>{wordCount} words</span>}
       </div>
+
       <div className={styles.sheet} role="tabpanel">
         {view === 'marked' && (
-          <MarkedText text={text} corrections={corrections} selected={selected} onSelect={onSelect} only={only} />
+          <>
+            <MarkedText
+              text={text}
+              corrections={corrections}
+              selected={selected}
+              onSelect={onSelect}
+              only={only}
+              hideFix={revealed ? null : (c) => (isIndirect(c) ? `${TYPE_LABEL[c.type]}?` : null)}
+            />
+            {!revision && onRevise && corrections.length > 0 && (
+              <div className={styles.reviseCta}>
+                <p>
+                  <strong>Now fix them yourself.</strong>{' '}
+                  {revealed ? 'Rewrite each marked part.' : 'Marks with a question show only the kind of mistake: find the fix.'}
+                </p>
+                <button type="button" className={styles.reviseBtn} onClick={onRevise}>
+                  Revise my writing
+                </button>
+              </div>
+            )}
+          </>
         )}
-        {view === 'improved' &&
+
+        {view === 'compare' && revision && (
+          <>
+            <p className={styles.score}>
+              You fixed <strong>{revision.correct}</strong> of {revision.total} yourself.{' '}
+              {revision.correct === revision.total
+                ? 'Well done.'
+                : 'Compare with the improved version to spot what you still missed.'}
+            </p>
+            <div className={styles.compare}>
+              <section>
+                <h3 className={styles.compareTitle}>Your revision</h3>
+                <RevisedText text={text} corrections={corrections} revision={revision} />
+              </section>
+              {feedback.improvedVersion && (
+                <section>
+                  <h3 className={styles.compareTitle}>Improved version</h3>
+                  <div className={styles.improved}>{feedback.improvedVersion}</div>
+                </section>
+              )}
+            </div>
+            {onRevise && (
+              <button type="button" className={styles.quietLink} onClick={onRevise}>
+                Revise again
+              </button>
+            )}
+          </>
+        )}
+
+        {view === 'compare' &&
+          !revision &&
           (unlocked ? (
             <div className={styles.improved}>{feedback.improvedVersion}</div>
           ) : (
             <div className={styles.locked}>
-              <p className={styles.lockedTitle}>Try the fixes yourself first</p>
+              <p className={styles.lockedTitle}>Revise first, then compare</p>
               <p>
-                Go through the marked mistakes and work out each correction in your head, or rewrite the sentences in your
-                notebook. You learn more by fixing them than by reading a finished version.
+                Fix the marked mistakes yourself first. You learn more by using the feedback than by reading a finished
+                version. Afterwards you see your revision beside the improved version.
               </p>
               <div className={styles.lockedActions}>
-                <button type="button" className={styles.primaryLink} onClick={() => setView('marked')}>
-                  Back to the marked page
-                </button>
-                <button type="button" className={styles.quietLink} onClick={() => setUnlockedHere(true)}>
-                  I&apos;ve tried, show the improved version
+                {onRevise && (
+                  <button type="button" className={styles.primaryLink} onClick={onRevise}>
+                    Revise my writing
+                  </button>
+                )}
+                <button type="button" className={styles.quietLink} onClick={() => setPeek(true)}>
+                  Show it without revising
                 </button>
               </div>
             </div>
           ))}
+
         {view === 'original' && blocks && <SlashEditor readOnly value={blocks} />}
       </div>
-      {view === 'improved' && unlocked && (
-        <p className={styles.note}>Compare this with your text and notice what changed. Copying it won&apos;t help you learn.</p>
-      )}
     </div>
   );
 }

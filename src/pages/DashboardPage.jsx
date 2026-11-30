@@ -12,9 +12,12 @@ function greeting(date = new Date()) {
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-function streakLine(streak, wroteToday) {
+function streakLine(streak, wroteToday, restUsed) {
   if (streak === 0) return 'Write something today to start a streak.';
-  if (!wroteToday) return `You’re on a ${streak}-day streak. Write today to keep it going.`;
+  if (!wroteToday)
+    return restUsed
+      ? `You’re on a ${streak}-day streak. You’ve used this week’s rest day, so write today to keep it going.`
+      : `You’re on a ${streak}-day streak. Write today, or take your one rest day this week.`;
   return streak === 1 ? 'You wrote today. Come back tomorrow to start a streak.' : `${streak} days in a row. Nice work.`;
 }
 
@@ -34,7 +37,7 @@ export default function DashboardPage({ onNavigate, userName }) {
       .catch(() => setPrompt(mockWritingPrompts[day % mockWritingPrompts.length]));
     api
       .practice()
-      .then((p) => setPracticeCount(p.starter ? 0 : p.words.length))
+      .then((p) => setPracticeCount((p.starter ? 0 : p.words.length) + (p.grammar?.length || 0)))
       .catch(() => {});
   }, []);
 
@@ -51,7 +54,7 @@ export default function DashboardPage({ onNavigate, userName }) {
           <h1 className={styles.title}>
             {greeting()}, {userName || 'there'}
           </h1>
-          {!loading && <p className={styles.sub}>{streakLine(totals.currentStreak, wroteToday)}</p>}
+          {!loading && <p className={styles.sub}>{streakLine(totals.currentStreak, wroteToday, totals.restDayUsedThisWeek)}</p>}
           {error && (
             <p className={styles.error} role="alert">
               Couldn&apos;t load your progress: {error}
@@ -87,9 +90,9 @@ export default function DashboardPage({ onNavigate, userName }) {
               {days.map((d) => (
                 <li
                   key={d.date}
-                  className={[styles.day, d.sessions ? styles.dayDone : '', d.today ? styles.dayToday : ''].join(' ')}
+                  className={[styles.day, d.sessions ? styles.dayDone : '', d.rest ? styles.dayRest : '', d.today ? styles.dayToday : ''].join(' ')}
                   aria-label={`${WEEKDAY(d.date)}${d.today ? ' (today)' : ''}: ${
-                    d.sessions ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'}` : 'no writing'
+                    d.sessions ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'}` : d.rest ? 'rest day' : 'no writing'
                   }`}
                 >
                   <span className={styles.dayDot} aria-hidden="true" />
@@ -99,6 +102,9 @@ export default function DashboardPage({ onNavigate, userName }) {
                 </li>
               ))}
             </ol>
+            {days.some((d) => d.rest) && (
+              <p className={styles.restKey}>Striped = rest day. One a week keeps your streak going.</p>
+            )}
 
             <div className={styles.goal}>
               <p className={styles.goalText}>
@@ -121,8 +127,8 @@ export default function DashboardPage({ onNavigate, userName }) {
                 <dd>{totals.currentStreak}</dd>
               </div>
               <div>
-                <dt>Best</dt>
-                <dd>{totals.longestStreak}</dd>
+                <dt>Mastered</dt>
+                <dd>{totals.mastered ?? 0}</dd>
               </div>
               <div>
                 <dt>Words</dt>
@@ -190,7 +196,7 @@ export default function DashboardPage({ onNavigate, userName }) {
               <div className={styles.practice}>
                 <p>
                   <strong>
-                    {practiceCount} {practiceCount === 1 ? 'word' : 'words'}
+                    {practiceCount} {practiceCount === 1 ? 'item' : 'items'}
                   </strong>{' '}
                   {practiceCount === 1 ? 'is' : 'are'} due for practice today.
                 </p>

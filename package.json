@@ -10,7 +10,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test \"server/**/*.test.js\""
+    "test": "node --test \"server/**/*.test.js\"",
+    "stats:challenges": "node server/scripts/challenge-stats.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

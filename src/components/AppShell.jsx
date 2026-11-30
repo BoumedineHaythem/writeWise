@@ -49,6 +49,7 @@ export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout
                 ['explore', 'Explore words'],
                 ['practice', 'Practice'],
                 ['progress', 'Progress'],
+                ['privacy', 'Privacy'],
               ].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => onNavigate(id)}>
                   {label}
@@ -59,6 +60,7 @@ export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout
             <nav className={styles.footerLinks} aria-label="Footer">
               <button type="button" onClick={() => onNavigate('signup')}>Create an account</button>
               <button type="button" onClick={() => onNavigate('login')}>Log in</button>
+              <button type="button" onClick={() => onNavigate('privacy')}>Privacy</button>
             </nav>
           )}
           <p className={styles.footerNote}>

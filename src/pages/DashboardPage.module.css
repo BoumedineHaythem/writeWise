@@ -127,6 +127,12 @@
   background-position: center;
 }
 
+/* a rest day keeps the streak: drawn as a soft bar, not a tick */
+.dayRest .dayDot {
+  border: 2px solid var(--brand-teal);
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--brand-teal) 30%, transparent) 3px 5px);
+}
+
 .dayToday .dayDot {
   outline: 2px solid var(--brand-ink);
   outline-offset: 2px;
@@ -318,4 +324,11 @@
   .today {
     padding: var(--space-6);
   }
+}
+
+.restKey {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: center;
 }

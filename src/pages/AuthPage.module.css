@@ -203,3 +203,59 @@
     display: none;
   }
 }
+
+/* ── Age group, parent consent, AI notice ── */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.choiceLegend {
+  width: 100%;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.radio,
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.radio input,
+.check input {
+  margin-top: 0.2rem;
+  accent-color: var(--brand-teal);
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.parent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-left: 3px solid var(--brand-teal);
+  background: var(--color-accent-light);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.parentNote {
+  font-size: var(--font-size-sm);
+}
+
+.fieldError {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--font-size-sm);
+  color: var(--color-error);
+}

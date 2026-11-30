@@ -1,0 +1,74 @@
+.page {
+  padding: var(--space-10) 0 var(--space-4);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 46rem;
+}
+
+.title {
+  font-size: clamp(2rem, 1.4rem + 2vw, 2.8rem);
+}
+
+.lead {
+  margin-top: calc(-1 * var(--space-4));
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.inner section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  line-height: 1.65;
+}
+
+.inner h2 {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.inner ul {
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.inner section > button {
+  align-self: flex-start;
+}
+
+.callout {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--mark-spelling);
+  background: color-mix(in srgb, var(--mark-spelling) 6%, var(--color-surface));
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-weight: 600;
+}
+
+.error {
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.back button {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--brand-teal);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
