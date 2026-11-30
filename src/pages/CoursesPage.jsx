@@ -34,8 +34,16 @@ export default function CoursesPage({ onNavigate }) {
           </p>
         </header>
 
+        {[
+          { key: 'core', title: null, list: COURSES.filter((c) => !c.optional) },
+          { key: 'optional', title: 'Optional: creative writing', list: COURSES.filter((c) => c.optional) },
+        ]
+          .filter((g) => g.list.length)
+          .map((g) => (
+        <section key={g.key} className={styles.group} aria-label={g.title || 'Courses'}>
+          {g.title && <h2 className={styles.groupTitle}>{g.title}</h2>}
         <div className={styles.grid}>
-          {COURSES.map((course) => {
+          {g.list.map((course) => {
             const done = (completed[course.id] || []).length;
             const total = course.milestones.length;
             const pct = Math.round((done / total) * 100);
@@ -83,6 +91,8 @@ export default function CoursesPage({ onNavigate }) {
             );
           })}
         </div>
+        </section>
+          ))}
       </div>
     </div>
   );

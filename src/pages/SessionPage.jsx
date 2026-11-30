@@ -112,6 +112,8 @@ export default function SessionPage({ sessionId, onNavigate }) {
                   revealed={revealed || Boolean(session.revision)}
                   onReveal={() => setRevealed(true)}
                   challenged={session.challenged || []}
+                  share={session.share}
+                  teacherComments={session.teacherComments || []}
                   onChallenge={(i, on) => api.challengeCorrection(session.id, i, on).then(setSession).catch(() => {})}
                   onNewSession={() => onNavigate('workspace')}
                   onNavigate={onNavigate}

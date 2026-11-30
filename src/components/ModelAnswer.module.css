@@ -1,0 +1,101 @@
+.dialog {
+  margin: auto; /* the global reset removes the browser's centring of dialogs */
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  padding: var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #fffdf9;
+  color: var(--color-text);
+  box-shadow: 0 24px 60px -20px rgba(31, 46, 74, 0.45);
+}
+
+.dialog::backdrop {
+  background: rgba(31, 46, 74, 0.45);
+}
+
+.head {
+  margin-bottom: var(--space-5);
+}
+
+.kicker {
+  font-family: var(--font-pen);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--brand-teal);
+}
+
+.prompt {
+  margin-top: var(--space-1);
+  font-family: var(--font-page);
+  font-size: 1.35rem;
+  font-weight: 500;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.text {
+  font-family: var(--font-page);
+  font-size: 1.08rem;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+
+.mark {
+  background: color-mix(in srgb, var(--brand-teal) 13%, transparent);
+  color: inherit;
+  border-bottom: 2px solid var(--brand-teal);
+  border-radius: 2px;
+}
+
+.num {
+  margin-left: 1px;
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--brand-teal);
+}
+
+.notes {
+  margin-top: var(--space-5);
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.notes li::marker {
+  font-weight: 700;
+  color: var(--brand-teal);
+}
+
+.reminder {
+  margin-top: var(--space-5);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.close {
+  margin-top: var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  padding: var(--space-2) var(--space-5);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--brand-teal);
+  color: #fff;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-accent-dark);
+}
+
+@media (max-width: 600px) {
+  .dialog {
+    padding: var(--space-5);
+  }
+}

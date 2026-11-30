@@ -82,6 +82,21 @@ db.exec(`
     PRIMARY KEY (session_id, correction_index)
   );
 
+  -- A private read-only link to one piece, for a teacher or study partner, and their comments.
+  CREATE TABLE IF NOT EXISTS session_shares (
+    token      TEXT PRIMARY KEY,
+    session_id INTEGER NOT NULL UNIQUE REFERENCES writing_sessions(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS share_comments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL REFERENCES writing_sessions(id) ON DELETE CASCADE,
+    name       TEXT NOT NULL,
+    text       TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
   CREATE TABLE IF NOT EXISTS milestones (
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     course_id    TEXT NOT NULL,

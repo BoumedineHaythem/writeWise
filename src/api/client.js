@@ -87,6 +87,10 @@ export const api = {
   session: (id) => request('GET', `/sessions/${enc(id)}`).then((d) => d.session),
   challengeCorrection: (id, index, on) =>
     request(on ? 'PUT' : 'DELETE', `/sessions/${enc(id)}/corrections/${enc(index)}/challenge`).then((d) => d.session),
+  sharePiece: (id) => request('POST', `/sessions/${enc(id)}/share`),
+  unsharePiece: (id) => request('DELETE', `/sessions/${enc(id)}/share`),
+  sharedPiece: (token) => request('GET', `/shared/${enc(token)}`),
+  commentOnShared: (token, name, text) => request('POST', `/shared/${enc(token)}/comments`, { name, text }),
   saveRevision: (id, attempts) => request('POST', `/sessions/${enc(id)}/revision`, { attempts }).then((d) => d.session),
   progress: (weeks = 6) => request('GET', `/progress?tzOffset=${new Date().getTimezoneOffset()}&weeks=${weeks}`),
 

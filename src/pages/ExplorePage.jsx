@@ -3,7 +3,37 @@ import Button from '../components/Button';
 import Words from '../components/Words';
 import useEntrance from '../hooks/useEntrance';
 import { useLearning } from '../context/LearningContext';
-import { WORDS, TOPICS, wordOfTheDay } from '../data/learningData';
+import { WORDS, TOPICS, WORD_LEVELS, wordOfTheDay } from '../data/learningData';
+import { api } from '../api/client';
+
+// Which word topic a writing prompt is about (first match wins).
+const TOPIC_HINTS = [
+  ['Emails', /e-?mail|letter|message/],
+  ['Work', /work|job|colleague|office|manager|career|skill|interview/],
+  ['Travel', /travel|holiday|trip|journey|visit|abroad|city|country/],
+  ['Food', /food|meal|cook|eat|restaurant|recipe|dinner|lunch/],
+  ['Technology', /phone|technology|internet|computer|app|online|screen/],
+  ['Nature', /nature|beach|park|forest|sea|mountain|weather|season|garden/],
+  ['Opinions', /should|agree|opinion|better|prefer|advantage/],
+  ['Stories', /story|remember|time when|happened|imagine/],
+  ['Feelings', /feel|happy|calm|afraid|proud|peaceful|nervous/],
+];
+const topicFor = (prompt) => TOPIC_HINTS.find(([, re]) => re.test(prompt.toLowerCase()))?.[0] ?? 'Everyday';
+
+// Suggest words at the learner's level and one step above.
+const LEVELS_FOR = { A1: ['A2', 'B1'], A2: ['A2', 'B1'], B1: ['B1', 'B2'], B2: ['B2', 'C1'], C1: ['C1'], C2: ['C1'] };
+
+/** Up to 6 unsaved words from the topics of recent prompts, at a fitting level; stable for the day. */
+function suggestWords(prompts, level, saved) {
+  const counts = {};
+  for (const p of prompts) counts[topicFor(p)] = (counts[topicFor(p)] || 0) + 1;
+  const topics = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([t]) => t);
+  const levels = LEVELS_FOR[level] || ['B1', 'B2'];
+  const day = Math.floor(Date.now() / 864e5);
+  const score = (w) => [...w.id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 9973, day);
+  const pool = WORDS.filter((w) => topics.includes(w.topic) && levels.includes(w.level) && !saved.has(w.id));
+  return { topics, level, words: pool.sort((a, b) => score(a) - score(b)).slice(0, 6) };
+}
 import kit from '../styles/pageKit.module.css';
 import styles from './ExplorePage.module.css';
 
@@ -24,16 +54,31 @@ export default function ExplorePage({ onNavigate }) {
   const { flashcardIds, practiceIds, toggleFlashcard, togglePractice } = useLearning();
   const [query, setQuery] = useState('');
   const [topic, setTopic] = useState('All');
+  const [level, setLevel] = useState('All');
+  const [recent, setRecent] = useState({ prompts: [], level: null });
   const [status, setStatus] = useState('');
   useEntrance(root);
 
   useEffect(() => () => window.clearTimeout(statusTimer.current), []);
+
+  // What the learner has been writing about, and their level, for suggestions.
+  useEffect(() => {
+    Promise.all([api.sessions(5), api.progress()])
+      .then(([s, p]) => setRecent({ prompts: s.sessions.map((x) => x.prompt), level: p.level?.typical ?? null }))
+      .catch(() => {});
+  }, []);
+  const suggestions = useMemo(
+    () => (recent.prompts.length ? suggestWords(recent.prompts, recent.level, new Set([...flashcardIds, ...practiceIds])) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recent]
+  );
 
   const wotd = useMemo(() => wordOfTheDay(), []);
   const q = query.trim().toLowerCase();
   const list = WORDS.filter(
     (w) =>
       (topic === 'All' || w.topic === topic) &&
+      (level === 'All' || w.level === level) &&
       (!q || w.word.toLowerCase().includes(q) || w.definition.toLowerCase().includes(q))
   );
 
@@ -97,6 +142,35 @@ export default function ExplorePage({ onNavigate }) {
           {actions(wotd)}
         </section>
 
+        {/* ── Suggestions from recent writing ── */}
+        {suggestions?.words.length > 0 && (
+          <section className={styles.suggest} aria-labelledby="suggest-heading" data-anim="rise">
+            <h2 id="suggest-heading" className={styles.suggestTitle}>
+              Words for your writing
+            </h2>
+            <p className={styles.suggestNote}>
+              Picked for what you wrote about recently ({suggestions.topics.join(' and ').toLowerCase()})
+              {suggestions.level ? `, at your level (${suggestions.level}) and one step above.` : '.'}
+            </p>
+            <ul className={styles.grid} aria-label="Suggested words">
+              {suggestions.words.map((w) => (
+                <li key={w.id} className={styles.card}>
+                  <div className={styles.cardTop}>
+                    <h3 className={styles.word}>{w.word}</h3>
+                    <span className={kit.tag}>{w.level}</span>
+                  </div>
+                  <p className={styles.pos}>
+                    {w.pos} · {w.topic}
+                  </p>
+                  <p className={styles.def}>{w.definition}</p>
+                  <p className={styles.example}>“{w.example}”</p>
+                  {actions(w)}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {/* ── Search and topics ── */}
         <div className={styles.filters} data-anim="rise">
           <div className={styles.search}>
@@ -127,6 +201,19 @@ export default function ExplorePage({ onNavigate }) {
               </button>
             ))}
           </div>
+          <div className={styles.chips} role="group" aria-label="Level">
+            {['All', ...WORD_LEVELS].map((l) => (
+              <button
+                key={l}
+                type="button"
+                className={[styles.chip, level === l ? styles.chipOn : ''].join(' ')}
+                aria-pressed={level === l}
+                onClick={() => setLevel(l)}
+              >
+                {l === 'All' ? 'All levels' : l}
+              </button>
+            ))}
+          </div>
         </div>
 
         <p className={styles.count} role="status">
@@ -134,7 +221,7 @@ export default function ExplorePage({ onNavigate }) {
         </p>
 
         {list.length === 0 ? (
-          <p className={styles.empty}>No words match that search. Try another word or topic.</p>
+          <p className={styles.empty}>No words match that search. Try another word, topic or level.</p>
         ) : (
           <ul className={styles.grid} aria-label="Words">
             {list.map((w, i) => (

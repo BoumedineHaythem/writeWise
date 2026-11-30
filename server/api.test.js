@@ -349,3 +349,33 @@ test('"This seems wrong": a flagged correction leaves practice and revision', as
   assert.deepEqual((await call('DELETE', `/sessions/${s.id}/corrections/${def}/challenge`, { token })).body.session.challenged, []);
   assert.equal((await call('PUT', `/sessions/${s.id}/corrections/99/challenge`, { token })).status, 404);
 });
+
+test('share a piece with a teacher: read-only link, comments, turn off', async () => {
+  const { token } = (await call('POST', '/auth/signup', { body: { name: 'Mia Lopez', email: 'mia@example.com', password: 'password123', ...ADULT } })).body;
+  const s = (await call('POST', '/sessions', { token, body: { prompt: 'Calm place', text: SAMPLE } })).body.session;
+  assert.equal(s.share, null);
+  const shared = (await call('POST', `/sessions/${s.id}/share`, { token })).body;
+  assert.ok(shared.share.token.length >= 20);
+  // sharing again keeps the same link
+  assert.equal((await call('POST', `/sessions/${s.id}/share`, { token })).body.share.token, shared.share.token);
+
+  // anyone with the link (no login) can read it; only the first name, no email
+  const pub = await call('GET', `/shared/${shared.share.token}`);
+  assert.equal(pub.status, 200);
+  assert.equal(pub.body.piece.author, 'Mia');
+  assert.equal(pub.body.piece.text, SAMPLE);
+  assert.ok(!JSON.stringify(pub.body).includes('mia@example.com'));
+
+  // a teacher comments; the learner sees it on their piece
+  assert.equal((await call('POST', `/shared/${shared.share.token}/comments`, { body: { name: 'Ms Chen', text: '' } })).status, 400);
+  const c = await call('POST', `/shared/${shared.share.token}/comments`, { body: { name: 'Ms Chen', text: 'Lovely description. Check your spelling of "definitely".' } });
+  assert.equal(c.status, 201);
+  const mine = (await call('GET', `/sessions/${s.id}`, { token })).body.session;
+  assert.equal(mine.teacherComments[0].name, 'Ms Chen');
+
+  // only the owner can share; turning it off closes the link
+  const other = (await call('POST', '/auth/signup', { body: { name: 'Ned', email: 'ned@example.com', password: 'password123', ...ADULT } })).body.token;
+  assert.equal((await call('POST', `/sessions/${s.id}/share`, { token: other })).status, 404);
+  assert.equal((await call('DELETE', `/sessions/${s.id}/share`, { token })).body.share, null);
+  assert.equal((await call('GET', `/shared/${shared.share.token}`)).status, 404);
+});

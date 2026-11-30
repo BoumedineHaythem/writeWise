@@ -9,6 +9,7 @@ import { analyzeWithClaude } from '../feedback/claude.js';
 import { analyzeWithGemini } from '../feedback/gemini.js';
 import { TYPES_FOR_AREA, TOP_COUNT, isCorrectFix, applyAttempts } from '../../src/utils/corrections.js';
 import { practiceState } from './practice.js';
+import { shareInfo } from './share.js';
 
 /** Writing sessions: submit a piece of writing, get feedback, list history, see progress. */
 const router = Router();
@@ -81,6 +82,7 @@ function toSession(row, { full = false } = {}) {
     feedback: JSON.parse(row.feedback_json),
     revision: row.revision_json ? JSON.parse(row.revision_json) : null,
     plan: row.plan_json ? JSON.parse(row.plan_json) : null,
+    ...shareInfo(row.id),
     challenged: db
       .prepare('SELECT correction_index FROM correction_challenges WHERE session_id = ? ORDER BY correction_index')
       .all(row.id)

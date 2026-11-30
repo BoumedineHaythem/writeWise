@@ -6,6 +6,8 @@ import SubmittedWriting from '../components/SubmittedWriting';
 import FeedbackPanel from '../components/FeedbackPanel';
 import ReviseStep from '../components/ReviseStep';
 import PlanBox from '../components/PlanBox';
+import ModelAnswer from '../components/ModelAnswer';
+import { modelTypeFor, MODEL_TYPES } from '../data/modelAnswers';
 import { topCorrectionIndices } from '../utils/corrections';
 import { mockWritingPrompts } from '../data/mockData';
 import { api } from '../api/client';
@@ -65,6 +67,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const [restored, setRestored] = useState(Boolean(initialDraft));
   const [elapsed, setElapsed] = useState(() => initialDraft?.elapsed ?? 0);
   const [plan, setPlan] = useState(() => initialDraft?.plan ?? null);
+  const [modelOpen, setModelOpen] = useState(false);
 
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -427,6 +430,22 @@ export default function WritingWorkspacePage({ onNavigate }) {
                   </ul>
                 </section>
               )}
+
+              <section className={styles.railBlock}>
+                <h2 className={styles.railTitle}>See an example</h2>
+                <p className={styles.railMuted}>
+                  A short model answer for {MODEL_TYPES[modelTypeFor(prompt)].toLowerCase()}, with notes on how it is built.
+                </p>
+                <button type="button" className={styles.textBtn} onClick={() => setModelOpen(true)}>
+                  See a model answer
+                </button>
+                <ModelAnswer
+                  type={modelTypeFor(prompt)}
+                  level={promptOptions.level}
+                  open={modelOpen}
+                  onClose={() => setModelOpen(false)}
+                />
+              </section>
 
               <section className={styles.railBlock}>
                 <h2 className={styles.railTitle}>Change the prompt</h2>

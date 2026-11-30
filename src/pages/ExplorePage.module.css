@@ -299,3 +299,22 @@
     transition: none;
   }
 }
+/* ── Words for your writing ── */
+.suggest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.suggestTitle {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.suggestNote {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

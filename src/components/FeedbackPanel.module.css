@@ -282,3 +282,34 @@
   font-size: var(--font-size-sm);
   line-height: 1.55;
 }
+
+/* ── Comments from a teacher or study partner ── */
+.teacher {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--mark-grammar) 7%, var(--color-surface));
+}
+
+.teacherComment {
+  margin: 0;
+}
+
+.teacherComment p {
+  font-family: var(--font-page);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.teacherComment cite {
+  font-size: var(--font-size-sm);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.teacherComment cite::before {
+  content: '— ';
+}

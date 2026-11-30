@@ -131,3 +131,15 @@
     transition: none;
   }
 }
+.group + .group {
+  margin-top: var(--space-12);
+}
+
+.groupTitle {
+  margin-bottom: var(--space-5);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}

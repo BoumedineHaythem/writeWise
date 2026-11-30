@@ -1,4 +1,5 @@
 // Content for Courses and Explore. Edit freely: add courses, milestones and words here.
+import { EXTRA_WORDS } from './wordBank.js';
 
 export const COURSES = [
   {
@@ -194,10 +195,139 @@ export const COURSES = [
     ],
   },
   {
+    id: 'opinion-paragraph',
+    title: 'Writing an opinion paragraph',
+    tagline: 'Say what you think, and show why.',
+    level: 'Intermediate',
+    milestones: [
+      {
+        id: 'topic-sentence',
+        title: 'Start with your opinion',
+        minutes: 8,
+        summary: 'The first sentence tells the reader exactly what you think.',
+        notes: [
+          'Answer the question directly in your first sentence.',
+          'Use clear phrases: In my opinion, I believe, I strongly agree that.',
+          'Keep it to one idea. Save the reasons for the next sentences.',
+          'Avoid "I think maybe…": a weak start makes a weak paragraph.',
+        ],
+        keyIdea: 'If a reader stops after one sentence, they should still know your opinion.',
+        tryIt: 'Write one opening sentence for: "Should students wear school uniforms?"',
+      },
+      {
+        id: 'reasons',
+        title: 'Give reasons with examples',
+        minutes: 12,
+        summary: 'Two good reasons, each with an example, beat five weak ones.',
+        notes: [
+          'Introduce each reason with a linking word: Firstly, Another reason is, What is more.',
+          'Follow every reason with an example: For example, For instance, In my school…',
+          'An example can be a fact, a number, or something from your own life.',
+          'Put your strongest reason last.',
+        ],
+        keyIdea: 'Reason, then example. Every time.',
+        tryIt: 'Write two reasons for your opinion, each followed by one example.',
+      },
+      {
+        id: 'other-side',
+        title: 'Answer the other side',
+        minutes: 10,
+        summary: 'Showing that you know the other view makes your opinion stronger.',
+        notes: [
+          'Mention one argument against your view: Some people argue that…',
+          'Then answer it: However, this is not always true because…',
+          'Be fair and polite. Do not call the other view stupid.',
+          'One or two sentences is enough in a paragraph.',
+        ],
+        keyIdea: 'A strong opinion answers its best objection.',
+        tryIt: 'Add one sentence for the other side and one sentence that answers it.',
+      },
+      {
+        id: 'conclusion',
+        title: 'Finish with a clear conclusion',
+        minutes: 8,
+        summary: 'The last sentence repeats your opinion in new words.',
+        notes: [
+          'Start with: To sum up, Overall, For these reasons.',
+          'Repeat your opinion, but with different words from the first sentence.',
+          'Do not add a new reason at the end.',
+          'Check the whole paragraph is between 100 and 150 words.',
+        ],
+        keyIdea: 'Begin and end in the same place, in different words.',
+        tryIt: 'Write the full paragraph in the workspace and check each part is there.',
+      },
+    ],
+  },
+  {
+    id: 'exam-essay',
+    title: 'Exam-style essays (B2 level)',
+    tagline: 'Plan, write and check an essay against the clock.',
+    level: 'Upper intermediate',
+    milestones: [
+      {
+        id: 'read-task',
+        title: 'Read the task like an examiner',
+        minutes: 10,
+        summary: 'Most lost marks come from not answering every part of the question.',
+        notes: [
+          'Underline every point you must cover, including any notes you are given.',
+          'Check the word count and your time: for example 140–190 words in Cambridge B2 First, or at least 250 words in about 40 minutes for IELTS Writing Task 2.',
+          'Decide your opinion before you start writing.',
+          'Ask: who is the reader, and how formal should I be?',
+        ],
+        keyIdea: 'Cover every point in the task, or you cannot get top marks.',
+        tryIt: 'Take an essay question and list the points you must answer in it.',
+      },
+      {
+        id: 'plan-five',
+        title: 'Plan in five minutes',
+        minutes: 10,
+        summary: 'A short plan saves time and keeps the essay organised.',
+        notes: [
+          'Introduction: rewrite the question in your own words and give your view.',
+          'Body paragraphs: one main point each, with a reason and an example.',
+          'Conclusion: sum up and restate your view.',
+          'Write the plan as notes, not full sentences.',
+        ],
+        keyIdea: 'Four paragraphs, one job each.',
+        tryIt: 'Plan an essay in five minutes using the planner in the workspace.',
+      },
+      {
+        id: 'paragraphs',
+        title: 'Write paragraphs that score',
+        minutes: 15,
+        summary: 'Examiners look for organisation, range of language and accuracy.',
+        notes: [
+          'Start each body paragraph with a clear topic sentence.',
+          'Use a range of linking words: however, although, as a result, on the other hand.',
+          'Show some range: a conditional, a passive, a relative clause.',
+          'Accuracy matters more than difficult words: use language you are sure of.',
+        ],
+        keyIdea: 'Clear organisation and accurate language beat fancy words.',
+        tryIt: 'Write one body paragraph and mark your topic sentence and linking words.',
+      },
+      {
+        id: 'check-time',
+        title: 'Check and time yourself',
+        minutes: 10,
+        summary: 'Leave five minutes to find your own common mistakes.',
+        notes: [
+          'Check the mistakes you make most: your Progress page shows them.',
+          'Read each sentence for verb tenses and subject–verb agreement.',
+          'Count your words roughly: lines × words per line.',
+          'Practise under exam time at least once a week.',
+        ],
+        keyIdea: 'Your own top three mistakes are your checklist.',
+        tryIt: 'Write a full essay in the workspace in 40 minutes, then revise it.',
+      },
+    ],
+  },
+  {
     id: 'writing-a-novel',
     title: 'Writing a novel',
     tagline: 'From first idea to a revised first chapter.',
     level: 'Advanced',
+    optional: true, // a longer creative track, shown apart from the core courses
     milestones: [
       {
         id: 'premise',
@@ -273,10 +403,11 @@ export const COURSES = [
   },
 ];
 
-export const TOPICS = ['Emails', 'Stories', 'Everyday', 'Academic'];
+export const TOPICS = ['Everyday', 'Work', 'Emails', 'Opinions', 'Stories', 'Travel', 'Feelings', 'Food', 'Nature', 'Technology', 'Academic'];
+export const WORD_LEVELS = ['A2', 'B1', 'B2', 'C1'];
 
 // `example` must contain `word` exactly: Practice hides it to make a fill-in-the-blank.
-export const WORDS = [
+const BASE_WORDS = [
   { id: 'concise', word: 'concise', pos: 'adjective', level: 'B2', topic: 'Emails', definition: 'Giving a lot of information in a few clear words.', example: 'Keep your email concise so the reader can reply quickly.' },
   { id: 'courteous', word: 'courteous', pos: 'adjective', level: 'C1', topic: 'Emails', definition: 'Polite and respectful toward other people.', example: 'A courteous reply makes a good impression, even in a short message.' },
   { id: 'attach', word: 'attach', pos: 'verb', level: 'B1', topic: 'Emails', definition: 'To add a file to an email or message.', example: 'Please attach your CV to the email before you send it.' },
@@ -298,6 +429,8 @@ export const WORDS = [
   { id: 'summarise', word: 'summarise', pos: 'verb', level: 'B2', topic: 'Academic', definition: 'To give the main points in a short form.', example: 'Try to summarise the article in two sentences.' },
   { id: 'impact', word: 'impact', pos: 'noun', level: 'B2', topic: 'Academic', definition: 'The strong effect that something has on someone or something.', example: 'One small habit can have a big impact on your writing.' },
 ];
+
+export const WORDS = [...BASE_WORDS, ...EXTRA_WORDS];
 
 export const getCourse = (id) => COURSES.find((c) => c.id === id);
 export const getWord = (id) => WORDS.find((w) => w.id === id);

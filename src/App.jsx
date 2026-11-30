@@ -15,6 +15,10 @@ import ExplorePage from './pages/ExplorePage';
 import FlashcardsPage from './pages/FlashcardsPage';
 import SessionPage from './pages/SessionPage';
 import PrivacyPage from './pages/PrivacyPage';
+import SharedPiecePage from './pages/SharedPiecePage';
+
+// A shared piece opens straight from its link: /share/<token>
+const sharedToken = window.location.pathname.match(/^\/share\/([\w-]+)\/?$/)?.[1] ?? null;
 import { LearningProvider } from './context/LearningContext';
 
 
@@ -24,7 +28,7 @@ import { LearningProvider } from './context/LearningContext';
  * to avoid adding extra dependencies. Accounts and data live in the backend (server/).
  */
 export default function App() {
-  const [page, setPage] = useState('landing');
+  const [page, setPage] = useState(sharedToken ? 'shared' : 'landing');
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState('');
   const [courseId, setCourseId] = useState(null);
@@ -40,7 +44,7 @@ export default function App() {
       .then((user) => {
         setUserName(user.name);
         setIsLoggedIn(true);
-        setPage('dashboard');
+        if (!sharedToken) setPage('dashboard');
       })
       .catch(() => {})
       .finally(() => setRestoring(false));
@@ -48,6 +52,8 @@ export default function App() {
 
   // navigate('course', 'writing-emails') opens one course; other pages need no second argument
   const navigate = (target, param) => {
+    // leaving a shared piece: put the address back to the app's root
+    if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
     // Guard: redirect unauthenticated users away from protected pages
     const protected_ = ['dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress', 'session'];
     if (protected_.includes(target) && !isLoggedIn) {
@@ -83,6 +89,8 @@ export default function App() {
 
   const renderPage = () => {
     switch (page) {
+      case 'shared':
+        return <SharedPiecePage token={sharedToken} onNavigate={navigate} />;
       case 'landing':
         return <LandingPage onNavigate={navigate} onAuthSuccess={handleAuthSuccess} />;
       case 'signup':

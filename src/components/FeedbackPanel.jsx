@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import Button from './Button';
 import CoachChat from './CoachChat';
+import SharePiece from './SharePiece';
 import { topCorrectionIndices, isIndirect } from '../utils/corrections';
 import styles from './FeedbackPanel.module.css';
 
@@ -29,6 +30,8 @@ export default function FeedbackPanel({
   onReveal,
   challenged = [],
   onChallenge,
+  share = null,
+  teacherComments = [],
   onNewSession,
   onNavigate,
 }) {
@@ -104,6 +107,20 @@ export default function FeedbackPanel({
         </p>
       )}
 
+      {teacherComments.length > 0 && (
+        <section className={styles.teacher} aria-labelledby="teacher-heading">
+          <h3 id="teacher-heading" className={styles.sectionTitle}>
+            {teacherComments.length === 1 ? 'A comment on your piece' : 'Comments on your piece'}
+          </h3>
+          {teacherComments.map((c) => (
+            <blockquote key={c.id} className={styles.teacherComment}>
+              <p>{c.text}</p>
+              <cite>{c.name}</cite>
+            </blockquote>
+          ))}
+        </section>
+      )}
+
       {/* ── Comments first ── */}
       <header className={styles.head} data-anim="fb-item">
         <h2 id="feedback-heading" className={styles.title}>
@@ -168,6 +185,8 @@ export default function FeedbackPanel({
       </section>
 
       {coachAvailable && sessionId && <CoachChat key={sessionId} sessionId={sessionId} />}
+
+      {sessionId && <SharePiece key={`share-${sessionId}`} sessionId={sessionId} initialShare={share} />}
 
       {/* ── Scores after the comments ── */}
       <section data-anim="fb-item">
