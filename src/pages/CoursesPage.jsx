@@ -6,7 +6,7 @@ import Words from '../components/Words';
 import LessonReview from '../components/LessonReview';
 import useEntrance from '../hooks/useEntrance';
 import { useLearning } from '../context/LearningContext';
-import { COURSES, courseMinutes } from '../data/learningData';
+import { COURSES, courseMinutes, finishedLessons } from '../data/learningData';
 import kit from '../styles/pageKit.module.css';
 import styles from './CoursesPage.module.css';
 
@@ -15,8 +15,9 @@ export default function CoursesPage({ onNavigate }) {
   const { completed } = useLearning();
   useEntrance(root);
 
-  const totalAll = COURSES.reduce((n, c) => n + c.lessons.length, 0);
-  const totalDone = COURSES.reduce((n, c) => n + (completed[c.id] || []).length, 0);
+  const active = COURSES.filter((c) => !c.archived); // archived courses don't count towards the total
+  const totalAll = active.reduce((n, c) => n + c.lessons.length, 0);
+  const totalDone = active.reduce((n, c) => n + finishedLessons(c, completed).length, 0);
 
   return (
     <div className={kit.page} ref={root}>
@@ -38,16 +39,17 @@ export default function CoursesPage({ onNavigate }) {
         <LessonReview onNavigate={onNavigate} showUpcoming />
 
         {[
-          { key: 'core', title: null, list: COURSES.filter((c) => !c.optional) },
-          { key: 'optional', title: 'Optional: creative writing', list: COURSES.filter((c) => c.optional) },
+          { key: 'core', title: null, list: active.filter((c) => !c.optional) },
+          { key: 'optional', title: 'Optional: creative writing', list: active.filter((c) => c.optional) },
+          { key: 'archived', title: 'Archived courses', list: COURSES.filter((c) => c.archived), archived: true },
         ]
           .filter((g) => g.list.length)
-          .map((g) => (
-        <section key={g.key} className={styles.group} aria-label={g.title || 'Courses'}>
-          {g.title && <h2 className={styles.groupTitle}>{g.title}</h2>}
+          .map((g) => {
+            const grid = (
         <div className={styles.grid}>
           {g.list.map((course) => {
-            const done = (completed[course.id] || []).length;
+            const finished = finishedLessons(course, completed);
+            const done = finished.length;
             const total = course.lessons.length;
             const pct = Math.round((done / total) * 100);
             const action = done === 0 ? 'Start course' : done === total ? 'Review course' : 'Continue';
@@ -67,11 +69,11 @@ export default function CoursesPage({ onNavigate }) {
                     {course.lessons.map((m) => (
                       <li
                         key={m.id}
-                        className={[styles.step, (completed[course.id] || []).includes(m.id) ? styles.stepDone : ''].join(' ')}
+                        className={[styles.step, finished.includes(m.id) ? styles.stepDone : ''].join(' ')}
                       >
                         <span className={styles.stepDot} aria-hidden="true" />
                         {m.title}
-                        {(completed[course.id] || []).includes(m.id) && <span className={kit.srOnly}> (done)</span>}
+                        {finished.includes(m.id) && <span className={kit.srOnly}> (done)</span>}
                       </li>
                     ))}
                   </ul>
@@ -94,8 +96,24 @@ export default function CoursesPage({ onNavigate }) {
             );
           })}
         </div>
-        </section>
-          ))}
+            );
+            if (g.archived) {
+              return (
+                <details key={g.key} className={[styles.group, styles.archived].join(' ')}>
+                  <summary className={styles.groupTitle}>
+                    {g.title} <span className={styles.archivedNote}>older courses, kept so your progress is not lost</span>
+                  </summary>
+                  {grid}
+                </details>
+              );
+            }
+            return (
+              <section key={g.key} className={styles.group} aria-label={g.title || 'Courses'}>
+                {g.title && <h2 className={styles.groupTitle}>{g.title}</h2>}
+                {grid}
+              </section>
+            );
+          })}
       </div>
     </div>
   );

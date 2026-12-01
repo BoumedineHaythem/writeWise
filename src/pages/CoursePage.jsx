@@ -7,7 +7,7 @@ import TryTogether from '../components/lesson/TryTogether';
 import RecallQuiz from '../components/lesson/RecallQuiz';
 import useEntrance from '../hooks/useEntrance';
 import { useLearning } from '../context/LearningContext';
-import { getCourse, courseMinutes } from '../data/learningData';
+import { getCourse, courseMinutes, finishedLessons } from '../data/learningData';
 import { partsOf } from '../data/lessonModel';
 import kit from '../styles/pageKit.module.css';
 import modelStyles from '../components/ModelAnswer.module.css';
@@ -59,7 +59,7 @@ function partContent(id, lesson, { course, onNavigate, done }) {
         </>
       );
     case 'together':
-      return <TryTogether key={lesson.id} exercise={lesson.together} />;
+      return <TryTogether key={lesson.id} exercises={lesson.together} />;
     case 'write':
       return (
         <div className={styles.task}>
@@ -105,7 +105,7 @@ export default function CoursePage({ courseId, onNavigate }) {
   const copyTimer = useRef(0);
   const [copyState, setCopyState] = useState('idle'); // 'idle' | 'ok' | 'fail'
 
-  const done = course ? completed[course.id] || [] : [];
+  const done = course ? finishedLessons(course, completed) : [];
   const firstOpen = course ? course.lessons.find((l) => !done.includes(l.id)) || course.lessons[0] : null;
   const [activeId, setActiveId] = useState(firstOpen ? firstOpen.id : null);
 
@@ -190,6 +190,18 @@ export default function CoursePage({ courseId, onNavigate }) {
               <Words text={course.title} />
             </h1>
             <p className={kit.sub} data-anim="fade">{course.tagline}</p>
+            {course.story && (
+              <div className={styles.storyLink} data-anim="fade">
+                <Button variant="secondary" size="sm" onClick={() => onNavigate('story', course.id)}>
+                  My story so far
+                </Button>
+              </div>
+            )}
+            {course.archived && (
+              <p className={styles.archivedNote} data-anim="fade">
+                This course is archived. Your progress is kept, but it is no longer updated.
+              </p>
+            )}
           </div>
           <div className={styles.headStats} data-anim="fade">
             <span className={kit.tag}>{course.level}</span>

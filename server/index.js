@@ -10,6 +10,7 @@ import sessionRoutes from './routes/sessions.js';
 import practiceRoutes from './routes/practice.js';
 import aiRoutes from './routes/ai.js';
 import shareRoutes from './routes/share.js';
+import storyRoutes from './routes/story.js';
 import { geminiEnabled } from './ai/gemini.js';
 
 export function createApp() {
@@ -21,7 +22,7 @@ export function createApp() {
   api.get('/health', (_req, res) =>
     res.json({ ok: true, feedbackEngine: config.aiProvider, ai: { prompts: geminiEnabled(), coach: geminiEnabled() } })
   );
-  api.use(authRoutes, contentRoutes, learningRoutes, sessionRoutes, practiceRoutes, aiRoutes, shareRoutes);
+  api.use(authRoutes, contentRoutes, learningRoutes, sessionRoutes, practiceRoutes, aiRoutes, shareRoutes, storyRoutes);
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
 

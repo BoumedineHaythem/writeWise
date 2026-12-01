@@ -5,16 +5,27 @@
  *   2. learn      { text, keyIdea }: a short explanation of one skill (max LEARN_MAX_WORDS words)
  *   3. model      { text, annotations: [{ quote, note }] }: an example with 2-4 notes; each quote is
  *                 copied word for word from the text so it can be highlighted
- *   4. together   a guided exercise with instant feedback, one of:
+ *   4. together   a guided exercise with instant feedback, or a list of 1-5 of them, each one of:
  *                   { kind: 'choose', question, options: [{ text, correct, why }] }
  *                   { kind: 'fix', instruction, sentence, answers: [string], explanation }
  *                   { kind: 'order', instruction, parts: [string] (in the right order), explanation }
- *   5. write      { prompt, targetWords, tips?, usefulWords?, checklist: [3-4 strings] }: opens the editor
+ *                   { kind: 'mark', instruction, text, task: [phrase], topic: [phrase], explanation }
+ *                     (tap words to underline the task words and the topic; phrases are copied from text)
+ *   5. write      { prompt, targetWords, tips?, usefulWords?, checklist: [3-4 strings],
+ *                   storyPiece?, startFrom? }: opens the editor
+ *                 storyPiece: which part of the course's story this writing becomes (see STORY_PIECES)
+ *                 startFrom:  'pieces' fills the editor with the story pieces so far, 'draft' with the
+ *                             latest draft (only in a course with `story`)
  *   6. check      no data: the learner ticks write.checklist before "Get feedback"
  *   7. remember   [{ question, options, answer (index), explain }]: 2-3 recall questions,
  *                 reviewed REVIEW_GAP_DAYS after the lesson is finished
  *
  * Plus id, title, minutes and targetSkill { id, label }, which the AI coach comments on first.
+ *
+ * A course has id, title, tagline, level, lessons, and optionally:
+ *   optional: true   shown in the "Optional" group
+ *   archived: true   kept (progress and reviews still work) but shown only under "Archived courses"
+ *   story: { minWords, maxWords }   the lessons build one story together; see the "My story" page
  *
  * Lessons written in the first format ("milestones" with summary / notes / keyIdea / tryIt) are
  * converted by migrateLesson, so old content and saved progress (keyed by lesson id) keep working.
@@ -23,7 +34,11 @@
 export const SCHEMA_VERSION = 2;
 export const LEARN_MAX_WORDS = 150;
 export const DEFAULT_TARGET_WORDS = 120;
-export const EXERCISE_KINDS = ['choose', 'fix', 'order'];
+export const EXERCISE_KINDS = ['choose', 'fix', 'order', 'mark'];
+export const MAX_EXERCISES = 5;
+/** Parts of a course story, in reading order. `plan` is shown apart (notes, not prose); `final` is the revised draft. */
+export const STORY_PIECES = ['character', 'opening', 'setting', 'dialogue', 'plan', 'draft', 'final'];
+export const START_FROM = ['pieces', 'draft'];
 /** Days until each spaced review of a finished lesson: 1 day after, then 3 days later, then 7. */
 export const REVIEW_GAP_DAYS = [1, 3, 7];
 
@@ -98,6 +113,35 @@ export function partsOf(lesson) {
   });
 }
 
+/** The lesson's guided exercises as a list (a lesson may hold one exercise or several). */
+export const exercisesOf = (lesson) => (lesson?.together ? [].concat(lesson.together) : []);
+
+function validateExercise(t, fail) {
+  if (!EXERCISE_KINDS.includes(t?.kind)) {
+    fail(`together.kind must be one of ${EXERCISE_KINDS.join(', ')}`);
+    return;
+  }
+  if (t.kind === 'choose') {
+    if (!t.question) fail('a choose exercise needs a question');
+    if (!(t.options?.length >= 2)) fail('a choose exercise needs at least 2 options');
+    if (t.options?.filter((o) => o.correct).length !== 1) fail('a choose exercise needs exactly one correct option');
+  }
+  if (t.kind === 'fix') {
+    if (!t.sentence || !t.answers?.length) fail('a fix exercise needs a sentence and answers');
+    if (t.answers?.some((a) => normalizeAnswer(a) === normalizeAnswer(t.sentence))) fail('the sentence to fix is already an answer');
+  }
+  if (t.kind === 'order' && !(t.parts?.length >= 3)) fail('an order exercise needs at least 3 parts');
+  if (t.kind === 'mark') {
+    if (!t.text) fail('a mark exercise needs a text');
+    if (!t.task?.length || !t.topic?.length) fail('a mark exercise needs task and topic phrases');
+    for (const ph of [...(t.task || []), ...(t.topic || [])]) {
+      if (!t.text?.includes(ph)) fail(`mark phrase not found in its text: "${ph}"`);
+    }
+    if (t.text && markTokens(t).some((k) => k.expected === 'both')) fail(`a word is both a task word and topic in: "${t.text}"`);
+  }
+  if (!t.explanation && t.kind !== 'choose') fail('together.explanation is required');
+}
+
 /**
  * Problems with a lesson, as readable strings (empty when it follows the model).
  * Migrated lessons are allowed to miss the parts the first format had no content for.
@@ -125,19 +169,10 @@ export function validateLesson(lesson) {
     }
   } else if (!optional) fail('model is required');
 
-  const t = lesson?.together;
-  if (t) {
-    if (!EXERCISE_KINDS.includes(t.kind)) fail(`together.kind must be one of ${EXERCISE_KINDS.join(', ')}`);
-    if (t.kind === 'choose') {
-      if (!(t.options?.length >= 2)) fail('a choose exercise needs at least 2 options');
-      if (t.options?.filter((o) => o.correct).length !== 1) fail('a choose exercise needs exactly one correct option');
-    }
-    if (t.kind === 'fix') {
-      if (!t.sentence || !t.answers?.length) fail('a fix exercise needs a sentence and answers');
-      if (t.answers?.some((a) => normalizeAnswer(a) === normalizeAnswer(t.sentence))) fail('the sentence to fix is already an answer');
-    }
-    if (t.kind === 'order' && !(t.parts?.length >= 3)) fail('an order exercise needs at least 3 parts');
-    if (!t.explanation && t.kind !== 'choose') fail('together.explanation is required');
+  const exercises = exercisesOf(lesson);
+  if (exercises.length) {
+    if (exercises.length > MAX_EXERCISES) fail(`together holds at most ${MAX_EXERCISES} exercises`);
+    for (const t of exercises) validateExercise(t, fail);
   } else if (!optional) fail('together is required');
 
   const w = lesson?.write;
@@ -146,6 +181,8 @@ export function validateLesson(lesson) {
   if (!(w?.checklist?.length >= 2 && w.checklist.length <= 4) || (!optional && w.checklist.length < 3)) {
     fail('write.checklist needs 3-4 items');
   }
+  if (w?.storyPiece !== undefined && !STORY_PIECES.includes(w.storyPiece)) fail(`write.storyPiece must be one of ${STORY_PIECES.join(', ')}`);
+  if (w?.startFrom !== undefined && !START_FROM.includes(w.startFrom)) fail(`write.startFrom must be one of ${START_FROM.join(', ')}`);
 
   const r = lesson?.remember || [];
   if (!optional && (r.length < 2 || r.length > 3)) fail('remember needs 2-3 questions');
@@ -161,10 +198,21 @@ export function validateCourse(course) {
   if (!course.id || !course.title) problems.push(`${course.id ?? '?'}: a course needs an id and a title`);
   if (!course.lessons?.length) problems.push(`${course.id}: a course needs lessons`);
   const ids = new Set();
+  const pieces = new Set();
   for (const l of course.lessons || []) {
     if (ids.has(l.id)) problems.push(`${course.id}: duplicate lesson id "${l.id}"`);
     ids.add(l.id);
     problems.push(...validateLesson(l).map((p) => `${course.id}/${p}`));
+    const piece = l.write?.storyPiece;
+    if (piece) {
+      if (!course.story) problems.push(`${course.id}/${l.id}: storyPiece needs a course with a story`);
+      if (pieces.has(piece)) problems.push(`${course.id}/${l.id}: story piece "${piece}" is written in two lessons`);
+      pieces.add(piece);
+    }
+    if (l.write?.startFrom && !course.story) problems.push(`${course.id}/${l.id}: startFrom needs a course with a story`);
+  }
+  if (course.story && !(course.story.minWords > 0 && course.story.maxWords >= course.story.minWords)) {
+    problems.push(`${course.id}: story needs minWords and maxWords`);
   }
   return problems;
 }
@@ -180,6 +228,39 @@ export function normalizeAnswer(s) {
 
 export const isCorrectFix = (exercise, typed) =>
   exercise.answers.some((a) => normalizeAnswer(a) === normalizeAnswer(typed));
+
+/**
+ * The words of a mark exercise, each with the label it should get: 'task', 'topic' or null.
+ * A word belongs to a phrase when its characters fall inside that phrase in the text.
+ */
+export function markTokens(exercise) {
+  const ranges = (phrases, label) =>
+    (phrases || []).flatMap((ph) => {
+      const at = exercise.text.indexOf(ph);
+      return at < 0 ? [] : [{ start: at, end: at + ph.length, label }];
+    });
+  const spans = [...ranges(exercise.task, 'task'), ...ranges(exercise.topic, 'topic')];
+  return [...exercise.text.matchAll(/\S+/g)].map((m) => {
+    const start = m.index;
+    const end = start + m[0].length;
+    const hits = new Set(spans.filter((sp) => start < sp.end && end > sp.start).map((sp) => sp.label));
+    return { text: m[0], expected: hits.size > 1 ? 'both' : ([...hits][0] ?? null) };
+  });
+}
+
+/**
+ * Check a mark exercise. `labels` has one entry per word: 'task', 'topic' or null.
+ * Right when every task word is marked as task and nothing else is, and the words marked as topic
+ * are all in the topic and cover at least half of it (learners rarely underline every small word).
+ */
+export function checkMark(exercise, labels) {
+  const tokens = markTokens(exercise);
+  const taskOk = tokens.every((t, i) => (t.expected === 'task') === (labels[i] === 'task'));
+  const topicWords = tokens.filter((t) => t.expected === 'topic').length;
+  const marked = tokens.map((t, i) => (labels[i] === 'topic' ? t : null)).filter(Boolean);
+  const topicOk = marked.every((t) => t.expected === 'topic') && marked.length * 2 >= topicWords;
+  return { taskOk, topicOk, correct: taskOk && topicOk };
+}
 
 /** Is this order of parts the right one? `order` lists the parts as the learner arranged them. */
 export const isCorrectOrder = (exercise, order) =>

@@ -8,8 +8,9 @@ import writingScenarios from './courses/writingScenarios.js';
 import opinionParagraph from './courses/opinionParagraph.js';
 import examEssay from './courses/examEssay.js';
 import writingANovel from './courses/writingANovel.js';
+import shortStory from './courses/shortStory.js';
 
-export const COURSES = [writingFromPrompts, writingEmails, writingScenarios, opinionParagraph, examEssay, writingANovel].map(migrateCourse);
+export const COURSES = [writingFromPrompts, writingEmails, writingScenarios, opinionParagraph, examEssay, shortStory, writingANovel].map(migrateCourse);
 
 export const TOPICS = ['Everyday', 'Work', 'Emails', 'Opinions', 'Stories', 'Travel', 'Feelings', 'Food', 'Nature', 'Technology', 'Academic'];
 export const WORD_LEVELS = ['A2', 'B1', 'B2', 'C1'];
@@ -43,6 +44,9 @@ export const WORDS = [...BASE_WORDS, ...EXTRA_WORDS];
 export const getCourse = (id) => COURSES.find((c) => c.id === id);
 export const getWord = (id) => WORDS.find((w) => w.id === id);
 export const getLesson = (courseId, lessonId) => getCourse(courseId)?.lessons.find((l) => l.id === lessonId);
+/** Finished lesson ids that still exist in the course (a retired lesson's old progress is not counted). */
+export const finishedLessons = (course, completed) =>
+  (completed?.[course.id] || []).filter((id) => course.lessons.some((l) => l.id === id));
 export const courseMinutes = (course) => course.lessons.reduce((sum, l) => sum + l.minutes, 0);
 
 /** Replace the word in its example sentence with a blank, for Practice. */

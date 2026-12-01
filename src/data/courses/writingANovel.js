@@ -1,9 +1,11 @@
+// Archived: replaced by "Writing a short story: your first chapter" (shortStory.js). Kept so learners' progress
+// and spaced reviews still work; shown only under "Archived courses".
 export default {
   id: 'writing-a-novel',
   title: 'Writing a novel',
   tagline: 'From first idea to a revised first chapter.',
   level: 'Advanced',
-  optional: true, // a longer creative track, shown apart from the core courses
+  archived: true,
   lessons: [
     {
       schemaVersion: 2,

@@ -383,3 +383,13 @@
     transition: none;
   }
 }
+/* ── Story courses and archived courses ── */
+.storyLink {
+  margin-top: var(--space-4);
+}
+
+.archivedNote {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

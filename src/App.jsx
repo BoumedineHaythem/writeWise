@@ -11,6 +11,7 @@ import ProgressPage from './pages/ProgressPage';
 import PracticePage from './pages/PracticePage';
 import CoursesPage from './pages/CoursesPage';
 import CoursePage from './pages/CoursePage';
+import MyStoryPage from './pages/MyStoryPage';
 import ExplorePage from './pages/ExplorePage';
 import FlashcardsPage from './pages/FlashcardsPage';
 import SessionPage from './pages/SessionPage';
@@ -58,12 +59,13 @@ export default function App() {
     // leaving a shared piece: put the address back to the app's root
     if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
     // Guard: redirect unauthenticated users away from protected pages
-    const protected_ = ['dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress', 'session'];
+    const protected_ = ['dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress', 'session', 'story'];
     if (protected_.includes(target) && !isLoggedIn) {
       setPage('login');
       return;
     }
-    if (target === 'course') setCourseId(param || null);
+    // navigate('story', 'short-story') opens My story for a course whose lessons build one story
+    if (target === 'course' || target === 'story') setCourseId(param || null);
     if (target === 'session') setSessionId(param || null);
     if (target === 'workspace') setWorkspaceLesson(param?.courseId && param?.lessonId ? param : null);
     setPage(target);
@@ -121,6 +123,8 @@ export default function App() {
         return <PracticePage onNavigate={navigate} />;
       case 'courses':
         return <CoursesPage onNavigate={navigate} />;
+      case 'story':
+        return <MyStoryPage key={courseId} courseId={courseId} onNavigate={navigate} />;
       case 'course':
         // key makes a fresh page (and fresh milestone selection) for each course
         return <CoursePage key={courseId} courseId={courseId} onNavigate={navigate} />;

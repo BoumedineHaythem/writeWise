@@ -226,3 +226,78 @@
     transition: none;
   }
 }
+
+/* several exercises in one lesson */
+.exerciseList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.exerciseItem + .exerciseItem {
+  padding-top: var(--space-5);
+  border-top: 1px dashed var(--color-border);
+}
+
+.exerciseNum {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+/* underline the task words and the topic */
+.markLegend {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.markText {
+  margin: 0;
+  font-family: var(--font-writing);
+  font-size: 1.1rem;
+  line-height: 2.1;
+}
+
+.markWord {
+  padding: 0.05em 0.1em;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.markWord:hover:not(:disabled) {
+  background: var(--color-surface);
+  outline: 1px dashed var(--color-border);
+}
+
+.markWord:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.markWord:disabled {
+  cursor: default;
+}
+
+/* task words: a solid underline in the pen colour; topic: a soft highlight */
+.markTask {
+  text-decoration: underline;
+  text-decoration-color: var(--color-pen);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.markTopic {
+  background: var(--color-primary-soft);
+  box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+

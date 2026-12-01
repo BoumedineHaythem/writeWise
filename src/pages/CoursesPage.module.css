@@ -142,3 +142,21 @@
   font-weight: 700;
   letter-spacing: 0;
 }
+
+/* ── Archived courses: collapsed at the bottom ── */
+.archived summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.archived[open] summary {
+  margin-bottom: var(--space-4);
+}
+
+.archivedNote {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+

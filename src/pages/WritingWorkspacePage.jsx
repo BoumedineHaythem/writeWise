@@ -9,6 +9,7 @@ import PlanBox from '../components/PlanBox';
 import LearningLoop from '../components/LearningLoop';
 import SelfCheck from '../components/lesson/SelfCheck';
 import { getCourse, getLesson } from '../data/learningData';
+import { storyStartBlocks } from '../utils/storyBlocks';
 import ModelAnswer from '../components/ModelAnswer';
 import { modelTypeFor, MODEL_TYPES } from '../data/modelAnswers';
 import { topCorrectionIndices } from '../utils/corrections';
@@ -109,6 +110,10 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
   const [promptOptions, setPromptOptions] = useState({ topic: '', level: 'intermediate' });
   const [generating, setGenerating] = useState(false);
   const [promptError, setPromptError] = useState('');
+  // story lessons (write.startFrom): the editor starts with the learner's earlier pieces or draft
+  const startFrom = lesson?.write.startFrom ?? null;
+  const [prefill, setPrefill] = useState(startFrom && !initialDraft ? 'loading' : null); // 'loading' | 'done' | 'empty' | 'error'
+  const [prefillRun, setPrefillRun] = useState(0);
 
   const root = useRef(null);
   const feedbackRef = useRef(null);
@@ -131,6 +136,29 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
     api.prompts().then((list) => list.length && setPrompts(list)).catch(() => {});
     api.health().then((h) => setAiReady(Boolean(h.ai?.prompts))).catch(() => {});
   }, []);
+
+  /* ── story lessons: start from the pieces written so far (lesson 6) or the latest draft (lesson 7) ── */
+  useEffect(() => {
+    if (!startFrom || prefill !== 'loading') return undefined;
+    let alive = true;
+    api
+      .story(lessonLink.courseId)
+      .then((s) => {
+        if (!alive) return;
+        const start = storyStartBlocks(startFrom, s.pieces);
+        if (!start.length) {
+          setPrefill('empty');
+          return;
+        }
+        // never replace something the learner has already typed
+        setBlocks((cur) => (countWords(blocksToPlainText(cur)) === 0 ? start : cur));
+        setPrefill('done');
+      })
+      .catch(() => alive && setPrefill('error'));
+    return () => {
+      alive = false;
+    };
+  }, [startFrom, prefill, prefillRun]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── keep the draft safe while writing ── */
   useEffect(() => {
@@ -258,6 +286,11 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
     setPlan(null);
     setChecked(checklist.map(() => false));
     saveDraft(key, null);
+    if (startFrom) {
+      // a story lesson starts again from the learner's pieces or draft
+      setPrefill('loading');
+      setPrefillRun((n) => n + 1);
+    }
   };
 
   const handleNewSession = () => {
@@ -401,6 +434,23 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
               {prompt}
             </p>
             <PlanBox key={prompt} prompt={prompt} plan={plan} onChange={setPlan} aiReady={aiReady} />
+            {startFrom && prefill && (
+              <p className={styles.prefillNote} role="status">
+                {prefill === 'loading' && 'Loading your story…'}
+                {prefill === 'done' &&
+                  (startFrom === 'pieces'
+                    ? 'Your pieces from the earlier lessons are in the editor below, with your plan at the top.'
+                    : 'Your latest draft is in the editor below.')}
+                {prefill === 'empty' &&
+                  (startFrom === 'pieces'
+                    ? 'No pieces yet. Write the earlier lessons first, or start your draft from scratch here.'
+                    : 'No draft yet. Write lesson 6 first, or paste your story here.')}
+                {prefill === 'error' && 'Your story could not be loaded. You can still write here.'}{' '}
+                <button type="button" onClick={() => onNavigate('story', lessonLink.courseId)}>
+                  Open My story
+                </button>
+              </p>
+            )}
             <div className={styles.editor}>
               <SlashEditor
                 id="writing-area"
@@ -510,6 +560,11 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
                   <button type="button" className={styles.textBtn} onClick={backToLesson}>
                     Back to the lesson
                   </button>
+                  {getCourse(lessonLink.courseId).story && (
+                    <button type="button" className={styles.textBtn} onClick={() => onNavigate('story', lessonLink.courseId)}>
+                      My story so far
+                    </button>
+                  )}
                   <button type="button" className={styles.textBtn} onClick={() => onNavigate('workspace')}>
                     Free writing instead
                   </button>

@@ -386,10 +386,10 @@ test('lesson writing: the target skill is looked up on the server and stored wit
   const res = await call('POST', '/sessions', { token, body: { prompt: 'A lesson prompt', text: SAMPLE, lesson } });
   assert.equal(res.status, 201);
   const s = res.body.session;
-  assert.deepEqual(s.lesson.targetSkill, { id: 'one-idea-three-supports', label: 'Organising one main idea with supporting points' });
-  assert.equal(s.lesson.lessonTitle, 'Plan in three minutes');
+  assert.deepEqual(s.lesson.targetSkill, { id: 'pick-organise-write', label: 'Following a plan: one main idea and 2-3 points' });
+  assert.equal(s.lesson.lessonTitle, 'Plan in one minute');
   // the rules engine names the skill but does not invent a judgement on it
-  assert.deepEqual(s.feedback.targetSkill, { id: 'one-idea-three-supports', label: 'Organising one main idea with supporting points', strength: null, improvement: null });
+  assert.deepEqual(s.feedback.targetSkill, { id: 'pick-organise-write', label: 'Following a plan: one main idea and 2-3 points', strength: null, improvement: null });
   assert.equal((await call('GET', `/sessions/${s.id}`, { token })).body.session.lesson.lessonId, 'plan');
   assert.equal((await call('GET', '/sessions', { token })).body.sessions[0].lesson.courseId, 'writing-from-prompts');
 
@@ -427,13 +427,13 @@ test('finished lessons come back for review 1, 3 and 7 days later', async () => 
   makeDue();
   r = (await call('GET', '/learning/reviews', { token })).body;
   assert.equal(r.due.length, 1);
-  assert.equal(r.due[0].lessonTitle, 'Plan in three minutes');
-  assert.equal(r.due[0].questions.length, 2);
+  assert.equal(r.due[0].lessonTitle, 'Plan in one minute');
+  assert.equal(r.due[0].questions.length, 3);
   const right = r.due[0].questions.map((q) => q.answer);
 
   // a wrong answer keeps the step and brings it back tomorrow
-  let out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: [right[0], right[1] + 1] } })).body;
-  assert.deepEqual([out.result.passed, out.result.correct, out.result.stage], [false, 1, 0]);
+  let out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right.map((a, i) => (i === 1 ? a + 1 : a)) } })).body;
+  assert.deepEqual([out.result.passed, out.result.correct, out.result.stage], [false, 2, 0]);
   assert.equal(daysAhead(dueRow().due_at), 1);
 
   for (const [stage, gap] of [[1, 3], [2, 7]]) {
@@ -456,3 +456,34 @@ test('finished lessons come back for review 1, 3 and 7 days later', async () => 
   await call('POST', '/learning/import', { token, body: { completed: { 'writing-from-prompts': ['plan', 'nope'] } } });
   assert.equal(dueRow().stage, 0);
 });
+
+test('My story: the latest piece for each story lesson, in lesson order, only your own', async () => {
+  const signup = async (name, email) =>
+    (await call('POST', '/auth/signup', { body: { name, email, password: 'password123', ...ADULT } })).body.token;
+  const token = await signup('Sto', 'story@example.com');
+  const other = await signup('Oth', 'story-other@example.com');
+  const submit = (tok, lessonId, text) =>
+    call('POST', '/sessions', { token: tok, body: { prompt: 'p', text, lesson: { courseId: 'short-story', lessonId } } });
+
+  assert.equal((await call('GET', '/story/short-story')).status, 401);
+  assert.equal((await call('GET', '/story/writing-emails', { token })).status, 404);
+
+  let s = (await call('GET', '/story/short-story', { token })).body;
+  assert.deepEqual(s.pieces.map((p) => p.piece), ['character', 'opening', 'setting', 'dialogue', 'plan', 'draft', 'final']);
+  assert.ok(s.pieces.every((p) => p.text === null && p.sessionId === null));
+  assert.deepEqual(s.course.story, { minWords: 600, maxWords: 1000 });
+
+  await submit(token, 'setting', `First setting. ${SAMPLE}`);
+  await submit(token, 'character', SAMPLE);
+  await submit(token, 'setting', `Second setting. ${SAMPLE}`);
+  await submit(other, 'opening', `Another learner's opening. ${SAMPLE}`);
+  await call('POST', '/sessions', { token, body: { prompt: 'free writing', text: SAMPLE } }); // not a story piece
+
+  s = (await call('GET', '/story/short-story', { token })).body;
+  const by = Object.fromEntries(s.pieces.map((p) => [p.piece, p]));
+  assert.ok(by.setting.text.startsWith('Second setting.'), 'the latest version wins');
+  assert.equal(by.setting.lessonTitle, 'Setting with the senses');
+  assert.ok(by.character.wordCount > 20);
+  assert.equal(by.opening.text, null, 'another learner never shows up');
+});
+

@@ -13,7 +13,9 @@ import {
   reviewDueAt,
   countWords,
 } from '../src/data/lessonModel.js';
-import { COURSES, getLesson, courseMinutes } from '../src/data/learningData.js';
+import { COURSES, getCourse, getLesson, courseMinutes, finishedLessons } from '../src/data/learningData.js';
+import { exercisesOf, markTokens, checkMark, STORY_PIECES, MAX_EXERCISES } from '../src/data/lessonModel.js';
+import { storyStartBlocks, PIECE_HEADINGS } from '../src/utils/storyBlocks.js';
 
 // A lesson exactly as it was stored in the first format.
 const LEGACY_LESSON = {
@@ -41,7 +43,7 @@ const LEGACY_COURSE = {
 
 // Every lesson id that existed in the first format. Saved progress is keyed by these, so they must survive.
 const LEGACY_IDS = {
-  'writing-from-prompts': ['read', 'plan', 'draft', 'revise'],
+  'writing-from-prompts': ['read', 'plan', 'revise'], // 'draft' was retired in the 5-lesson rewrite
   'writing-emails': ['subject', 'body', 'tone', 'close'],
   'writing-scenarios': ['setting', 'goal', 'dialogue', 'ending'],
   'opinion-paragraph': ['topic-sentence', 'reasons', 'other-side', 'conclusion'],
@@ -219,4 +221,132 @@ test('reviews are due 1, then 3, then 7 days later, then stop', () => {
   assert.equal(reviewDueAt(1, from), '2026-01-04T10:00:00.000Z');
   assert.equal(reviewDueAt(2, from), '2026-01-08T10:00:00.000Z');
   assert.equal(reviewDueAt(3, from), null);
+});
+
+// ── Retired lessons, exercise lists and marking ──
+
+test('a retired lesson id is kept in saved progress but not counted', () => {
+  const course = getCourse('writing-from-prompts');
+  assert.equal(getLesson('writing-from-prompts', 'draft'), undefined);
+  assert.deepEqual(finishedLessons(course, { 'writing-from-prompts': ['read', 'draft', 'revise'] }), ['read', 'revise']);
+  assert.deepEqual(finishedLessons(course, {}), []);
+});
+
+test('Writing from prompts has five lessons with three recall questions each', () => {
+  const course = getCourse('writing-from-prompts');
+  assert.deepEqual(course.lessons.map((l) => l.id), ['read', 'plan', 'paragraph', 'detail', 'revise']);
+  for (const l of course.lessons) assert.equal(l.remember.length, 3, l.id);
+  // lesson 1 practises underlining in 4 prompts; lesson 4 combines 5 pairs of sentences
+  assert.deepEqual(exercisesOf(course.lessons[0]).map((e) => e.kind), ['mark', 'mark', 'mark', 'mark']);
+  assert.deepEqual(exercisesOf(course.lessons[3]).map((e) => e.kind), ['fix', 'fix', 'fix', 'fix', 'fix']);
+});
+
+test('exercisesOf accepts one exercise or a list; validation limits the list', () => {
+  const lesson = structuredClone(getLesson('writing-emails', 'tone'));
+  assert.equal(exercisesOf(lesson).length, 1);
+  lesson.together = Array.from({ length: MAX_EXERCISES + 1 }, () => getLesson('writing-emails', 'tone').together);
+  assert.ok(validateLesson(lesson).some((p) => p.includes(`at most ${MAX_EXERCISES}`)));
+  lesson.together = [{ kind: 'choose', question: 'Q?', options: [{ text: 'a', correct: false }, { text: 'b', correct: false }] }];
+  assert.ok(validateLesson(lesson).some((p) => p.includes('exactly one correct')));
+});
+
+test('markTokens labels each word of a prompt as task, topic or neither', () => {
+  const ex = { kind: 'mark', text: 'Explain why it is important to sleep well.', task: ['Explain why'], topic: ['it is important to sleep well'] };
+  assert.deepEqual(
+    markTokens(ex).map((t) => t.expected),
+    ['task', 'task', 'topic', 'topic', 'topic', 'topic', 'topic', 'topic']
+  );
+});
+
+test('checkMark wants every task word, nothing extra, and at least half of the topic', () => {
+  const ex = { kind: 'mark', text: 'Compare living in a city and living in a village.', task: ['Compare'], topic: ['living in a city and living in a village'] };
+  const right = markTokens(ex).map((t) => t.expected);
+  assert.equal(checkMark(ex, right).correct, true);
+  // half of the topic is enough
+  assert.equal(checkMark(ex, right.map((l, i) => (i > 5 ? null : l))).correct, true);
+  // task word missing
+  assert.deepEqual(checkMark(ex, right.map((l, i) => (i === 0 ? null : l))), { taskOk: false, topicOk: true, correct: false });
+  // a topic word marked as task
+  assert.equal(checkMark(ex, right.map((l, i) => (i === 1 ? 'task' : l))).taskOk, false);
+  // too little of the topic
+  assert.equal(checkMark(ex, right.map((l, i) => (i > 1 ? null : l))).topicOk, false);
+});
+
+test('validation rejects a mark phrase that is not in the text', () => {
+  const lesson = structuredClone(getLesson('writing-from-prompts', 'read'));
+  lesson.together[0].topic = ['not in the prompt'];
+  assert.ok(validateLesson(lesson).some((p) => p.includes('mark phrase not found')));
+});
+
+// ── The short-story course and the archived novel ──
+
+test('the short story course builds one story: one piece per lesson, in order', () => {
+  const course = getCourse('short-story');
+  assert.deepEqual(course.story, { minWords: 600, maxWords: 1000 });
+  assert.deepEqual(course.lessons.map((l) => l.write.storyPiece), ['character', 'opening', 'setting', 'dialogue', 'plan', 'draft', 'final']);
+  assert.deepEqual(course.lessons.map((l) => l.write.startFrom ?? null), [null, null, null, null, null, 'pieces', 'draft']);
+  for (const l of course.lessons) assert.equal(l.remember.length, 3, l.id);
+});
+
+test('the novel course is archived, not deleted, so old progress still works', () => {
+  const novel = getCourse('writing-a-novel');
+  assert.equal(novel.archived, true);
+  assert.ok(!novel.optional);
+  assert.deepEqual(novel.lessons.map((l) => l.id), ['premise', 'characters', 'plot', 'chapter', 'revise-book']);
+});
+
+test('story pieces are validated: a known name, a story course, and each piece only once', () => {
+  const lesson = structuredClone(getLesson('short-story', 'character'));
+  lesson.write.storyPiece = 'poem';
+  assert.ok(validateLesson(lesson).some((p) => p.includes('storyPiece must be one of')));
+  const noStory = { id: 'x', title: 'X', lessons: [getLesson('short-story', 'character')] };
+  assert.ok(validateCourse(noStory).some((p) => p.includes('needs a course with a story')));
+  const setting = getLesson('short-story', 'setting');
+  const twice = {
+    id: 'y',
+    title: 'Y',
+    story: { minWords: 1, maxWords: 2 },
+    lessons: [getLesson('short-story', 'character'), { ...setting, id: 'z', write: { ...setting.write, storyPiece: 'character' } }],
+  };
+  assert.ok(validateCourse(twice).some((p) => p.includes('written in two lessons')));
+  assert.ok(STORY_PIECES.includes('final'));
+});
+
+// ── Starting the editor from the story ──
+
+const piece = (p, text, createdAt = '2026-12-01T10:00:00.000Z', blocks = null) => ({ piece: p, text, createdAt, blocks });
+
+test('storyStartBlocks: lesson 6 gets the plan first, then opening, setting, dialogue, and the sketch last', () => {
+  const blocks = storyStartBlocks('pieces', [
+    piece('character', 'Nadia, 27.'),
+    piece('opening', 'Line one.\n\nLine two.'),
+    piece('setting', 'The launderette.'),
+    piece('dialogue', null),
+    piece('plan', '1. Beginning'),
+    piece('draft', 'old draft'),
+  ]);
+  const headings = blocks.filter((b) => b.type === 'h2').map((b) => b.text);
+  assert.deepEqual(headings, [PIECE_HEADINGS.plan, PIECE_HEADINGS.opening, PIECE_HEADINGS.setting, PIECE_HEADINGS.character]);
+  assert.deepEqual(
+    blocks.filter((b) => b.type === 'paragraph').map((b) => b.text),
+    ['1. Beginning', 'Line one.', 'Line two.', 'The launderette.', 'Nadia, 27.']
+  );
+  assert.equal(new Set(blocks.map((b) => b.id)).size, blocks.length);
+});
+
+test('storyStartBlocks: lesson 7 gets the newest of the draft and the revised story', () => {
+  const older = piece('draft', 'The draft.', '2026-12-01T10:00:00.000Z');
+  const newer = piece('final', 'The revision.', '2026-12-02T10:00:00.000Z');
+  assert.deepEqual(storyStartBlocks('draft', [older, newer]).map((b) => b.text), ['The revision.']);
+  assert.deepEqual(storyStartBlocks('draft', [older]).map((b) => b.text), ['The draft.']);
+  // a saved piece's own blocks (headings, lists) are kept, with fresh ids
+  const withBlocks = piece('draft', 'Title\nText', '2026-12-03T10:00:00.000Z', [
+    { id: 'a', type: 'h1', text: 'Title' },
+    { id: 'b', type: 'paragraph', text: 'Text' },
+  ]);
+  const out = storyStartBlocks('draft', [older, withBlocks]);
+  assert.deepEqual(out.map((b) => [b.type, b.text]), [['h1', 'Title'], ['paragraph', 'Text']]);
+  assert.ok(out.every((b) => b.id !== 'a' && b.id !== 'b'));
+  assert.deepEqual(storyStartBlocks('draft', []), []);
+  assert.deepEqual(storyStartBlocks('pieces', []), []);
 });
