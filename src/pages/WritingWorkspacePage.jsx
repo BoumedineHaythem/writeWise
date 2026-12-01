@@ -6,6 +6,8 @@ import SubmittedWriting from '../components/SubmittedWriting';
 import FeedbackPanel from '../components/FeedbackPanel';
 import ReviseStep from '../components/ReviseStep';
 import PlanBox from '../components/PlanBox';
+import SelfCheck from '../components/lesson/SelfCheck';
+import { getCourse, getLesson } from '../data/learningData';
 import ModelAnswer from '../components/ModelAnswer';
 import { modelTypeFor, MODEL_TYPES } from '../data/modelAnswers';
 import { topCorrectionIndices } from '../utils/corrections';
@@ -16,7 +18,8 @@ import styles from './WritingWorkspacePage.module.css';
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
 const MIN_WORDS = 20;
 const DEFAULT_TARGET = 120;
-const DRAFT_KEY = 'ww-draft';
+const DRAFT_KEY = 'ww-draft'; // free writing; a lesson's draft is kept apart under ww-draft:<course>/<lesson>
+const draftKey = (lessonRef) => (lessonRef ? `${DRAFT_KEY}:${lessonRef.courseId}/${lessonRef.lessonId}` : DRAFT_KEY);
 
 const TOPICS = ['Everyday life', 'Travel', 'Work and study', 'Stories', 'Opinions', 'Emails', 'Food', 'Nature', 'Technology'];
 const LEVELS = [
@@ -31,9 +34,9 @@ function countWords(text) {
 
 const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-function loadDraft() {
+function loadDraft(key) {
   try {
-    const d = JSON.parse(window.localStorage.getItem(DRAFT_KEY));
+    const d = JSON.parse(window.localStorage.getItem(key));
     if (!d || !Array.isArray(d.blocks) || !d.blocks.every((b) => b && typeof b.text === 'string' && b.id)) return null;
     return countWords(blocksToPlainText(d.blocks)) > 0 ? d : null;
   } catch {
@@ -41,10 +44,10 @@ function loadDraft() {
   }
 }
 
-function saveDraft(draft) {
+function saveDraft(key, draft) {
   try {
-    if (draft) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-    else window.localStorage.removeItem(DRAFT_KEY);
+    if (draft) window.localStorage.setItem(key, JSON.stringify(draft));
+    else window.localStorage.removeItem(key);
   } catch {
     /* storage unavailable: drafts just aren't kept */
   }
@@ -56,14 +59,32 @@ function uses(text, phrase) {
   return p ? new RegExp(`(^|[^a-z'])${p}`, 'i').test(text) : false;
 }
 
-export default function WritingWorkspacePage({ onNavigate }) {
+/** A lesson's Write task in the shape the editor uses for a generated prompt. */
+const lessonPrompt = (lesson) =>
+  lesson
+    ? { prompt: lesson.write.prompt, tips: lesson.write.tips || [], usefulWords: lesson.write.usefulWords || [], targetWords: lesson.write.targetWords }
+    : null;
+
+/**
+ * The Write page. With `lessonRef` ({ courseId, lessonId }) it opens a lesson's Write task:
+ * the lesson prompt, target length and tips, a self-check to tick before feedback,
+ * and feedback that starts with the lesson's target skill.
+ */
+export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
+  const lesson = lessonRef ? getLesson(lessonRef.courseId, lessonRef.lessonId) : null;
+  const lessonLink = lesson ? { courseId: lessonRef.courseId, lessonId: lesson.id } : null;
+  const key = draftKey(lessonLink);
+  const checklist = lesson?.write.checklist ?? [];
+
   // Restore an unfinished draft, if there is one.
-  const [initialDraft] = useState(loadDraft);
+  const [initialDraft] = useState(() => loadDraft(key));
   const [blocks, setBlocks] = useState(() => initialDraft?.blocks ?? createInitialBlocks());
   const [prompts, setPrompts] = useState(mockWritingPrompts);
   const [promptIndex, setPromptIndex] = useState(0);
-  const [aiPrompt, setAiPrompt] = useState(() => initialDraft?.aiPrompt ?? null); // {prompt, tips, usefulWords, targetWords}
-  const [customPrompt, setCustomPrompt] = useState(() => initialDraft?.prompt ?? null);
+  // {prompt, tips, usefulWords, targetWords}: from the AI, or the lesson's task
+  const [aiPrompt, setAiPrompt] = useState(() => (lesson ? lessonPrompt(lesson) : initialDraft?.aiPrompt ?? null));
+  const [checked, setChecked] = useState(() => checklist.map((_, i) => Boolean(initialDraft?.checked?.[i])));
+  const [customPrompt, setCustomPrompt] = useState(() => (lesson ? null : initialDraft?.prompt ?? null));
   const [restored, setRestored] = useState(Boolean(initialDraft));
   const [elapsed, setElapsed] = useState(() => initialDraft?.elapsed ?? 0);
   const [plan, setPlan] = useState(() => initialDraft?.plan ?? null);
@@ -93,6 +114,8 @@ export default function WritingWorkspacePage({ onNavigate }) {
   const text = blocksToPlainText(blocks);
   const wordCount = countWords(text);
   const unlocked = wordCount >= MIN_WORDS;
+  const checkedAll = checked.every(Boolean); // the lesson self-check (always true without a lesson)
+  const canSubmit = unlocked && checkedAll;
   const target = Math.max(MIN_WORDS, aiPrompt?.targetWords || DEFAULT_TARGET);
   const usefulWords = useMemo(
     () => (aiPrompt?.usefulWords || []).map((w) => ({ word: w, used: uses(text, w) })),
@@ -110,10 +133,10 @@ export default function WritingWorkspacePage({ onNavigate }) {
   useEffect(() => {
     if (submitted) return undefined;
     const t = setTimeout(() => {
-      saveDraft(wordCount > 0 ? { blocks, prompt, aiPrompt, plan, elapsed, savedAt: Date.now() } : null);
+      saveDraft(key, wordCount > 0 ? { blocks, prompt, aiPrompt, plan, elapsed, checked, savedAt: Date.now() } : null);
     }, 400);
     return () => clearTimeout(t);
-  }, [blocks, prompt, aiPrompt, plan, elapsed, wordCount, submitted]);
+  }, [key, blocks, prompt, aiPrompt, plan, elapsed, checked, wordCount, submitted]);
 
   /* ── writing timer: runs once you have started, while the tab is visible ── */
   useEffect(() => {
@@ -190,10 +213,14 @@ export default function WritingWorkspacePage({ onNavigate }) {
       setError(`Write at least ${MIN_WORDS} words first. You have ${wordCount} so far.`);
       return;
     }
+    if (!checkedAll) {
+      setError('Tick every item in the checklist first. Check your writing against each one.');
+      return;
+    }
     setError('');
     setPending(true);
     try {
-      const session = await api.submitWriting(prompt, text, blocks, plan || undefined);
+      const session = await api.submitWriting(prompt, text, blocks, plan || undefined, lessonLink || undefined);
       setFeedback(session.feedback);
       setSessionId(session.id);
       setRevision(null);
@@ -204,7 +231,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
       setShowAll(false);
       setFocusMode(false);
       setSubmitted(true);
-      saveDraft(null);
+      saveDraft(key, null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -220,19 +247,26 @@ export default function WritingWorkspacePage({ onNavigate }) {
     setSelected(null);
     setError('');
     setFocusMode(false);
-    setAiPrompt(null);
+    setAiPrompt(lessonPrompt(lesson));
     setCustomPrompt(null);
     setPromptError('');
     setRestored(false);
     setElapsed(0);
     setPlan(null);
-    saveDraft(null);
+    setChecked(checklist.map(() => false));
+    saveDraft(key, null);
   };
 
   const handleNewSession = () => {
+    if (lesson) {
+      onNavigate('workspace'); // leave the lesson for free writing
+      return;
+    }
     startFresh();
     setPromptIndex((i) => (i + 1) % prompts.length);
   };
+
+  const backToLesson = () => onNavigate('course', lessonLink.courseId);
 
   const handleEditorChange = (next) => {
     setBlocks(next);
@@ -246,12 +280,15 @@ export default function WritingWorkspacePage({ onNavigate }) {
         <div className={['container', styles.inner].join(' ')}>
           <header className={styles.resultHeader}>
             <div>
-              <p className={styles.kicker}>Your writing, marked</p>
+              <p className={styles.kicker}>{lesson ? `Lesson: ${lesson.title}` : 'Your writing, marked'}</p>
               <h1 className={styles.resultPrompt}>{prompt}</h1>
             </div>
-            <Button variant="secondary" onClick={handleNewSession}>
-              Write something new
-            </Button>
+            <div className={styles.resultActions}>
+              {lesson && <Button onClick={backToLesson}>Back to the lesson</Button>}
+              <Button variant="secondary" onClick={handleNewSession}>
+                Write something new
+              </Button>
+            </div>
           </header>
           <div className={styles.resultGrid}>
             {revising ? (
@@ -319,8 +356,22 @@ export default function WritingWorkspacePage({ onNavigate }) {
       <div className={['container', styles.inner].join(' ')}>
         {!focusing && (
           <header className={styles.header}>
-            <h1 className={styles.title}>Write</h1>
-            <p className={styles.sub}>Write freely. Mistakes are fine: they become your next lesson.</p>
+            {lesson && (
+              <button type="button" className={styles.backLink} onClick={backToLesson}>
+                Back to {getCourse(lessonLink.courseId).title}
+              </button>
+            )}
+            <h1 className={styles.title}>{lesson ? lesson.title : 'Write'}</h1>
+            <p className={styles.sub}>
+              {lesson ? (
+                <>
+                  Practise the lesson skill: <strong>{lesson.targetSkill.label.toLowerCase()}</strong>. The coach will comment on it
+                  first.
+                </>
+              ) : (
+                'Write freely. Mistakes are fine: they become your next lesson.'
+              )}
+            </p>
           </header>
         )}
 
@@ -336,7 +387,7 @@ export default function WritingWorkspacePage({ onNavigate }) {
         <form onSubmit={handleSubmit} noValidate className={styles.writeGrid}>
           {/* ── The sheet: prompt + editor ── */}
           <section className={styles.sheet} aria-label="Your writing">
-            <p className={styles.promptLabel}>Prompt</p>
+            <p className={styles.promptLabel}>{lesson ? 'Lesson task' : 'Prompt'}</p>
             <p className={styles.prompt} aria-live="polite">
               {prompt}
             </p>
@@ -355,16 +406,23 @@ export default function WritingWorkspacePage({ onNavigate }) {
               />
             </div>
 
+            {lesson && !focusing && (
+              <div className={styles.selfCheck}>
+                <SelfCheck items={checklist} checked={checked} onChange={setChecked} />
+              </div>
+            )}
+
             <div className={styles.sheetFooter}>
               <p id="word-count-status" className={styles.count} aria-live="polite">
                 <strong>{wordCount}</strong> {wordCount === 1 ? 'word' : 'words'}
                 {!unlocked && wordCount > 0 && <span> · {MIN_WORDS - wordCount} more to get feedback</span>}
+                {unlocked && !checkedAll && <span> · tick the checklist to get feedback</span>}
               </p>
               <Button
                 type="submit"
                 size="lg"
-                disabled={!unlocked || pending}
-                aria-describedby={!unlocked ? 'word-count-status' : undefined}
+                disabled={!canSubmit || pending}
+                aria-describedby={!canSubmit ? 'word-count-status' : undefined}
               >
                 {pending ? 'Marking…' : 'Get feedback'}
               </Button>
@@ -431,6 +489,19 @@ export default function WritingWorkspacePage({ onNavigate }) {
                 </section>
               )}
 
+              {lesson ? (
+                <section className={styles.railBlock}>
+                  <h2 className={styles.railTitle}>This lesson</h2>
+                  <p className={styles.railMuted}>Look back at the lesson&apos;s model text and notes before you write.</p>
+                  <button type="button" className={styles.textBtn} onClick={backToLesson}>
+                    Back to the lesson
+                  </button>
+                  <button type="button" className={styles.textBtn} onClick={() => onNavigate('workspace')}>
+                    Free writing instead
+                  </button>
+                </section>
+              ) : (
+              <>
               <section className={styles.railBlock}>
                 <h2 className={styles.railTitle}>See an example</h2>
                 <p className={styles.railMuted}>
@@ -496,6 +567,8 @@ export default function WritingWorkspacePage({ onNavigate }) {
                   </p>
                 )}
               </section>
+              </>
+              )}
 
               <button type="button" className={styles.focusBtn} aria-pressed={focusMode} onClick={() => setFocusMode(true)}>
                 Focus mode

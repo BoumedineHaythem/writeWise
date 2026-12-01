@@ -12,10 +12,10 @@ router.get('/prompts', (_req, res) => {
 
 router.get('/courses', (_req, res) => {
   res.json({
-    courses: COURSES.map(({ milestones, ...c }) => ({
+    courses: COURSES.map(({ lessons, ...c }) => ({
       ...c,
-      minutes: courseMinutes({ milestones }),
-      milestones: milestones.map(({ id, title, minutes, summary }) => ({ id, title, minutes, summary })),
+      minutes: courseMinutes({ lessons }),
+      lessons: lessons.map(({ id, title, minutes, goal, targetSkill }) => ({ id, title, minutes, goal, targetSkill })),
     })),
   });
 });

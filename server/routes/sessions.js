@@ -10,6 +10,7 @@ import { analyzeWithGemini } from '../feedback/gemini.js';
 import { TYPES_FOR_AREA, TOP_COUNT, isCorrectFix, applyAttempts } from '../../src/utils/corrections.js';
 import { practiceState } from './practice.js';
 import { shareInfo } from './share.js';
+import { getCourse, getLesson } from '../../src/data/learningData.js';
 
 /** Writing sessions: submit a piece of writing, get feedback, list history, see progress. */
 const router = Router();
@@ -61,7 +62,16 @@ const SubmitSchema = z.object({
       fields: z.record(z.string().max(40), z.string().max(400)),
     })
     .optional(),
+  // the course lesson this piece answers: its target skill is looked up here, never taken from the browser
+  lesson: z.object({ courseId: z.string().max(80), lessonId: z.string().max(80) }).optional(),
 });
+
+/** The lesson a piece was written for, as the client sees it (null when it was free writing). */
+function lessonInfo(courseId, lessonId) {
+  const lesson = courseId && lessonId ? getLesson(courseId, lessonId) : null;
+  if (!lesson) return null;
+  return { courseId, courseTitle: getCourse(courseId).title, lessonId, lessonTitle: lesson.title, targetSkill: lesson.targetSkill };
+}
 
 function toSession(row, { full = false } = {}) {
   const base = {
@@ -73,6 +83,7 @@ function toSession(row, { full = false } = {}) {
     scores: JSON.parse(row.scores_json),
     createdAt: row.created_at,
     feedbackSource: JSON.parse(row.feedback_json).source ?? null, // 'gemini' | 'claude' | 'rules'
+    lesson: lessonInfo(row.course_id, row.lesson_id),
   };
   if (!full) return base;
   return {
@@ -102,17 +113,24 @@ router.post(
       throw new HttpError(400, `Please keep each piece under ${config.maxWords} words.`);
     }
 
+    let lesson = null;
+    if (body.lesson) {
+      lesson = getLesson(body.lesson.courseId, body.lesson.lessonId);
+      if (!lesson) throw new HttpError(404, 'Lesson not found.');
+    }
+    const targetSkill = lesson?.targetSkill ?? null;
+
     let feedback;
     const engines = { gemini: analyzeWithGemini, claude: analyzeWithClaude };
     const engine = engines[config.aiProvider];
     if (engine) {
       try {
-        feedback = await engine(body.text, body.prompt);
+        feedback = await engine(body.text, body.prompt, { targetSkill });
       } catch (err) {
         console.warn(`[feedback] ${config.aiProvider} feedback failed, using built-in analyzer:`, err.message);
       }
     }
-    feedback ??= analyzeWriting(body.text, body.prompt);
+    feedback ??= analyzeWriting(body.text, body.prompt, { targetSkill });
 
     const previous = db
       .prepare('SELECT feedback_json FROM writing_sessions WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 20')
@@ -122,8 +140,8 @@ router.post(
 
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO writing_sessions (user_id, prompt, text, blocks_json, word_count, focus_area, scores_json, feedback_json, plan_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO writing_sessions (user_id, prompt, text, blocks_json, word_count, focus_area, scores_json, feedback_json, plan_json, course_id, lesson_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         req.user.id,
@@ -134,7 +152,9 @@ router.post(
         feedback.focusArea,
         JSON.stringify(feedback.scores),
         JSON.stringify(feedback),
-        planWithContent(body.plan)
+        planWithContent(body.plan),
+        lesson ? body.lesson.courseId : null,
+        lesson ? body.lesson.lessonId : null
       );
     const row = db.prepare('SELECT * FROM writing_sessions WHERE id = ?').get(lastInsertRowid);
     res.status(201).json({ session: toSession(row, { full: true }) });
@@ -353,7 +373,11 @@ router.get('/progress', (req, res) => {
   const recent = rows.slice(-5).map((r) => JSON.parse(r.scores_json));
   const focusAreas = FOCUS_AREAS.map((a) => {
     const vals = recent.map((s) => s[a.id]).filter((v) => typeof v === 'number');
-    return { id: a.id, label: a.label, progress: vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length) : 0 };
+    const progress = vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length) : 0;
+    // change since the first scored piece, so the dashboard can say "You're improving (+12)"
+    const first = rows.map((r) => JSON.parse(r.scores_json)[a.id]).find((v) => typeof v === 'number');
+    const change = vals.length && typeof first === 'number' && rows.length > 1 ? progress - first : null;
+    return { id: a.id, label: a.label, progress, change };
   });
 
   // The last 7 days, oldest first, for a week strip.

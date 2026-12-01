@@ -313,3 +313,50 @@
 .teacherComment cite::before {
   content: '— ';
 }
+
+/* ── Lesson skill: shown first on a piece written for a lesson ── */
+.skill {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-accent-light);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.skillKicker {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent-dark);
+}
+
+.skillTitle {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.skillList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.skillList dt {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.skillList dd {
+  margin: var(--space-1) 0 0;
+  line-height: 1.55;
+}
+
+.skillNone {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}

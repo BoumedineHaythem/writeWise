@@ -379,3 +379,80 @@ test('share a piece with a teacher: read-only link, comments, turn off', async (
   assert.equal((await call('DELETE', `/sessions/${s.id}/share`, { token })).body.share, null);
   assert.equal((await call('GET', `/shared/${shared.share.token}`)).status, 404);
 });
+
+test('lesson writing: the target skill is looked up on the server and stored with the piece', async () => {
+  const token = (await call('POST', '/auth/signup', { body: { name: 'Lia', email: 'lia@example.com', password: 'password123', ...ADULT } })).body.token;
+  const lesson = { courseId: 'writing-from-prompts', lessonId: 'plan' };
+  const res = await call('POST', '/sessions', { token, body: { prompt: 'A lesson prompt', text: SAMPLE, lesson } });
+  assert.equal(res.status, 201);
+  const s = res.body.session;
+  assert.deepEqual(s.lesson.targetSkill, { id: 'one-idea-three-supports', label: 'Organising one main idea with supporting points' });
+  assert.equal(s.lesson.lessonTitle, 'Plan in three minutes');
+  // the rules engine names the skill but does not invent a judgement on it
+  assert.deepEqual(s.feedback.targetSkill, { id: 'one-idea-three-supports', label: 'Organising one main idea with supporting points', strength: null, improvement: null });
+  assert.equal((await call('GET', `/sessions/${s.id}`, { token })).body.session.lesson.lessonId, 'plan');
+  assert.equal((await call('GET', '/sessions', { token })).body.sessions[0].lesson.courseId, 'writing-from-prompts');
+
+  // free writing has no lesson and no skill section
+  const free = (await call('POST', '/sessions', { token, body: { prompt: 'Free prompt', text: SAMPLE } })).body.session;
+  assert.equal(free.lesson, null);
+  assert.equal(free.feedback.targetSkill, undefined);
+
+  const bad = await call('POST', '/sessions', { token, body: { prompt: 'x', text: SAMPLE, lesson: { courseId: 'writing-from-prompts', lessonId: 'nope' } } });
+  assert.equal(bad.status, 404);
+});
+
+test('lesson skill prompt for the AI engines asks for the skill first', async () => {
+  const { skillInstructions, skillFeedback } = await import('./feedback/analyze.js');
+  const text = skillInstructions({ id: 'x', label: 'Using linking words' });
+  assert.match(text, /"Using linking words"/);
+  assert.match(text, /FIRST/);
+  assert.match(text, /one strength and exactly one improvement/);
+  assert.deepEqual(skillFeedback({ id: 'x', label: 'L' }, '  Good.  ', ''), { id: 'x', label: 'L', strength: 'Good.', improvement: null });
+});
+
+test('finished lessons come back for review 1, 3 and 7 days later', async () => {
+  const token = (await call('POST', '/auth/signup', { body: { name: 'Rev', email: 'rev@example.com', password: 'password123', ...ADULT } })).body.token;
+  const uid = db.prepare("SELECT id FROM users WHERE email = 'rev@example.com'").get().id;
+  const dueRow = () => db.prepare("SELECT stage, due_at FROM lesson_reviews WHERE user_id = ? AND lesson_id = 'plan'").get(uid);
+  const makeDue = () => db.prepare("UPDATE lesson_reviews SET due_at = '2000-01-01T00:00:00.000Z' WHERE user_id = ? AND lesson_id = 'plan'").run(uid);
+  const daysAhead = (iso) => Math.round((Date.parse(iso) - Date.now()) / 864e5);
+
+  await call('PUT', '/learning/milestones/writing-from-prompts/plan', { token });
+  let r = (await call('GET', '/learning/reviews', { token })).body;
+  assert.equal(r.due.length, 0);
+  assert.equal(daysAhead(r.nextDueAt), 1);
+  assert.equal((await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: [0, 1] } })).status, 409);
+
+  makeDue();
+  r = (await call('GET', '/learning/reviews', { token })).body;
+  assert.equal(r.due.length, 1);
+  assert.equal(r.due[0].lessonTitle, 'Plan in three minutes');
+  assert.equal(r.due[0].questions.length, 2);
+  const right = r.due[0].questions.map((q) => q.answer);
+
+  // a wrong answer keeps the step and brings it back tomorrow
+  let out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: [right[0], right[1] + 1] } })).body;
+  assert.deepEqual([out.result.passed, out.result.correct, out.result.stage], [false, 1, 0]);
+  assert.equal(daysAhead(dueRow().due_at), 1);
+
+  for (const [stage, gap] of [[1, 3], [2, 7]]) {
+    makeDue();
+    out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right } })).body;
+    assert.equal(out.result.passed, true);
+    assert.equal(out.result.stage, stage);
+    assert.equal(daysAhead(dueRow().due_at), gap);
+  }
+  makeDue();
+  out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right } })).body;
+  assert.equal(out.result.stage, 3);
+  assert.equal(out.result.dueAt, null);
+  assert.equal(out.completed, 1);
+  assert.equal((await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right } })).status, 404);
+
+  // un-ticking a lesson removes its reviews; importing old progress schedules them
+  await call('DELETE', '/learning/milestones/writing-from-prompts/plan', { token });
+  assert.equal(dueRow(), undefined);
+  await call('POST', '/learning/import', { token, body: { completed: { 'writing-from-prompts': ['plan', 'nope'] } } });
+  assert.equal(dueRow().stage, 0);
+});

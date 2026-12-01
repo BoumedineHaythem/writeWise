@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { config } from '../config.js';
-import { FOCUS_AREAS } from './analyze.js';
+import { FOCUS_AREAS, skillFeedback, skillInstructions } from './analyze.js';
 
 /**
  * Optional AI feedback through the Claude API. Enabled with AI_FEEDBACK=1; the
@@ -26,6 +26,10 @@ const FeedbackSchema = z.object({
   nextStep: z.string(),
 });
 
+const SkillFeedbackSchema = FeedbackSchema.extend({
+  targetSkill: z.object({ strength: z.string(), improvement: z.string() }),
+});
+
 const SYSTEM = `You are a warm, encouraging writing coach for English learners using the Writewise app.
 You review one short piece of writing and give feedback in four areas: grammar, vocabulary, structure (sentence structure), coherence.
 
@@ -41,12 +45,12 @@ Rules:
 let client;
 const getClient = () => (client ??= new Anthropic());
 
-export async function analyzeWithClaude(text, prompt) {
+export async function analyzeWithClaude(text, prompt, { targetSkill = null } = {}) {
   const response = await getClient().messages.parse({
     model: config.aiModel,
     max_tokens: 4000,
-    system: SYSTEM,
-    output_config: { effort: 'low', format: zodOutputFormat(FeedbackSchema) },
+    system: targetSkill ? SYSTEM + skillInstructions(targetSkill) : SYSTEM,
+    output_config: { effort: 'low', format: zodOutputFormat(targetSkill ? SkillFeedbackSchema : FeedbackSchema) },
     messages: [
       {
         role: 'user',
@@ -79,5 +83,6 @@ export async function analyzeWithClaude(text, prompt) {
     scores: Object.fromEntries(observations.map((o) => [o.id, o.score])),
     focusArea: out.focusArea,
     nextStep: out.nextStep,
+    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, out.targetSkill?.strength, out.targetSkill?.improvement) } : {}),
   };
 }

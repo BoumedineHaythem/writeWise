@@ -183,66 +183,72 @@
   letter-spacing: -0.02em;
 }
 
-.summary {
+.skill {
   margin: 0;
-  font-size: var(--font-size-lg);
-  line-height: 1.5;
+  font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
 
-.subhead {
-  margin: var(--space-4) 0 0;
-  padding-top: var(--space-3);
+.skill strong {
+  color: var(--color-text);
+}
+
+/* ── One part of the lesson ── */
+.part {
+  padding-top: var(--space-5);
   border-top: 1px solid var(--color-border);
+}
+
+.partTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
   font-size: 1.1rem;
 }
 
-.notes {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.partNum {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--color-accent-light);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-accent-dark);
+}
+
+.partBody {
+  min-width: 0;
+  margin-top: var(--space-3);
+  padding-left: calc(2rem + var(--space-3));
+}
+
+.goal {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: 1.5;
 }
 
-.note {
-  position: relative;
-  padding-left: var(--space-5);
-  line-height: 1.65;
-}
-
-.note::before {
-  content: '';
-  position: absolute;
-  top: 0.7em;
-  left: 0;
-  width: 0.5rem;
-  height: 0.5rem;
-  background: var(--color-accent);
-}
-
-.keyIdea,
-.tryIt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  line-height: 1.6;
+.learn {
+  margin: 0 0 var(--space-4);
+  line-height: 1.7;
 }
 
 .keyIdea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
   background: var(--color-accent-light);
   border-left: 4px solid var(--color-accent);
+  line-height: 1.6;
 }
 
-.tryIt {
-  border: 1px solid var(--color-border);
-}
-
-.keyIdea p,
-.tryIt p {
+.keyIdea p {
   margin: 0;
 }
 
@@ -250,6 +256,73 @@
   font-size: var(--font-size-sm);
   font-weight: 700;
   color: var(--color-accent-dark, var(--color-accent));
+}
+
+.modelText {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.task {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.taskPrompt {
+  margin: 0;
+  font-family: var(--font-page);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+.taskMeta,
+.muted {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.muted + .checklist,
+.checklist + .muted {
+  margin-top: var(--space-3);
+}
+
+.muted + :global(ol) {
+  margin-top: var(--space-4);
+}
+
+.checklist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  position: relative;
+  padding-left: var(--space-6);
+  line-height: 1.5;
+}
+
+.checklist li::before {
+  content: '';
+  position: absolute;
+  top: 0.2em;
+  left: 0;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid var(--color-border);
+  border-radius: 3px;
 }
 
 .actions {
@@ -294,6 +367,10 @@
 
   .material {
     padding: var(--space-5);
+  }
+
+  .partBody {
+    padding-left: 0;
   }
 }
 

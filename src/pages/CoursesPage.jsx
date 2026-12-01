@@ -3,6 +3,7 @@ import Button from '../components/Button';
 import Card from '../components/Card';
 import Tilt from '../components/Tilt';
 import Words from '../components/Words';
+import LessonReview from '../components/LessonReview';
 import useEntrance from '../hooks/useEntrance';
 import { useLearning } from '../context/LearningContext';
 import { COURSES, courseMinutes } from '../data/learningData';
@@ -14,7 +15,7 @@ export default function CoursesPage({ onNavigate }) {
   const { completed } = useLearning();
   useEntrance(root);
 
-  const totalAll = COURSES.reduce((n, c) => n + c.milestones.length, 0);
+  const totalAll = COURSES.reduce((n, c) => n + c.lessons.length, 0);
   const totalDone = COURSES.reduce((n, c) => n + (completed[c.id] || []).length, 0);
 
   return (
@@ -26,13 +27,15 @@ export default function CoursesPage({ onNavigate }) {
               <Words text="Courses" />
             </h1>
             <p className={kit.sub} data-anim="fade">
-              Short lessons with clear milestones. Finish each one and keep the notes.
+              Short lessons that teach one skill each: learn it, see it, try it, write it, then remember it.
             </p>
           </div>
           <p className={kit.stat} data-anim="fade">
-            <strong>{totalDone}</strong> of {totalAll} milestones done
+            <strong>{totalDone}</strong> of {totalAll} lessons done
           </p>
         </header>
+
+        <LessonReview onNavigate={onNavigate} showUpcoming />
 
         {[
           { key: 'core', title: null, list: COURSES.filter((c) => !c.optional) },
@@ -45,7 +48,7 @@ export default function CoursesPage({ onNavigate }) {
         <div className={styles.grid}>
           {g.list.map((course) => {
             const done = (completed[course.id] || []).length;
-            const total = course.milestones.length;
+            const total = course.lessons.length;
             const pct = Math.round((done / total) * 100);
             const action = done === 0 ? 'Start course' : done === total ? 'Review course' : 'Continue';
             return (
@@ -54,14 +57,14 @@ export default function CoursesPage({ onNavigate }) {
                   <div className={styles.top}>
                     <span className={kit.tag}>{course.level}</span>
                     <span className={styles.meta}>
-                      {total} milestones · {courseMinutes(course)} min
+                      {total} lessons · {courseMinutes(course)} min
                     </span>
                   </div>
                   <h2 className={styles.courseTitle}>{course.title}</h2>
                   <p className={styles.tagline}>{course.tagline}</p>
 
-                  <ul className={styles.steps} aria-label={`${course.title} milestones`}>
-                    {course.milestones.map((m) => (
+                  <ul className={styles.steps} aria-label={`${course.title} lessons`}>
+                    {course.lessons.map((m) => (
                       <li
                         key={m.id}
                         className={[styles.step, (completed[course.id] || []).includes(m.id) ? styles.stepDone : ''].join(' ')}

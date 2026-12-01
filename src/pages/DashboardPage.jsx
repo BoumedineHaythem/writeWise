@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Button from '../components/Button';
+import LessonReview from '../components/LessonReview';
 import useProgress, { formatDate } from '../hooks/useProgress';
 import { api } from '../api/client';
 import { mockWritingPrompts } from '../data/mockData';
@@ -137,6 +138,9 @@ export default function DashboardPage({ onNavigate, userName }) {
             </dl>
           </section>
         </div>
+
+        {/* ── Spaced reviews of finished lessons (only when one is due) ── */}
+        <LessonReview onNavigate={onNavigate} />
 
         <div className={styles.bottom}>
           {/* ── Focus areas ── */}

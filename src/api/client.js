@@ -82,7 +82,9 @@ export const api = {
   prompts: () => request('GET', '/prompts').then((d) => d.prompts),
 
   // writing sessions
-  submitWriting: (prompt, text, blocks, plan) => request('POST', '/sessions', { prompt, text, blocks, plan }).then((d) => d.session),
+  // lesson: { courseId, lessonId } when the piece answers a lesson's Write task
+  submitWriting: (prompt, text, blocks, plan, lesson) =>
+    request('POST', '/sessions', { prompt, text, blocks, plan, lesson }).then((d) => d.session),
   sessions: (limit = 20) => request('GET', `/sessions?limit=${limit}`),
   session: (id) => request('GET', `/sessions/${enc(id)}`).then((d) => d.session),
   challengeCorrection: (id, index, on) =>
@@ -116,4 +118,8 @@ export const api = {
   removePractice: (id) => request('DELETE', `/learning/practice/${enc(id)}`),
   addMilestone: (courseId, milestoneId) => request('PUT', `/learning/milestones/${enc(courseId)}/${enc(milestoneId)}`),
   removeMilestone: (courseId, milestoneId) => request('DELETE', `/learning/milestones/${enc(courseId)}/${enc(milestoneId)}`),
+  // spaced reviews of finished lessons
+  lessonReviews: () => request('GET', '/learning/reviews'),
+  answerLessonReview: (courseId, lessonId, answers) =>
+    request('POST', `/learning/reviews/${enc(courseId)}/${enc(lessonId)}`, { answers }),
 };

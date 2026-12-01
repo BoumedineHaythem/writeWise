@@ -126,8 +126,42 @@ export default function FeedbackPanel({
         <h2 id="feedback-heading" className={styles.title}>
           Your feedback
         </h2>
-        <p className={styles.overall}>{feedback.overallComment}</p>
+        {!feedback.targetSkill && <p className={styles.overall}>{feedback.overallComment}</p>}
       </header>
+
+      {/* ── A lesson piece: the lesson's skill comes before everything else ── */}
+      {feedback.targetSkill && (
+        <>
+          <section className={styles.skill} aria-labelledby="skill-heading" data-anim="fb-item">
+            <p className={styles.skillKicker}>Lesson skill</p>
+            <h3 id="skill-heading" className={styles.skillTitle}>
+              {feedback.targetSkill.label}
+            </h3>
+            {feedback.targetSkill.strength || feedback.targetSkill.improvement ? (
+              <dl className={styles.skillList}>
+                {feedback.targetSkill.strength && (
+                  <div>
+                    <dt>What worked</dt>
+                    <dd>{feedback.targetSkill.strength}</dd>
+                  </div>
+                )}
+                {feedback.targetSkill.improvement && (
+                  <div>
+                    <dt>Improve next</dt>
+                    <dd>{feedback.targetSkill.improvement}</dd>
+                  </div>
+                )}
+              </dl>
+            ) : (
+              <p className={styles.skillNone}>
+                The basic checker can&apos;t judge this skill. Look back at your checklist and the lesson&apos;s model to see how you used
+                it.
+              </p>
+            )}
+          </section>
+          <p className={styles.overall}>{feedback.overallComment}</p>
+        </>
+      )}
 
       {feedback.strengths?.length > 0 && (
         <section data-anim="fb-item">

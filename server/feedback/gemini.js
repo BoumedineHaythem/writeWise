@@ -1,5 +1,5 @@
 import { generateJson } from '../ai/gemini.js';
-import { FOCUS_AREAS, analyzeWriting } from './analyze.js';
+import { FOCUS_AREAS, analyzeWriting, skillFeedback, skillInstructions } from './analyze.js';
 import { GRAMMAR_RULE_IDS } from '../../src/data/grammarRules.js';
 
 const AREA_IDS = FOCUS_AREAS.map((a) => a.id);
@@ -49,6 +49,16 @@ const SCHEMA = {
   required: ['level', 'overallComment', 'strengths', 'observations', 'corrections', 'improvedVersion', 'focusArea', 'nextStep'],
 };
 
+/** Extra schema field when the piece was written for a lesson: one strength and one improvement on its skill. */
+const SKILL_SCHEMA = {
+  type: 'object',
+  properties: {
+    strength: { type: 'string', description: 'One specific thing the learner did well on the target skill, quoting their words' },
+    improvement: { type: 'string', description: 'One specific, actionable improvement on the target skill, quoting their words' },
+  },
+  required: ['strength', 'improvement'],
+};
+
 const SYSTEM = `You are a warm, encouraging writing coach for English learners in the Writewise app.
 Review one piece of writing and return JSON matching the schema.
 
@@ -84,10 +94,13 @@ function cleanCorrections(text, list) {
   return out.slice(0, 15);
 }
 
-export async function analyzeWithGemini(text, prompt) {
+export async function analyzeWithGemini(text, prompt, { targetSkill = null } = {}) {
+  const schema = targetSkill
+    ? { ...SCHEMA, properties: { ...SCHEMA.properties, targetSkill: SKILL_SCHEMA }, required: ['targetSkill', ...SCHEMA.required] }
+    : SCHEMA;
   const out = await generateJson({
-    system: SYSTEM,
-    schema: SCHEMA,
+    system: targetSkill ? SYSTEM + skillInstructions(targetSkill) : SYSTEM,
+    schema,
     temperature: 0.3,
     prompt: `Prompt the learner answered:\n<prompt>${prompt}</prompt>\n\nTheir writing:\n<writing>\n${text}\n</writing>`,
   });
@@ -126,5 +139,6 @@ export async function analyzeWithGemini(text, prompt) {
     scores: Object.fromEntries(observations.map((o) => [o.id, o.score])),
     focusArea: AREA_IDS.includes(out.focusArea) ? out.focusArea : observations.slice().sort((a, b) => a.score - b.score)[0].id,
     nextStep: out.nextStep,
+    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, out.targetSkill?.strength, out.targetSkill?.improvement) } : {}),
   };
 }

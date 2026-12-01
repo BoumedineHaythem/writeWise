@@ -104,6 +104,19 @@ db.exec(`
     created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (user_id, course_id, milestone_id)
   );
+
+  -- Spaced "Remember" reviews of a finished lesson. stage = reviews passed so far (0-3);
+  -- due_at is NULL once every review is passed.
+  CREATE TABLE IF NOT EXISTS lesson_reviews (
+    user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id        TEXT NOT NULL,
+    lesson_id        TEXT NOT NULL,
+    stage            INTEGER NOT NULL DEFAULT 0,
+    due_at           TEXT,
+    last_reviewed_at TEXT,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (user_id, course_id, lesson_id)
+  );
 `);
 
 // Spaced practice (successive relearning): how many spaced sessions a word has been right in,
@@ -123,6 +136,9 @@ const sessionCols = db.prepare('PRAGMA table_info(writing_sessions)').all().map(
 if (!sessionCols.includes('revision_json')) db.exec('ALTER TABLE writing_sessions ADD COLUMN revision_json TEXT');
 // The learner's short plan, written before the piece (added with the planning step).
 if (!sessionCols.includes('plan_json')) db.exec('ALTER TABLE writing_sessions ADD COLUMN plan_json TEXT');
+// The course lesson a piece was written for, if any (added with the lesson model).
+if (!sessionCols.includes('course_id')) db.exec('ALTER TABLE writing_sessions ADD COLUMN course_id TEXT');
+if (!sessionCols.includes('lesson_id')) db.exec('ALTER TABLE writing_sessions ADD COLUMN lesson_id TEXT');
 
 /** Run fn inside a transaction; rolls back if it throws. */
 export function transaction(fn) {

@@ -33,6 +33,7 @@ export default function App() {
   const [userName, setUserName] = useState('');
   const [courseId, setCourseId] = useState(null);
   const [sessionId, setSessionId] = useState(null);
+  const [workspaceLesson, setWorkspaceLesson] = useState(null); // { courseId, lessonId } when writing for a lesson
   // true while a saved login token is being checked, so we don't flash the logged-out view
   const [restoring, setRestoring] = useState(() => Boolean(getToken()));
 
@@ -50,7 +51,9 @@ export default function App() {
       .finally(() => setRestoring(false));
   }, []);
 
-  // navigate('course', 'writing-emails') opens one course; other pages need no second argument
+  // navigate('course', 'writing-emails') opens one course;
+  // navigate('workspace', { courseId, lessonId }) opens the editor with a lesson's task;
+  // navigate('workspace') is free writing (each has its own saved draft)
   const navigate = (target, param) => {
     // leaving a shared piece: put the address back to the app's root
     if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
@@ -62,6 +65,7 @@ export default function App() {
     }
     if (target === 'course') setCourseId(param || null);
     if (target === 'session') setSessionId(param || null);
+    if (target === 'workspace') setWorkspaceLesson(param?.courseId && param?.lessonId ? param : null);
     setPage(target);
     // Scroll to top on page change
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -77,7 +81,10 @@ export default function App() {
   const handleLogout = () => {
     api.logout().catch(() => {});
     try {
-      window.localStorage.removeItem('ww-draft'); // a draft belongs to the person who wrote it
+      // a draft belongs to the person who wrote it: the free draft and every lesson draft (ww-draft:<course>/<lesson>)
+      Object.keys(window.localStorage)
+        .filter((k) => k === 'ww-draft' || k.startsWith('ww-draft:'))
+        .forEach((k) => window.localStorage.removeItem(k));
     } catch {
       /* storage unavailable */
     }
@@ -100,7 +107,14 @@ export default function App() {
       case 'dashboard':
         return <DashboardPage onNavigate={navigate} userName={userName} />;
       case 'workspace':
-        return <WritingWorkspacePage onNavigate={navigate} />;
+        // key: a new lesson gets a fresh editor
+        return (
+          <WritingWorkspacePage
+            key={workspaceLesson ? `${workspaceLesson.courseId}/${workspaceLesson.lessonId}` : 'free'}
+            lessonRef={workspaceLesson}
+            onNavigate={navigate}
+          />
+        );
       case 'progress':
         return <ProgressPage onNavigate={navigate} />;
       case 'practice':

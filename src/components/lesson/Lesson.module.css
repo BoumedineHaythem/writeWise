@@ -1,0 +1,228 @@
+/* Shared styles for the lesson parts: exercises, recall questions and the self-check. */
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.question {
+  margin: 0 0 var(--space-3);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.option {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  line-height: 1.45;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option:focus-visible,
+.iconBtn:focus-visible,
+.fixInput:focus-visible,
+.checkItem input:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.optionRight {
+  background: var(--color-accent-light);
+  border-color: var(--color-accent);
+}
+
+.optionWrong {
+  background: color-mix(in srgb, var(--color-error) 8%, var(--color-surface));
+  border-color: var(--color-error);
+}
+
+.feedback {
+  min-height: 1.5em;
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.right {
+  color: var(--color-accent-dark);
+}
+
+.wrong {
+  color: var(--color-error);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* fix a sentence */
+.fixInput {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-page);
+  font-size: 1.05rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  resize: vertical;
+}
+
+/* order the parts */
+.orderList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: part;
+}
+
+.orderItem {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  counter-increment: part;
+}
+
+/* after .orderItem, so a checked part shows right / wrong */
+.orderItem.optionRight {
+  background: var(--color-accent-light);
+  border-color: var(--color-accent);
+}
+
+.orderItem.optionWrong {
+  background: color-mix(in srgb, var(--color-error) 8%, var(--color-surface));
+  border-color: var(--color-error);
+}
+
+.orderItem::before {
+  content: counter(part);
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.orderText {
+  line-height: 1.45;
+}
+
+.orderBtns {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.iconBtn {
+  width: 2.25rem;
+  height: 2.25rem;
+  background: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.iconBtn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+}
+
+.iconBtn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* recall questions */
+.recall {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* self-check */
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.checkTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-weight: 700;
+}
+
+.checkCount {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.checkItem {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.checkItem input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
+}

@@ -190,8 +190,9 @@ const NEXT_STEPS = {
 /**
  * @param {string} text plain text of the writing
  * @param {string} prompt the prompt it answers
+ * @param {{ targetSkill?: { id: string, label: string } | null }} [options] the lesson skill, if written for a lesson
  */
-export function analyzeWriting(text, prompt = '') {
+export function analyzeWriting(text, prompt = '', { targetSkill = null } = {}) {
   const clean = String(text || '').replace(/\r\n/g, '\n');
   const paragraphs = clean.split(/\n\s*\n|\n/).map((p) => p.trim()).filter(Boolean);
   const sentences = splitSentences(clean);
@@ -250,5 +251,30 @@ export function analyzeWriting(text, prompt = '') {
     scores,
     focusArea: weakest,
     nextStep: NEXT_STEPS[weakest],
+    // The rules cannot judge a lesson skill, so they say so instead of guessing.
+    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, null, null) } : {}),
   };
+}
+
+/**
+ * Feedback on a lesson's target skill, shown before the general corrections.
+ * strength / improvement are null when the engine could not judge the skill (the built-in rules).
+ */
+export function skillFeedback(targetSkill, strength, improvement) {
+  const has = (s) => typeof s === 'string' && s.trim().length > 0;
+  return {
+    id: targetSkill.id,
+    label: targetSkill.label,
+    strength: has(strength) ? strength.trim() : null,
+    improvement: has(improvement) ? improvement.trim() : null,
+  };
+}
+
+/** System prompt lines for a lesson's target skill (used by the Gemini and Claude engines). */
+export function skillInstructions(targetSkill) {
+  return `
+
+This piece was written for a lesson. Its target skill is: "${targetSkill.label}".
+- targetSkill: comment on this skill FIRST and only on this skill: exactly one strength and exactly one improvement, each 1-2 sentences, quoting the learner's words. If the skill is barely used, say so kindly in the improvement and show how to use it.
+- overallComment should mention the target skill before anything else; corrections stay general as usual.`;
 }

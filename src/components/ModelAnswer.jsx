@@ -5,7 +5,7 @@ import styles from './ModelAnswer.module.css';
 const LEVEL_LABEL = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 
 /** The model text with each annotated phrase highlighted and numbered. */
-function Annotated({ text, notes }) {
+export function Annotated({ text, notes }) {
   const spots = notes
     .map((n, i) => ({ i, start: text.indexOf(n.quote), end: text.indexOf(n.quote) + n.quote.length }))
     .filter((s) => s.start >= 0)

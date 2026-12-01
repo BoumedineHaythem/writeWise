@@ -437,3 +437,38 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* ── Writing for a lesson ── */
+.backLink {
+  flex-basis: 100%; /* its own line above the title */
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.backLink:hover {
+  color: var(--color-text);
+}
+
+.backLink:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+.selfCheck {
+  margin-top: var(--space-5);
+}
+
+.resultActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
