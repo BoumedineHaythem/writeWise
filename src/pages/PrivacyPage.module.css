@@ -28,10 +28,9 @@
 }
 
 .inner h2 {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--font-size-xl);
   font-weight: 700;
-  font-stretch: 100%;
   letter-spacing: 0;
 }
 
@@ -55,7 +54,7 @@
 }
 
 .error {
-  color: var(--color-error);
+  color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
 
@@ -67,7 +66,7 @@
   font-weight: 700;
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-color: var(--brand-teal);
+  text-decoration-color: var(--color-primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;

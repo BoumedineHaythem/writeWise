@@ -28,7 +28,7 @@
 }
 
 .error {
-  color: var(--color-error);
+  color: var(--color-danger);
 }
 
 .empty {
@@ -49,7 +49,7 @@
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  border-top: 2px solid var(--brand-ink);
+  border-top: 2px solid var(--color-text);
   border-bottom: 1px solid var(--color-border);
   margin-top: calc(-1 * var(--space-4));
 }
@@ -65,24 +65,24 @@
 
 .stats dd {
   margin-top: var(--space-1);
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: var(--font-size-3xl);
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
 .stats small {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--font-size-sm);
   font-weight: 500;
   color: var(--color-text-muted);
 }
 
 .level {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-weight: 600;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 /* ── Sections ── */
@@ -96,10 +96,9 @@
 }
 
 .sectionTitle {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--font-size-xl);
   font-weight: 700;
-  font-stretch: 100%;
   letter-spacing: 0;
 }
 
@@ -150,7 +149,7 @@
   height: 100%;
   min-width: 4px;
   border-radius: 0 4px 4px 0;
-  background: var(--brand-teal);
+  background: var(--color-primary);
 }
 
 .typeCount {
@@ -175,7 +174,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
 }
 
 .misspellList s {
@@ -184,14 +183,14 @@
 }
 
 .fix {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.3em;
   font-weight: 600;
   color: var(--mark-spelling);
 }
 
 .times {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
@@ -206,7 +205,7 @@
   font-weight: 700;
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-color: var(--brand-teal);
+  text-decoration-color: var(--color-primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
@@ -240,7 +239,7 @@
 }
 
 .piece:focus-visible {
-  outline: 3px solid var(--color-accent);
+  outline: 3px solid var(--color-primary);
   outline-offset: -3px;
 }
 
@@ -251,7 +250,7 @@
 }
 
 .piecePrompt {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: var(--font-size-lg);
   line-height: 1.4;
 }
@@ -265,17 +264,17 @@
 }
 
 .pieceLevel {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.2em;
   font-weight: 600;
   line-height: 1;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .pieceOpen {
   font-size: var(--font-size-sm);
   font-weight: 700;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 /* ── Responsive ── */

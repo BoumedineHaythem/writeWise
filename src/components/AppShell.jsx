@@ -38,7 +38,7 @@ export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout
       <footer className={styles.footer}>
         <div className={['container', styles.footerInner].join(' ')}>
           <div className={styles.footerBrand}>
-            <Logo height={18} />
+            <Logo height={34} />
             <p>Write in English, see every mistake marked, and practise the words you get wrong.</p>
           </div>
           {isLoggedIn ? (

@@ -59,7 +59,7 @@ const SKILL_SCHEMA = {
   required: ['strength', 'improvement'],
 };
 
-const SYSTEM = `You are a warm, encouraging writing coach for English learners in the Writewise app.
+const SYSTEM = `You are a warm, encouraging writing coach for English learners using Scrivo.
 Review one piece of writing and return JSON matching the schema.
 
 Guidelines:

@@ -2,13 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#1A7E6F" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#2346A8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Practise English writing. Get every mistake marked and explained, then practise the words you get wrong." />
-    <title>Writewise: English writing practice</title>
+    <meta name="description" content="Your own writing teacher. You write in English, Scrivo marks it like a teacher, and you practise what you got wrong." />
+    <meta property="og:site_name" content="Scrivo" />
+    <meta property="og:title" content="Scrivo: your own English writing teacher" />
+    <meta property="og:description" content="You write. Scrivo marks it like a teacher, explains each rule, and turns your mistakes into practice." />
+    <meta property="og:image" content="/scrivo-icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Scrivo: your own English writing teacher" />
+    <meta name="twitter:description" content="You write. Scrivo marks it like a teacher, explains each rule, and turns your mistakes into practice." />
+    <title>Scrivo: your own English writing teacher</title>
+    <script>
+      // Apply a saved theme choice before first paint so there is no flash.
+      try {
+        var t = localStorage.getItem('scrivo-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -29,8 +29,8 @@
 }
 
 .modeOn {
-  background: var(--color-accent-light);
-  border-color: var(--color-accent);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
 }
 
 .mode:focus-visible,
@@ -104,7 +104,7 @@
 }
 
 .back {
-  background: var(--color-accent-light);
+  background: var(--color-primary-soft);
   transform: rotateY(180deg);
 }
 
@@ -170,12 +170,12 @@
 }
 
 .got {
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
 }
 
 .got:hover {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .keys {
@@ -255,8 +255,8 @@
 }
 
 .chipKnown {
-  background: var(--color-accent-light);
-  border-color: var(--color-accent);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
 }
 
 .chipWord,
@@ -282,7 +282,7 @@
 }
 
 .chipRemove:hover {
-  color: var(--color-error, #c0392b);
+  color: var(--color-danger);
 }
 
 .toast {
@@ -292,8 +292,8 @@
   z-index: 50;
   max-width: 22rem;
   padding: var(--space-3) var(--space-4);
-  background: var(--color-text);
-  color: #fff;
+  background: var(--color-ink-panel);
+  color: var(--color-on-ink);
   font-size: var(--font-size-sm);
   opacity: 0;
   transform: translateY(8px);
@@ -332,7 +332,7 @@
   gap: 0.75rem;
   margin-top: 1.25rem;
   padding: 1.75rem;
-  background: #fffdf9;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
 }
@@ -352,7 +352,7 @@
 }
 
 .recallExample {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.15rem;
   line-height: 1.6;
 }
@@ -360,7 +360,7 @@
 .gap {
   display: inline-block;
   min-width: 5rem;
-  border-bottom: 2px solid var(--brand-teal);
+  border-bottom: 2px solid var(--color-primary);
   font-weight: 600;
   text-align: center;
 }
@@ -373,19 +373,19 @@
 
 .recallInput {
   max-width: 20rem;
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.15rem;
   padding: 0.5rem 0.75rem;
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-text);
 }
 
 .recallInput:focus {
   outline: none;
-  border-color: var(--brand-teal);
-  box-shadow: 0 0 0 3px var(--color-accent-light);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .recallResult {

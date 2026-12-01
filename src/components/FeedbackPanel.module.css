@@ -56,7 +56,7 @@
 .bar span {
   display: block;
   height: 100%;
-  background: var(--color-accent);
+  background: var(--color-primary);
   border-radius: inherit;
 }
 .scoreText {
@@ -123,7 +123,7 @@
   transition: background-color var(--transition-fast);
 }
 .correction[data-type='spelling'] { --c: var(--mark-spelling); }
-.correction[data-type='word-choice'] { --c: var(--mark-word-choice); }
+.correction[data-type='word-choice'] { --c: var(--mark-wordchoice); }
 .correction[data-type='punctuation'] { --c: var(--mark-punctuation); }
 .correction[data-type='style'] { --c: var(--mark-style); }
 .correction:hover {
@@ -137,7 +137,7 @@
   background: color-mix(in srgb, var(--c) 12%, transparent);
 }
 .change {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   overflow-wrap: anywhere;
 }
 .change s {
@@ -149,7 +149,7 @@
   color: var(--color-text-muted);
 }
 .suggestion {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.3em;
   font-weight: 600;
   line-height: 1;
@@ -168,7 +168,7 @@
 /* ── Next step ── */
 .next {
   padding: var(--space-4);
-  background: var(--color-accent-light);
+  background: var(--color-primary-soft);
   border-radius: var(--radius-md);
 }
 .next p {
@@ -212,7 +212,7 @@
   font-weight: 700;
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-color: var(--brand-teal);
+  text-decoration-color: var(--color-primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
@@ -276,8 +276,8 @@
 
 .basic {
   padding: var(--space-3) var(--space-4);
-  border-left: 3px solid var(--mark-word-choice);
-  background: color-mix(in srgb, var(--mark-word-choice) 8%, var(--color-surface));
+  border-left: 3px solid var(--mark-wordchoice);
+  background: color-mix(in srgb, var(--mark-wordchoice) 8%, var(--color-surface));
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-size: var(--font-size-sm);
   line-height: 1.55;
@@ -298,7 +298,7 @@
 }
 
 .teacherComment p {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   line-height: 1.6;
   white-space: pre-wrap;
 }
@@ -317,8 +317,8 @@
 /* ── Lesson skill: shown first on a piece written for a lesson ── */
 .skill {
   padding: var(--space-4) var(--space-5);
-  background: var(--color-accent-light);
-  border-left: 4px solid var(--color-accent);
+  background: var(--color-primary-soft);
+  border-left: 4px solid var(--color-primary);
   border-radius: var(--radius-sm);
 }
 
@@ -328,7 +328,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--color-accent-dark);
+  color: var(--color-primary-hover);
 }
 
 .skillTitle {
@@ -359,4 +359,57 @@
   font-size: var(--font-size-sm);
   line-height: 1.55;
   color: var(--color-text-muted);
+}
+
+
+/* ── Strength / improve (comments come before scores) ── */
+.strength p,
+.improve p {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.strength {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-success);
+}
+
+.improve {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-pen);
+}
+
+.moreStrengths {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.moreStrengths summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.level {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.level strong {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.inlineLink {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }

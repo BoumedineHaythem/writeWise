@@ -1,4 +1,4 @@
-// Small client for the Writewise backend (server/). In dev, Vite proxies /api to it.
+// Small client for the Scrivo backend (server/). In dev, Vite proxies /api to it.
 
 const TOKEN_KEY = 'ww-token';
 
@@ -40,7 +40,7 @@ async function request(method, path, body) {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'Could not reach the Writewise server. Is it running?');
+    throw new ApiError(0, 'Could not reach the Scrivo server. Is it running?');
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {

@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-1);
-  border-bottom: 1px solid var(--brand-ink);
+  border-bottom: 1px solid var(--color-text);
 }
 
 .tab {
@@ -31,8 +31,8 @@
 }
 
 .tab[aria-selected='true'] {
-  background: #fffdf9;
-  border-color: var(--brand-ink);
+  background: var(--color-surface);
+  border-color: var(--color-text);
   color: var(--color-text);
 }
 
@@ -47,14 +47,14 @@
 .sheet {
   min-height: 14rem;
   padding: var(--space-8) var(--space-8) var(--space-10);
-  background: #fffdf9;
-  border: 1px solid var(--brand-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-text);
   border-top: none;
   overflow-wrap: anywhere;
 }
 
 .improved {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.125rem;
   line-height: 1.9;
   white-space: pre-wrap;
@@ -87,11 +87,11 @@
 }
 
 .lockedTitle {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.2;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .lockedActions {
@@ -116,7 +116,7 @@
 
 .primaryLink {
   color: var(--color-text);
-  text-decoration-color: var(--brand-teal);
+  text-decoration-color: var(--color-primary);
   text-decoration-thickness: 2px;
 }
 
@@ -134,7 +134,7 @@
   gap: var(--space-3) var(--space-5);
   margin-top: var(--space-6);
   padding: var(--space-4) var(--space-5);
-  background: var(--color-accent-light);
+  background: var(--color-primary-soft);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   line-height: 1.5;
@@ -147,19 +147,26 @@
   padding: var(--space-2) var(--space-5);
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--brand-teal);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   cursor: pointer;
 }
 
 .reviseBtn:hover {
-  background: var(--color-accent-dark);
+  background: var(--color-primary-hover);
 }
 
 /* ── Compare: your revision beside the improved version ── */
 .score {
   margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
   font-size: var(--font-size-lg);
+}
+
+.score strong {
+  color: var(--color-success);
 }
 
 .compare {
@@ -174,12 +181,11 @@
 
 .compareTitle {
   margin-bottom: var(--space-2);
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.3rem;
   font-weight: 600;
-  font-stretch: 100%;
   letter-spacing: 0;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .fixRight {
@@ -188,8 +194,8 @@
 }
 
 .fixWrong {
-  background: color-mix(in srgb, var(--mark-word-choice) 14%, transparent);
-  border-bottom: 2px dashed var(--mark-word-choice);
+  background: color-mix(in srgb, var(--mark-wordchoice) 14%, transparent);
+  border-bottom: 2px dashed var(--mark-wordchoice);
 }
 
 .compare + .quietLink {

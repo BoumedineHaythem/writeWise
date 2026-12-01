@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100,400;100,500;100,600;100,700;100,800;125,800&family=Literata:opsz,wght@7..72,400;7..72,500&family=Caveat:wght@500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=Fraunces:opsz,wght@9..144,600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap');
 @import './tokens.css';
 
 /* =============================================
@@ -18,22 +18,28 @@ html {
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
-  font-size: var(--font-size-base);
-  line-height: 1.6;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
   color: var(--color-text);
   background-color: var(--color-bg);
   min-height: 100vh;
+  transition: background-color var(--dur-med) var(--ease), color var(--dur-med) var(--ease);
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-text);
 }
 
 /* =============================================
    Focus styles (keyboard accessibility)
    ============================================= */
 :focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
@@ -41,43 +47,36 @@ body {
    Headings
    ============================================= */
 h1, h2, h3, h4, h5, h6 {
-  line-height: 1.25;
+  line-height: var(--lh-h3);
   font-weight: 700;
   color: var(--color-text);
 }
 
-/* Page titles echo the wordmark: heavy, slightly wide, tight. */
+/* Page and section titles use Fraunces, like the wordmark. Card titles stay in Atkinson. */
 h1, h2 {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-stretch: 112%;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
 }
 
-h1 { font-size: var(--font-size-4xl); }
-h2 { font-size: var(--font-size-3xl); }
-h3 { font-size: var(--font-size-2xl); }
-h4 { font-size: var(--font-size-xl); }
-
-@media (max-width: 640px) {
-  h1 { font-size: var(--font-size-3xl); }
-  h2 { font-size: var(--font-size-2xl); }
-  h3 { font-size: var(--font-size-xl); }
-}
+h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
+h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+h3 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+h4 { font-size: var(--font-size-lg); }
 
 /* =============================================
    Links
    ============================================= */
 a {
-  color: var(--color-accent);
+  color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--color-accent-dark);
+  color: var(--color-primary-hover);
 }
 
 /* =============================================
@@ -97,7 +96,7 @@ a:hover {
 
 .container {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1120px;
   margin-inline: auto;
   padding-inline: var(--space-6);
 }
@@ -105,5 +104,45 @@ a:hover {
 @media (max-width: 640px) {
   .container {
     padding-inline: var(--space-4);
+  }
+}
+
+/* =============================================
+   Scrivo signature pieces
+   ============================================= */
+
+/* Correction marks: colour + underline style per mistake type */
+.mark { text-decoration-line: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; cursor: pointer; border-radius: 2px; }
+.mark:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.mark--spelling    { text-decoration-style: wavy;   text-decoration-color: var(--mark-spelling); }
+.mark--grammar     { text-decoration-style: wavy;   text-decoration-color: var(--mark-grammar); text-decoration-thickness: 3px; }
+.mark--wordchoice  { text-decoration-style: dashed; text-decoration-color: var(--mark-wordchoice); }
+.mark--punctuation { text-decoration-style: dotted; text-decoration-color: var(--mark-punctuation); text-decoration-thickness: 3px; }
+.mark--style       { text-decoration-style: double; text-decoration-color: var(--mark-style); }
+.mark.is-active    { background: var(--color-pen-soft); }
+.correction-hand   { font-family: var(--font-hand); font-size: var(--text-correction); font-weight: 600; color: var(--color-pen); transform: rotate(-2deg); display: inline-block; }
+
+/* Exercise paper: ruled lines + a margin line */
+.writing-page {
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(to right, transparent 55px, var(--color-margin) 55px, var(--color-margin) 57px, transparent 57px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh-writing) - 1px), var(--color-line) calc(var(--lh-writing) - 1px), var(--color-line) var(--lh-writing));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  padding: var(--lh-writing) var(--space-8) var(--lh-writing) 72px;
+  font-family: var(--font-writing);
+  font-size: var(--text-writing);
+  line-height: var(--lh-writing);
+  color: var(--color-text);
+  max-width: 720px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

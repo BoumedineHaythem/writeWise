@@ -6,6 +6,7 @@ import SubmittedWriting from '../components/SubmittedWriting';
 import FeedbackPanel from '../components/FeedbackPanel';
 import ReviseStep from '../components/ReviseStep';
 import PlanBox from '../components/PlanBox';
+import LearningLoop from '../components/LearningLoop';
 import SelfCheck from '../components/lesson/SelfCheck';
 import { getCourse, getLesson } from '../data/learningData';
 import ModelAnswer from '../components/ModelAnswer';
@@ -89,6 +90,8 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
   const [elapsed, setElapsed] = useState(() => initialDraft?.elapsed ?? 0);
   const [plan, setPlan] = useState(() => initialDraft?.plan ?? null);
   const [modelOpen, setModelOpen] = useState(false);
+  // the timer is hidden by default so writing feels less like a test
+  const [showTimer, setShowTimer] = useState(false);
 
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -278,6 +281,11 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
     return (
       <div className={styles.page} ref={root}>
         <div className={['container', styles.inner].join(' ')}>
+          <LearningLoop current={revising ? 'fix' : revision ? 'compare' : 'mark'} />
+          <p className="sr-only" role="status">
+            Marking complete: {(feedback.corrections || []).length}{' '}
+            {(feedback.corrections || []).length === 1 ? 'correction' : 'corrections'}.
+          </p>
           <header className={styles.resultHeader}>
             <div>
               <p className={styles.kicker}>{lesson ? `Lesson: ${lesson.title}` : 'Your writing, marked'}</p>
@@ -354,6 +362,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
   return (
     <div className={[styles.page, focusing ? styles.pageFocus : ''].filter(Boolean).join(' ')} ref={root}>
       <div className={['container', styles.inner].join(' ')}>
+        {!focusing && <LearningLoop current={wordCount > 0 ? 'write' : 'plan'} />}
         {!focusing && (
           <header className={styles.header}>
             {lesson && (
@@ -398,7 +407,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
                 label="Your writing"
                 value={blocks}
                 onChange={handleEditorChange}
-                placeholder="Start writing here…"
+                placeholder="Start writing here. Mistakes are welcome — they show us what to practise."
                 bare
                 error={error}
                 minHeight={focusing ? 'calc(100vh - 20rem)' : 'clamp(20rem, 50vh, 36rem)'}
@@ -415,8 +424,8 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
             <div className={styles.sheetFooter}>
               <p id="word-count-status" className={styles.count} aria-live="polite">
                 <strong>{wordCount}</strong> {wordCount === 1 ? 'word' : 'words'}
-                {!unlocked && wordCount > 0 && <span> · {MIN_WORDS - wordCount} more to get feedback</span>}
-                {unlocked && !checkedAll && <span> · tick the checklist to get feedback</span>}
+                {!unlocked && wordCount > 0 && <span> · {MIN_WORDS - wordCount} more before marking</span>}
+                {unlocked && !checkedAll && <span> · tick the checklist to mark it</span>}
               </p>
               <Button
                 type="submit"
@@ -424,7 +433,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
                 disabled={!canSubmit || pending}
                 aria-describedby={!canSubmit ? 'word-count-status' : undefined}
               >
-                {pending ? 'Marking…' : 'Get feedback'}
+                {pending ? 'Marking…' : 'Mark my writing'}
               </Button>
             </div>
 
@@ -439,7 +448,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
             {pending && (
               <div className={styles.marking} role="status">
                 <span className={styles.markingPen} aria-hidden="true" />
-                <p>Marking your writing…</p>
+                <p>Your teacher is reading…</p>
                 <p className={styles.markingSub}>This usually takes a few seconds.</p>
               </div>
             )}
@@ -458,9 +467,14 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
                   {wordCount} of about {target} words
                   {wordCount >= target && ', target reached'}
                 </p>
-                <p className={styles.railMuted}>
-                  Time writing: <span className={styles.timer}>{formatTime(elapsed)}</span>
-                </p>
+                {showTimer && (
+                  <p className={styles.railMuted}>
+                    Time writing: <span className={styles.timer}>{formatTime(elapsed)}</span>
+                  </p>
+                )}
+                <button type="button" className={styles.textBtn} aria-pressed={showTimer} onClick={() => setShowTimer((v) => !v)}>
+                  {showTimer ? 'Hide timer' : 'Show timer'}
+                </button>
               </section>
 
               {usefulWords.length > 0 && (

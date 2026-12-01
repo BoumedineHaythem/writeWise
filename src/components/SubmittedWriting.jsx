@@ -109,7 +109,7 @@ export default function SubmittedWriting({
             {!revision && onRevise && corrections.length > 0 && (
               <div className={styles.reviseCta}>
                 <p>
-                  <strong>Now fix them yourself.</strong>{' '}
+                  <strong>Fix what you can. Then compare.</strong>{' '}
                   {revealed ? 'Rewrite each marked part.' : 'Marks with a question show only the kind of mistake: find the fix.'}
                 </p>
                 <button type="button" className={styles.reviseBtn} onClick={onRevise}>
@@ -122,8 +122,8 @@ export default function SubmittedWriting({
 
         {view === 'compare' && revision && (
           <>
-            <p className={styles.score}>
-              You fixed <strong>{revision.correct}</strong> of {revision.total} yourself.{' '}
+            <p className={styles.score} role="status">
+              <strong>You fixed {revision.correct} of {revision.total}!</strong>{' '}
               {revision.correct === revision.total
                 ? 'Well done.'
                 : 'Compare with the improved version to spot what you still missed.'}
@@ -154,10 +154,10 @@ export default function SubmittedWriting({
             <div className={styles.improved}>{feedback.improvedVersion}</div>
           ) : (
             <div className={styles.locked}>
-              <p className={styles.lockedTitle}>Revise first, then compare</p>
+              <p className={styles.lockedTitle}>Fix first, then compare</p>
               <p>
-                Fix the marked mistakes yourself first. You learn more by using the feedback than by reading a finished
-                version. Afterwards you see your revision beside the improved version.
+                Try fixing your mistakes first. Then you can see the improved version. You learn more by fixing than by
+                reading a finished text.
               </p>
               <div className={styles.lockedActions}>
                 {onRevise && (
@@ -166,7 +166,7 @@ export default function SubmittedWriting({
                   </button>
                 )}
                 <button type="button" className={styles.quietLink} onClick={() => setPeek(true)}>
-                  Show it without revising
+                  Show it without fixing
                 </button>
               </div>
             </div>

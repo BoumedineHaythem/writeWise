@@ -17,6 +17,17 @@ function formatDue(iso) {
     : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
+/** ●●○ — right on how many different days, out of the days needed to master it. */
+function MasteryDots({ stage = 0, of = 3 }) {
+  return (
+    <span className={styles.dots} role="img" aria-label={`Right on ${stage} of ${of} days`}>
+      {Array.from({ length: of }, (_, k) => (
+        <span key={k} className={k < stage ? styles.dotOn : styles.dotOff} />
+      ))}
+    </span>
+  );
+}
+
 export default function PracticePage({ onNavigate }) {
   // Spelling mistakes come from the server (found in the person's own writing);
   // words saved from Explore join the list.
@@ -236,7 +247,10 @@ export default function PracticePage({ onNavigate }) {
                       <ul className={styles.wordList} aria-label="Words to practice">
                         {words.map((w) => (
                           <li key={w.id} className={styles.wordItem}>
-                            <span className={styles.wordCorrect}>{w.kind === 'grammar' ? w.label : w.word}</span>
+                            <span className={styles.wordCorrect}>
+                              {w.kind === 'grammar' ? w.label : w.word}
+                              {w.kind !== 'saved' && <MasteryDots stage={w.stage || 0} of={spelling.masterySessions} />}
+                            </span>
                             <span className={styles.wordMistake}>
                               {w.kind === 'grammar' ? (
                                 <>
@@ -280,7 +294,10 @@ export default function PracticePage({ onNavigate }) {
                       <ul className={styles.laterList}>
                         {[...spelling.later, ...(spelling.grammarLater || [])].map((w) => (
                           <li key={w.id}>
-                            <span className={styles.wordCorrect}>{w.kind === 'grammar' ? w.label : w.word}</span>
+                            <span className={styles.wordCorrect}>
+                              {w.kind === 'grammar' ? w.label : w.word}
+                              <MasteryDots stage={w.stage || 0} of={spelling.masterySessions} />
+                            </span>
                             <span className={styles.wordMistake}>
                               {formatDue(w.dueAt)} · day {w.stage + 1} of {spelling.masterySessions}
                             </span>

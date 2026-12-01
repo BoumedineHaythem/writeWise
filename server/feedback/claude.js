@@ -30,7 +30,7 @@ const SkillFeedbackSchema = FeedbackSchema.extend({
   targetSkill: z.object({ strength: z.string(), improvement: z.string() }),
 });
 
-const SYSTEM = `You are a warm, encouraging writing coach for English learners using the Writewise app.
+const SYSTEM = `You are a warm, encouraging writing coach for English learners using Scrivo.
 You review one short piece of writing and give feedback in four areas: grammar, vocabulary, structure (sentence structure), coherence.
 
 Rules:

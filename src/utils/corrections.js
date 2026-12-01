@@ -58,6 +58,24 @@ export function locateCorrections(text, corrections) {
 export const INDIRECT_TYPES = ['spelling', 'punctuation', 'word-choice'];
 export const isIndirect = (c) => INDIRECT_TYPES.includes(c?.type);
 
+/**
+ * Hide the answers to corrections the learner should find themselves.
+ * Notes such as “recieve” → “receive” become “recieve” → “?”: the fix is replaced only in a note
+ * that also names the mistake, so ordinary uses of a common word elsewhere stay as they are.
+ * `isHidden(c)` says which corrections are still hidden.
+ */
+export function hideAnswers(text, corrections, isHidden) {
+  let out = String(text ?? '');
+  for (const c of corrections || []) {
+    if (!isHidden(c) || !c.original || !c.suggestion) continue;
+    if (c.original.trim().toLowerCase() === c.suggestion.trim().toLowerCase()) continue;
+    const word = (w) => new RegExp(`(?<![\\p{L}\\p{N}'])${escapeRe(w.trim())}(?![\\p{L}\\p{N}'])`, 'giu');
+    if (!word(c.original).test(out)) continue;
+    out = out.replace(word(c.suggestion), '?');
+  }
+  return out;
+}
+
 const squash = (s) => String(s ?? '').trim().replace(/\s+/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
 
 /**

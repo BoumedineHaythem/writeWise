@@ -7,7 +7,7 @@ import styles from './LandingPage.module.css';
 
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
 
-// The hero shows the product itself: a learner's paragraph, marked the way Writewise marks it.
+// The hero shows the product itself: a learner's paragraph, marked the way Scrivo marks it.
 const DEMO_PROMPT = 'Write about a summer you remember.';
 const DEMO_TEXT =
   'Last summer I visit my grandmother in a small village near the sea. Every morning we was walking to the market, and she teached me the names of all the fishs. I definately want to go back next year.';
@@ -67,7 +67,7 @@ export default function LandingPage({ onNavigate }) {
               Write in English. Get it marked like a teacher would.
             </h1>
             <p className={styles.lede}>
-              Answer a short prompt, and Writewise marks every mistake on your own page, explains the rule behind it,
+              Answer a short prompt, and Scrivo marks every mistake on your own page, explains the rule behind it,
               and turns the words you get wrong into practice.
             </p>
             <div className={styles.ctas}>
@@ -91,7 +91,7 @@ export default function LandingPage({ onNavigate }) {
               </div>
             </div>
             <figcaption className={styles.caption}>
-              A learner&apos;s paragraph, marked by Writewise. Each fix comes with a short explanation.
+              A learner&apos;s paragraph, marked by Scrivo. Each fix comes with a short explanation.
             </figcaption>
           </figure>
         </div>
@@ -137,7 +137,7 @@ export default function LandingPage({ onNavigate }) {
       {/* ── Closing call to action ── */}
       <section className={styles.cta} aria-labelledby="cta-heading">
         <div className={['container', styles.ctaInner].join(' ')}>
-          <LogoMark size={88} color="#fff" className={styles.ctaMark} />
+          <LogoMark size={88} className={styles.ctaMark} />
           <div>
             <h2 id="cta-heading" className={styles.ctaTitle}>
               Your first piece takes ten minutes.

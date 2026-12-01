@@ -1,6 +1,15 @@
 import React, { useMemo } from 'react';
 import styles from './MarkedText.module.css';
 
+const TYPE_NAME = { spelling: 'Spelling', grammar: 'Grammar', 'word-choice': 'Word choice', punctuation: 'Punctuation', style: 'Style' };
+
+/** e.g. "Spelling mistake: 'recieve'. Correct: 'receive'. Rule: i before e, except after c." */
+function describe(c, hint) {
+  const kind = `${TYPE_NAME[c.type] || 'Grammar'} mistake: '${c.original}'.`;
+  if (hint) return `${kind} Try to find the fix yourself.`;
+  return `${kind} Correct: '${c.suggestion}'.${c.explanation ? ` Rule: ${c.explanation}` : ''}`;
+}
+
 export { locateCorrections } from '../utils/corrections';
 import { locateCorrections } from '../utils/corrections';
 
@@ -31,7 +40,7 @@ export default function MarkedText({ text, corrections, selected, onSelect, inte
     );
     if (!interactive) {
       parts.push(
-        <span key={r.index} className={styles.mark} data-type={c.type} aria-label={`${c.original}, should be ${c.suggestion}`}>
+        <span key={r.index} className={styles.mark} data-type={c.type} aria-label={describe(c, null)}>
           {ruby}
         </span>
       );
@@ -46,7 +55,7 @@ export default function MarkedText({ text, corrections, selected, onSelect, inte
         className={[styles.mark, isSelected ? styles.selected : ''].join(' ')}
         data-type={c.type}
         aria-pressed={isSelected}
-        aria-label={hint ? `${c.original}: ${hint.replace('?', '')} mistake, find the fix` : `${c.original}, should be ${c.suggestion}`}
+        aria-label={describe(c, hint)}
         onClick={() => onSelect?.(isSelected ? null : r.index)}
       >
         {ruby}

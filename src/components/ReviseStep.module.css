@@ -3,8 +3,8 @@
   flex-direction: column;
   gap: var(--space-6);
   padding: var(--space-8);
-  background: #fffdf9;
-  border: 1px solid var(--brand-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-text);
   border-radius: 4px;
 }
 
@@ -15,11 +15,11 @@
 }
 
 .kicker {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .title {
@@ -52,7 +52,7 @@
 }
 
 .item[data-type='spelling'] { --c: var(--mark-spelling); }
-.item[data-type='word-choice'] { --c: var(--mark-word-choice); }
+.item[data-type='word-choice'] { --c: var(--mark-wordchoice); }
 .item[data-type='punctuation'] { --c: var(--mark-punctuation); }
 .item[data-type='style'] { --c: var(--mark-style); }
 
@@ -73,7 +73,7 @@
 }
 
 .sentence {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.15rem;
   line-height: 1.7;
 }
@@ -108,12 +108,12 @@
 }
 
 .input {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.1rem;
   padding: var(--space-2) var(--space-3);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--color-surface);
   color: var(--color-text);
   max-width: 28rem;
 }
@@ -125,7 +125,7 @@
 }
 
 .error {
-  color: var(--color-error);
+  color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
 

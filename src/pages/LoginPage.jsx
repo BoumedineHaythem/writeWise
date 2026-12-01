@@ -299,7 +299,7 @@ export default function LoginPage({ onNavigate, onAuthSuccess }) {
             </div>
           ) : (
             <>
-              <h1 className={styles.title} data-anim="fade">Log in to Writewise</h1>
+              <h1 className={styles.title} data-anim="fade">Log in to Scrivo</h1>
               <p className={styles.sub} data-anim="fade">Good to see you again.</p>
 
               <form onSubmit={handleSubmit} noValidate className={styles.form} ref={formRef}>

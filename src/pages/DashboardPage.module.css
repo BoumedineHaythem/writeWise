@@ -21,15 +21,14 @@
 
 .error {
   margin-top: var(--space-2);
-  color: var(--color-error);
+  color: var(--color-danger);
   font-size: var(--font-size-sm);
 }
 
 .sectionTitle {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--font-size-lg);
   font-weight: 700;
-  font-stretch: 100%;
   letter-spacing: 0;
   margin-bottom: var(--space-4);
 }
@@ -41,28 +40,70 @@
   gap: var(--space-6);
 }
 
+/* Today's prompt, then what's due: the two things to do today */
+.todayCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-1);
+}
+
+.dueTitle {
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.dueText {
+  margin-top: var(--space-1);
+  max-width: 44ch;
+  color: var(--color-text-secondary);
+}
+
+.dueCount {
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
 /* Today's writing: the one strong block on the page, in ink navy */
 .today {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-8);
-  background: var(--brand-ink);
-  color: #fff;
+  background: var(--color-ink-panel);
+  color: var(--color-on-ink);
   border-radius: var(--radius-lg);
 }
 
 .todayLabel {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.6rem;
   font-weight: 600;
-  font-stretch: 100%;
   letter-spacing: 0;
-  color: #7fd3c4;
+  color: var(--color-primary-on-ink);
 }
 
 .todayPrompt {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: clamp(1.3rem, 1rem + 1vw, 1.75rem);
   line-height: 1.4;
   max-width: 34ch;
@@ -80,11 +121,11 @@
 
 .todayHint {
   font-size: var(--font-size-sm);
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--color-on-ink-muted);
 }
 
 .todayHint strong {
-  color: #fff;
+  color: var(--color-on-ink);
 }
 
 /* This week */
@@ -119,7 +160,7 @@
 
 .dayDone .dayDot {
   border: none;
-  background: var(--brand-teal);
+  background: var(--color-primary);
   /* a little pen tick */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.6L12 5.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-size: 70%;
@@ -129,12 +170,12 @@
 
 /* a rest day keeps the streak: drawn as a soft bar, not a tick */
 .dayRest .dayDot {
-  border: 2px solid var(--brand-teal);
-  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--brand-teal) 30%, transparent) 3px 5px);
+  border: 2px solid var(--color-primary);
+  background: repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, var(--color-primary) 30%, transparent) 3px 5px);
 }
 
 .dayToday .dayDot {
-  outline: 2px solid var(--brand-ink);
+  outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
 
@@ -177,7 +218,7 @@
 }
 
 .goalBar .goalFilled {
-  background: var(--brand-teal);
+  background: var(--color-primary);
 }
 
 .goalMet {
@@ -201,9 +242,9 @@
 }
 
 .stats dd {
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: var(--font-size-2xl);
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -249,7 +290,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--brand-teal);
+  background: var(--color-primary);
 }
 
 .areaDesc,
@@ -276,7 +317,7 @@
 }
 
 .recentPrompt {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: var(--font-size-lg);
   line-height: 1.45;
 }
@@ -297,7 +338,7 @@
   font-weight: 700;
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-color: var(--brand-teal);
+  text-decoration-color: var(--color-primary);
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
   cursor: pointer;
@@ -311,7 +352,7 @@
   gap: var(--space-3);
   margin-top: var(--space-8);
   padding: var(--space-4) var(--space-5);
-  background: var(--color-accent-light);
+  background: var(--color-primary-soft);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
 }

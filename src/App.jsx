@@ -23,7 +23,7 @@ import { LearningProvider } from './context/LearningContext';
 
 
 /**
- * Writewise frontend.
+ * Scrivo frontend.
  * Uses a simple local-state page switcher instead of a router
  * to avoid adding extra dependencies. Accounts and data live in the backend (server/).
  */

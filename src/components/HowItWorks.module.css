@@ -1,4 +1,4 @@
-/* "How Writewise works": stepper + interactive preview.
+/* "How Scrivo works": stepper + interactive preview.
    Uses your existing design tokens. */
 
 .section {
@@ -60,7 +60,7 @@
 .connFill {
   position: absolute;
   inset: 0;
-  background: var(--color-accent);
+  background: var(--color-primary);
   transform: scaleY(0);
   transform-origin: top center;
   transition: transform 0.5s ease;
@@ -110,19 +110,19 @@
 }
 
 .stepBtn:hover .stepNum {
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
   transform: scale(1.08);
 }
 
 .stepDone .stepNum {
-  border-color: var(--color-accent);
-  color: var(--color-accent-dark, var(--color-accent));
+  border-color: var(--color-primary);
+  color: var(--color-primary-hover, var(--color-primary));
 }
 
 .stepOn .stepNum {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
-  color: #fff;
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary);
   transform: scale(1.08);
 }
 
@@ -273,13 +273,13 @@
 }
 
 .primary {
-  background: var(--color-accent);
-  border: 1px solid var(--color-accent);
-  color: #fff;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .primary:hover {
-  background: var(--color-accent-dark, var(--color-accent));
+  background: var(--color-primary-hover, var(--color-primary));
   transform: translateY(-1px);
 }
 
@@ -292,7 +292,7 @@
 
 .ghost:hover,
 .fix:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
 }
 
 /* 1. prompt chips */
@@ -315,12 +315,12 @@
 }
 
 .chip:hover {
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
 }
 
 .chipOn {
-  background: var(--color-accent-light);
-  border-color: var(--color-accent);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
   font-weight: 600;
 }
 
@@ -341,7 +341,7 @@
 }
 
 .draft:focus {
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
 }
 
 .typoRow {
@@ -354,13 +354,13 @@
 }
 
 .typoWord {
-  text-decoration: underline wavy var(--color-error, #d1495b);
+  text-decoration: underline wavy var(--mark-spelling);
   text-underline-offset: 3px;
 }
 
 .fix {
   padding: 0.35rem 0.8rem;
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
 }
 
 .ok {
@@ -399,7 +399,7 @@
 .fbDot {
   width: 0.6rem;
   height: 0.6rem;
-  background: var(--color-accent);
+  background: var(--color-primary);
 }
 
 .fbTitle {
@@ -470,7 +470,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: var(--color-accent);
+  background: var(--color-primary);
   transform: scaleX(0.667);
   transform-origin: left center;
 }
@@ -501,7 +501,7 @@
   display: block;
   width: 100%;
   padding: 0;
-  background: var(--color-accent);
+  background: var(--color-primary);
   border: 0;
   border-radius: 0;
   opacity: 0.7;
@@ -512,7 +512,7 @@
 
 .bar:hover,
 .barOn {
-  background: var(--color-accent-dark, var(--color-accent));
+  background: var(--color-primary-hover, var(--color-primary));
   opacity: 1;
 }
 

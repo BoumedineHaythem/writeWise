@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import Button from './Button';
 import CoachChat from './CoachChat';
 import SharePiece from './SharePiece';
-import { topCorrectionIndices, isIndirect } from '../utils/corrections';
+import { topCorrectionIndices, isIndirect, hideAnswers } from '../utils/corrections';
 import styles from './FeedbackPanel.module.css';
 
 const TYPE_LABEL = {
@@ -14,8 +14,9 @@ const TYPE_LABEL = {
 };
 
 /**
- * Feedback on one submitted piece. Comments come first (what went well, what to do next),
- * then the few corrections that matter most, then the scores.
+ * Feedback on one submitted piece, in the order learners use best:
+ * one strength, the one most useful thing to improve, "try this next time",
+ * the corrections that matter most, and only then the scores and level estimate.
  * `showAll` / `onShowAll` are shared with the marked text, which shows the same corrections.
  */
 export default function FeedbackPanel({
@@ -39,6 +40,12 @@ export default function FeedbackPanel({
   const top = topCorrectionIndices(feedback);
   const rest = corrections.map((_, i) => i).filter((i) => !top.includes(i));
   const listRef = useRef(null);
+
+  // One real strength first (the rest are tucked away), then the one area that would help most.
+  const strength = feedback.strengths?.[0] || feedback.overallComment;
+  const moreStrengths = (feedback.strengths || []).slice(1);
+  const focusObs = feedback.observations?.find((o) => o.id === feedback.focusArea);
+  const improve = focusObs ? { label: focusObs.category, text: focusObs.text } : null; // answers hidden below
 
   // When a mark in the text is chosen, bring its explanation into view.
   useEffect(() => {
@@ -121,12 +128,11 @@ export default function FeedbackPanel({
         </section>
       )}
 
-      {/* ── Comments first ── */}
+      {/* ── Comments first: one strength, one thing to improve, one thing to try ── */}
       <header className={styles.head} data-anim="fb-item">
         <h2 id="feedback-heading" className={styles.title}>
           Your feedback
         </h2>
-        {!feedback.targetSkill && <p className={styles.overall}>{feedback.overallComment}</p>}
       </header>
 
       {/* ── A lesson piece: the lesson's skill comes before everything else ── */}
@@ -159,18 +165,30 @@ export default function FeedbackPanel({
               </p>
             )}
           </section>
-          <p className={styles.overall}>{feedback.overallComment}</p>
         </>
       )}
 
-      {feedback.strengths?.length > 0 && (
-        <section data-anim="fb-item">
-          <h3 className={styles.sectionTitle}>What you did well</h3>
-          <ul className={styles.strengths}>
-            {feedback.strengths.map((s) => (
-              <li key={s}>{s}</li>
-            ))}
-          </ul>
+      <section className={styles.strength} data-anim="fb-item">
+        <h3 className={styles.sectionTitle}>What you did well</h3>
+        <p>{strength}</p>
+        {moreStrengths.length > 0 && (
+          <details className={styles.moreStrengths}>
+            <summary>{moreStrengths.length === 1 ? 'One more thing' : `${moreStrengths.length} more things`} you did well</summary>
+            <ul className={styles.strengths}>
+              {moreStrengths.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      {improve && (
+        <section className={styles.improve} data-anim="fb-item">
+          <h3 className={styles.sectionTitle}>The most useful thing to improve</h3>
+          <p>
+            <strong>{improve.label}.</strong> {anyHidden ? hideAnswers(improve.text, corrections, hidden) : improve.text}
+          </p>
         </section>
       )}
 
@@ -218,10 +236,6 @@ export default function FeedbackPanel({
         )}
       </section>
 
-      {coachAvailable && sessionId && <CoachChat key={sessionId} sessionId={sessionId} />}
-
-      {sessionId && <SharePiece key={`share-${sessionId}`} sessionId={sessionId} initialShare={share} />}
-
       {/* ── Scores after the comments ── */}
       <section data-anim="fb-item">
         <h3 className={styles.sectionTitle}>Scores for this piece</h3>
@@ -237,21 +251,35 @@ export default function FeedbackPanel({
                   <span style={{ width: `${o.score}%` }} />
                 </span>
               )}
-              <p className={styles.scoreText}>{o.text}</p>
+              <p className={styles.scoreText}>{anyHidden ? hideAnswers(o.text, corrections, hidden) : o.text}</p>
             </li>
           ))}
         </ul>
+        {feedback.level && (
+          <p className={styles.level}>
+            Level estimate: <strong>{feedback.level}</strong>
+          </p>
+        )}
         <p className={styles.hint}>
-          Scores are out of 100. Your level is estimated from several pieces and shown on your Progress page.
+          Scores are out of 100. One piece is a small sample, so your level is an estimate. See the trend over several
+          pieces on your{' '}
+          <button type="button" className={styles.inlineLink} onClick={() => onNavigate('progress')}>
+            Progress page
+          </button>
+          .
         </p>
       </section>
 
+      {coachAvailable && sessionId && <CoachChat key={sessionId} sessionId={sessionId} />}
+
+      {sessionId && <SharePiece key={`share-${sessionId}`} sessionId={sessionId} initialShare={share} />}
+
       <div className={styles.actions} data-anim="fb-item">
-        <Button onClick={onNewSession} fullWidth>
-          Start a new session
+        <Button onClick={() => onNavigate('practice')} fullWidth>
+          Practise these words now (2 min)
         </Button>
-        <Button variant="secondary" onClick={() => onNavigate('practice')} fullWidth>
-          Practise my spelling
+        <Button variant="secondary" onClick={onNewSession} fullWidth>
+          Write something new
         </Button>
       </div>
 

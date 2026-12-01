@@ -1,18 +1,33 @@
 .lockup {
   display: inline-flex;
-  align-items: center;
-  gap: calc(var(--logo-h) * 0.45);
   line-height: 0;
 }
 
-.mark {
-  flex: none;
-  /* the W sits slightly below the wordmark's x-height in the artwork */
-  transform: translateY(calc(var(--logo-h) * 0.04));
-}
-
-.wordmark {
-  height: var(--logo-h);
+.logo {
+  display: block;
   width: auto;
   user-select: none;
+}
+
+/* Show the dark-background version when the theme is dark (manual or system). */
+.dark {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .light {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .light {
+    display: none;
+  }
+
+  :global(:root:not([data-theme='light'])) .dark {
+    display: block;
+  }
 }

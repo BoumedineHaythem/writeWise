@@ -5,13 +5,13 @@
   padding: var(--space-8);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: #fffdf9;
+  background: var(--color-surface);
   color: var(--color-text);
-  box-shadow: 0 24px 60px -20px rgba(31, 46, 74, 0.45);
+  box-shadow: 0 24px 60px -20px var(--overlay);
 }
 
 .dialog::backdrop {
-  background: rgba(31, 46, 74, 0.45);
+  background: var(--overlay);
 }
 
 .head {
@@ -19,42 +19,41 @@
 }
 
 .kicker {
-  font-family: var(--font-pen);
+  font-family: var(--font-hand);
   font-size: 1.25rem;
   font-weight: 600;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .prompt {
   margin-top: var(--space-1);
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.35rem;
   font-weight: 500;
-  font-stretch: 100%;
   letter-spacing: 0;
   line-height: 1.35;
 }
 
 .text {
-  font-family: var(--font-page);
+  font-family: var(--font-writing);
   font-size: 1.08rem;
   line-height: 1.85;
   white-space: pre-wrap;
 }
 
 .mark {
-  background: color-mix(in srgb, var(--brand-teal) 13%, transparent);
+  background: color-mix(in srgb, var(--color-primary) 13%, transparent);
   color: inherit;
-  border-bottom: 2px solid var(--brand-teal);
+  border-bottom: 2px solid var(--color-primary);
   border-radius: 2px;
 }
 
 .num {
   margin-left: 1px;
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: 0.65rem;
   font-weight: 700;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .notes {
@@ -69,7 +68,7 @@
 
 .notes li::marker {
   font-weight: 700;
-  color: var(--brand-teal);
+  color: var(--color-primary);
 }
 
 .reminder {
@@ -85,13 +84,13 @@
   padding: var(--space-2) var(--space-5);
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--brand-teal);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
   cursor: pointer;
 }
 
 .close:hover {
-  background: var(--color-accent-dark);
+  background: var(--color-primary-hover);
 }
 
 @media (max-width: 600px) {

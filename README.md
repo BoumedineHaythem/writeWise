@@ -1,4 +1,4 @@
-# Writewise
+# Scrivo
 
 An English writing-practice app: React + Vite frontend (`src/`) and a Node.js backend (`server/`).
 

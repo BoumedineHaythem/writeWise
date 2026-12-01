@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import gsap from 'gsap';
 import Button from './Button';
 import Logo from './Logo';
+import ThemeToggle from './ThemeToggle';
 import { useLearning } from '../context/LearningContext';
 import styles from './TopNav.module.css';
 
@@ -160,9 +161,9 @@ export default function TopNav({ currentPage, onNavigate, isLoggedIn, onLogout }
           type="button"
           className={styles.logo}
           onClick={() => handleNav(isLoggedIn ? 'dashboard' : 'landing')}
-          aria-label="Writewise home"
+          aria-label="Scrivo home"
         >
-          <Logo height={20} className={styles.logoImg} />
+          <Logo height={40} className={styles.logoImg} />
         </button>
 
         {/* Desktop nav */}
@@ -244,6 +245,7 @@ export default function TopNav({ currentPage, onNavigate, isLoggedIn, onLogout }
 
         {/* Auth actions */}
         <div className={styles.actions}>
+          <ThemeToggle className={styles.themeToggle} />
           {isLoggedIn ? (
             <Button variant="ghost" size="sm" onClick={onLogout}>
               Log out

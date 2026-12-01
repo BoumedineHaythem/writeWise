@@ -1,5 +1,5 @@
 // =============================================
-// Writewise — Mock Data (prototype only)
+// Scrivo — Mock Data (prototype only)
 // =============================================
 
 export const mockUser = {

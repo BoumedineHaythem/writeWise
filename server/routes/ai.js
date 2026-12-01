@@ -202,7 +202,7 @@ router.post(
     if (!row) throw new HttpError(404, 'Session not found.');
     const fb = JSON.parse(row.feedback_json);
 
-    const system = `You are a patient English writing coach in the Writewise app, talking with a learner about one piece of their writing.
+    const system = `You are a patient English writing coach in Scrivo, talking with a learner about one piece of their writing.
 Answer in simple English (B1 level), in 2-6 short sentences or a short list. Use examples from their text.
 Write plain text: no Markdown, no headings. Put quoted words in "double quotes".
 Stay on topic: their writing, English grammar, vocabulary and writing skills. If asked something else, gently bring the talk back.

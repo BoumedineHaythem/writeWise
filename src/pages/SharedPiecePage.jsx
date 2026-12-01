@@ -46,7 +46,7 @@ export default function SharedPiecePage({ token, onNavigate }) {
           <h1 className={styles.title}>This link doesn&apos;t work any more</h1>
           <p className={styles.muted}>{error}</p>
           <Button variant="secondary" onClick={() => onNavigate('landing')}>
-            Go to Writewise
+            Go to Scrivo
           </Button>
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function SharedPiecePage({ token, onNavigate }) {
 
           <aside className={styles.side}>
             <section>
-              <h2 className={styles.h2}>Writewise feedback</h2>
+              <h2 className={styles.h2}>Scrivo feedback</h2>
               {fb.source === 'rules' && <p className={styles.muted}>Marked by the basic checker, not the AI coach.</p>}
               <p>{fb.overallComment}</p>
               {fb.strengths.length > 0 && (

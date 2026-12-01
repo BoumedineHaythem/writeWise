@@ -81,7 +81,7 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
         <Card className={styles.successCard} role="status" aria-live="polite">
           <span className={styles.successIcon} aria-hidden="true">🎉</span>
           <h2>Your account is ready</h2>
-          <p>Welcome to Writewise! Taking you to your dashboard…</p>
+          <p>Welcome to Scrivo! Taking you to your dashboard…</p>
           <div className={styles.spinner} aria-hidden="true" />
         </Card>
       </div>
@@ -91,7 +91,7 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
   return (
     <div className={styles.split}>
       <aside className={styles.aside}>
-        <LogoMark size={72} color="#7fd3c4" />
+        <LogoMark size={72} />
         <p className={styles.asideTitle}>Write a little every day, and see exactly what to fix.</p>
         <ul className={styles.asideList}>
           <li>Prompts for your level and the topics you like</li>
@@ -165,7 +165,7 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
           {fields.ageGroup === 'under-15' && (
             <div className={styles.parent}>
               <p className={styles.parentNote}>
-                If you are under 15, a parent or guardian needs to agree before you use Writewise.
+                If you are under 15, a parent or guardian needs to agree before you use Scrivo.
               </p>
               <FormField
                 id="signup-parent-email"
@@ -180,7 +180,7 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
               />
               <label className={styles.check}>
                 <input type="checkbox" checked={fields.parentConsent} onChange={set('parentConsent')} />
-                <span>My parent or guardian has read how Writewise uses my writing and agrees that I can use it.</span>
+                <span>My parent or guardian has read how Scrivo uses my writing and agrees that I can use it.</span>
               </label>
               {errors.parentConsent && (
                 <p className={styles.fieldError} role="alert">

@@ -50,8 +50,8 @@ export default function CoachChat({ sessionId }) {
 
   return (
     <section className={styles.coach} aria-labelledby="coach-heading">
-      <h3 id="coach-heading" className={styles.title}>Ask your coach</h3>
-      <p className={styles.sub}>Questions about this piece of writing, its mistakes, or how to improve it.</p>
+      <h3 id="coach-heading" className={styles.title}>Ask your teacher</h3>
+      <p className={styles.sub}>Ask about this piece of writing, its mistakes, or how to improve it. The coach can make mistakes.</p>
 
       {messages.length > 0 && (
         <div className={styles.messages} ref={listRef} aria-live="polite">
@@ -95,7 +95,7 @@ export default function CoachChat({ sessionId }) {
           className={styles.input}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Type a question…"
+          placeholder="Ask about a rule or a correction…"
           maxLength={1000}
           autoComplete="off"
         />

@@ -66,7 +66,7 @@
 
 .flag {
   color: var(--color-text);
-  text-decoration: underline wavy var(--color-error, #d1495b);
+  text-decoration: underline wavy var(--mark-spelling);
   text-underline-offset: 3px;
 }
 
@@ -82,8 +82,8 @@
   top: 34%;
   right: -16%;
   padding: 0.45rem 0.75rem;
-  background: var(--color-accent-light);
-  border: 1px solid var(--color-accent);
+  background: var(--color-primary-soft);
+  border: 1px solid var(--color-primary);
   font-size: 0.85rem;
   white-space: nowrap;
   color: var(--color-text);

@@ -64,7 +64,8 @@ export default function DashboardPage({ onNavigate, userName }) {
         </header>
 
         <div className={styles.top}>
-          {/* ── Today ── */}
+          <div className={styles.todayCol}>
+          {/* ── 1. Today ── */}
           <section className={styles.today} aria-labelledby="today-heading">
             <h2 id="today-heading" className={styles.todayLabel}>
               {wroteToday ? 'Write another piece' : 'Today’s writing'}
@@ -76,13 +77,41 @@ export default function DashboardPage({ onNavigate, userName }) {
               </Button>
               {weakest && (
                 <p className={styles.todayHint}>
-                  Focus on <strong>{weakest.label.toLowerCase()}</strong>, your lowest area right now.
+                  Focus this week: <strong>{weakest.label.toLowerCase()}</strong>.
+                  {weakest.change > 0 && <> You&apos;re improving (+{weakest.change}).</>}
                 </p>
               )}
             </div>
           </section>
 
-          {/* ── This week ── */}
+          {/* ── 2. Due today: spaced practice ── */}
+          {practiceCount !== null && (
+            <section className={styles.due} aria-labelledby="due-heading">
+              <div>
+                <h2 id="due-heading" className={styles.dueTitle}>
+                  Due today
+                </h2>
+                {practiceCount > 0 ? (
+                  <p className={styles.dueText}>
+                    <strong className={styles.dueCount}>{practiceCount}</strong>{' '}
+                    {practiceCount === 1 ? 'item to practise' : 'items to practise'}
+                  </p>
+                ) : (
+                  <p className={styles.dueText}>
+                    Nothing to practise yet. Write something and your mistakes become your practice.
+                  </p>
+                )}
+              </div>
+              {practiceCount > 0 && (
+                <Button variant="secondary" onClick={() => onNavigate('practice')}>
+                  Practise (5 min)
+                </Button>
+              )}
+            </section>
+          )}
+          </div>
+
+          {/* ── 3. This week ── */}
           <section className={styles.week} aria-labelledby="week-heading">
             <h2 id="week-heading" className={styles.sectionTitle}>
               This week
@@ -196,19 +225,6 @@ export default function DashboardPage({ onNavigate, userName }) {
               </button>
             )}
 
-            {practiceCount > 0 && (
-              <div className={styles.practice}>
-                <p>
-                  <strong>
-                    {practiceCount} {practiceCount === 1 ? 'item' : 'items'}
-                  </strong>{' '}
-                  {practiceCount === 1 ? 'is' : 'are'} due for practice today.
-                </p>
-                <Button variant="secondary" size="sm" onClick={() => onNavigate('practice')}>
-                  Practise now
-                </Button>
-              </div>
-            )}
           </section>
         </div>
       </div>
