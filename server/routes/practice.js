@@ -132,6 +132,7 @@ export function practiceState(userId) {
       count: e.count ?? 0,
       lastSeen: e.lastSeen ?? null,
       meaning: info?.meaning ?? null,
+      pos: info?.pos ?? null,
       sentence: e.sentence ?? (info ? exampleWithBlank(info.example, info.word) : null),
       fromYourWriting,
       stage: stateOf(e).stage,

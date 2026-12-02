@@ -1,0 +1,50 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bit {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  background: var(--c);
+  opacity: 0;
+  animation-name: fall;
+  animation-timing-function: cubic-bezier(.25, .6, .45, 1);
+  animation-fill-mode: forwards;
+}
+
+.piece {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.strip {
+  width: 5px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+@keyframes fall {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), 420px) rotate(var(--spin));
+  }
+}

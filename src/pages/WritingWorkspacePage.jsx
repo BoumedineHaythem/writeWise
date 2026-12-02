@@ -476,6 +476,11 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
                 <strong>{wordCount}</strong> {wordCount === 1 ? 'word' : 'words'}
                 {!unlocked && wordCount > 0 && <span> · {MIN_WORDS - wordCount} more before marking</span>}
                 {unlocked && !checkedAll && <span> · tick the checklist to mark it</span>}
+                {canSubmit && (
+                  <span className={styles.ready}>
+                    <span aria-hidden="true">✓</span> Ready to mark!
+                  </span>
+                )}
               </p>
               <Button
                 type="submit"
@@ -510,7 +515,10 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
               <section className={styles.railBlock}>
                 <h2 className={styles.railTitle}>Length</h2>
                 <div className={styles.meter} aria-hidden="true">
-                  <span className={styles.meterFill} style={{ width: `${progressPct}%` }} />
+                  <span
+                    className={[styles.meterFill, wordCount >= target ? styles.meterDone : ''].join(' ')}
+                    style={{ width: `${progressPct}%` }}
+                  />
                   <span className={styles.meterMin} style={{ left: `${minPct}%` }} title={`${MIN_WORDS} words needed for feedback`} />
                 </div>
                 <p className={styles.railText}>

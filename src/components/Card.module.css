@@ -1,11 +1,11 @@
-/* Scrivo card: a sheet of paper on the desk. Shadow in light mode, a thin border in dark mode. */
+/* Scrivo card: a chunky sheet with a soft edge underneath, like a tile you could pick up. */
 
 .card {
   background-color: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-lg);
   padding: var(--space-6);
-  box-shadow: var(--shadow-1);
+  box-shadow: 0 4px 0 var(--color-edge);
 }
 
 /* Highlighted block: tinted fill with a single accent bar */

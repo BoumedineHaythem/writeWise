@@ -62,7 +62,24 @@ export const MISSPELLINGS = Object.fromEntries(
   SPELLING_WORDS.flatMap((w) => w.misspellings.map((m) => [m, w.word]))
 );
 
-export const spellingInfo = (word) => SPELLING_WORDS.find((w) => w.word === word.toLowerCase());
+/** The kind of word each one is, shown as a hint in practice. */
+const WORD_TYPES = {
+  definitely: 'adverb', receive: 'verb', received: 'verb (past tense)', separate: 'adjective', separately: 'adverb',
+  necessary: 'adjective', occasion: 'noun', accommodate: 'verb', until: 'preposition', which: 'question word',
+  because: 'conjunction', believe: 'verb', friend: 'noun', government: 'noun', environment: 'noun', tomorrow: 'adverb',
+  beginning: 'noun', occurred: 'verb (past tense)', weird: 'adjective', their: 'possessive word', 'a lot': 'phrase',
+  really: 'adverb', finally: 'adverb', truly: 'adverb', argument: 'noun', calendar: 'noun', embarrass: 'verb',
+  existence: 'noun', forward: 'adverb', grammar: 'noun', independent: 'adjective', knowledge: 'noun', library: 'noun',
+  noticeable: 'adjective', pursue: 'verb', possession: 'noun', preferred: 'verb (past tense)', publicly: 'adverb',
+  successful: 'adjective', surprise: 'noun', writing: 'noun', different: 'adjective', interesting: 'adjective',
+  beautiful: 'adjective', coming: 'verb (-ing form)', address: 'noun', business: 'noun', disappear: 'verb',
+  immediately: 'adverb', probably: 'adverb', recommend: 'verb',
+};
+
+export const spellingInfo = (word) => {
+  const w = SPELLING_WORDS.find((x) => x.word === word.toLowerCase());
+  return w ? { ...w, pos: WORD_TYPES[w.word] ?? null } : undefined;
+};
 
 /** The starter list shown before someone has any mistakes of their own. */
 export const STARTER_WORDS = ['definitely', 'receive', 'separate', 'necessary', 'occasion', 'accommodate'];

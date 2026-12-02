@@ -98,7 +98,7 @@ export default function MyStoryPage({ courseId, onNavigate }) {
         {state && (
           <>
             {/* ── Length and the full draft ── */}
-            <section className={styles.full} aria-labelledby="full-heading">
+            <section className={styles.full} aria-labelledby="full-heading" data-reveal>
               <div className={styles.fullHead}>
                 <h2 id="full-heading" className={styles.sectionTitle}>
                   {story ? PIECE_LABEL[story.piece] : 'Your story'}
@@ -150,7 +150,7 @@ export default function MyStoryPage({ courseId, onNavigate }) {
 
             <div className={styles.layout}>
               {/* ── The pieces, in lesson order ── */}
-              <ol className={styles.pieces}>
+              <ol className={styles.pieces} data-reveal-children>
                 {parts.map((p) => (
                   <li key={p.piece} className={[styles.piece, p.text ? '' : styles.pieceEmpty].join(' ')}>
                     <div className={styles.pieceHead}>

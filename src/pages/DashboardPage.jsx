@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Button from '../components/Button';
 import LessonReview from '../components/LessonReview';
+import CountUp from '../components/CountUp';
 import useProgress, { formatDate } from '../hooks/useProgress';
 import { api } from '../api/client';
 import { mockWritingPrompts } from '../data/mockData';
@@ -57,9 +58,25 @@ export default function DashboardPage({ onNavigate, userName }) {
     <div className={styles.page}>
       <div className={['container', styles.inner].join(' ')}>
         <header className={styles.header}>
-          <h1 className={styles.title}>
-            {greeting()}, {userName || 'there'}
-          </h1>
+          <div className={styles.headRow}>
+            <h1 className={styles.title}>
+              {greeting()}, {userName || 'there'}
+            </h1>
+            {!loading && (
+              <p
+                className={[styles.streakBadge, totals.currentStreak > 0 ? styles.streakOn : ''].join(' ')}
+                aria-label={`${totals.currentStreak}-day streak`}
+              >
+                <span className={styles.flame} aria-hidden="true" />
+                <span className={styles.streakNum} aria-hidden="true">
+                  {totals.currentStreak}
+                </span>
+                <span className={styles.streakUnit} aria-hidden="true">
+                  {totals.currentStreak === 1 ? 'day' : 'days'}
+                </span>
+              </p>
+            )}
+          </div>
           {!loading && <p className={styles.sub}>{streakLine(totals.currentStreak, wroteToday, totals.restDayUsedThisWeek)}</p>}
           {error && (
             <p className={styles.error} role="alert">
@@ -142,9 +159,10 @@ export default function DashboardPage({ onNavigate, userName }) {
               This week
             </h2>
             <ol className={styles.days} aria-label="Writing in the last 7 days">
-              {days.map((d) => (
+              {days.map((d, i) => (
                 <li
                   key={d.date}
+                  style={{ '--i': i }}
                   className={[styles.day, d.sessions ? styles.dayDone : '', d.rest ? styles.dayRest : '', d.today ? styles.dayToday : ''].join(' ')}
                   aria-label={`${WEEKDAY(d.date)}${d.today ? ' (today)' : ''}: ${
                     d.sessions ? `${d.sessions} ${d.sessions === 1 ? 'session' : 'sessions'}` : d.rest ? 'rest day' : 'no writing'
@@ -170,7 +188,7 @@ export default function DashboardPage({ onNavigate, userName }) {
               </p>
               <div className={styles.goalBar} aria-hidden="true">
                 {Array.from({ length: weeklyGoal }, (_, i) => (
-                  <span key={i} className={i < sessionsThisWeek ? styles.goalFilled : ''} />
+                  <span key={i} className={i < sessionsThisWeek ? styles.goalFilled : ''} style={{ '--i': i }} />
                 ))}
               </div>
               {goalMet && <p className={styles.goalMet}>Goal reached this week.</p>}
@@ -179,15 +197,21 @@ export default function DashboardPage({ onNavigate, userName }) {
             <dl className={styles.stats}>
               <div>
                 <dt>Streak</dt>
-                <dd>{totals.currentStreak}</dd>
+                <dd>
+                  <CountUp value={totals.currentStreak} />
+                </dd>
               </div>
               <div>
                 <dt>Mastered</dt>
-                <dd>{totals.mastered ?? 0}</dd>
+                <dd>
+                  <CountUp value={totals.mastered ?? 0} />
+                </dd>
               </div>
               <div>
                 <dt>Words</dt>
-                <dd>{totals.totalWords.toLocaleString()}</dd>
+                <dd>
+                  <CountUp value={totals.totalWords} />
+                </dd>
               </div>
             </dl>
           </section>

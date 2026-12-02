@@ -22,7 +22,7 @@ export default function LearningLoop({ current }) {
         {LOOP_STEPS.map((s, i) => {
           const state = i < at ? 'done' : i === at ? 'current' : 'todo';
           return (
-            <li key={s.id} className={styles.step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+            <li key={s.id} className={styles.step} data-state={state} style={{ '--n': i }} aria-current={state === 'current' ? 'step' : undefined}>
               <span className={styles.dot} aria-hidden="true">
                 {state === 'done' ? (
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

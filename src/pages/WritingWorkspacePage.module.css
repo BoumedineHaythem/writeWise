@@ -119,6 +119,19 @@
   color: var(--color-text-muted);
 }
 
+.ready {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  font-weight: 700;
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) both;
+}
+
 .count strong {
   font-size: var(--font-size-lg);
   color: var(--color-text);
@@ -213,8 +226,8 @@
 
 .meter {
   position: relative;
-  height: 6px;
-  border-radius: 3px;
+  height: 12px;
+  border-radius: var(--radius-full);
   background: var(--color-surface-alt);
 }
 
@@ -223,7 +236,13 @@
   inset: 0 auto 0 0;
   border-radius: inherit;
   background: var(--color-primary);
-  transition: width var(--transition-base);
+  transition: width var(--dur-slow) var(--ease-bounce), background-color var(--dur-med) var(--ease);
+}
+
+/* target reached: the bar turns green and gives a little bounce */
+.meterDone {
+  background: var(--color-success);
+  animation: sv-pop var(--dur-slow) var(--ease-bounce);
 }
 
 /* tick where feedback unlocks */

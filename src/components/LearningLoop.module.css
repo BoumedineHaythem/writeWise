@@ -26,7 +26,7 @@
 .step + .step::before {
   content: '';
   position: absolute;
-  top: 0.875rem;
+  top: 0.95rem;
   right: calc(50% + 1.1rem);
   left: calc(-50% + 1.1rem);
   height: 2px;
@@ -41,8 +41,8 @@
 .dot {
   display: grid;
   place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  height: 2rem;
   border: 2px solid var(--color-border);
   border-radius: var(--radius-full);
   background: var(--color-surface);
@@ -77,4 +77,26 @@
   .label {
     font-size: var(--text-tiny);
   }
+}
+
+/* done steps pop as they are reached; the current one pulses gently */
+.step[data-state='done'] .dot {
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) both;
+  animation-delay: calc(var(--n, 0) * 60ms);
+}
+
+.step[data-state='current'] .dot {
+  box-shadow: 0 3px 0 var(--color-primary-edge);
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) both, loop-pulse 2.2s var(--ease) 600ms infinite;
+}
+
+.step + .step::before {
+  height: 3px;
+  border-radius: var(--radius-full);
+  transition: background-color var(--dur-slow) var(--ease);
+}
+
+@keyframes loop-pulse {
+  0%, 100% { outline: 0 solid color-mix(in srgb, var(--color-primary) 30%, transparent); outline-offset: 0; }
+  50% { outline: 6px solid color-mix(in srgb, var(--color-primary) 0%, transparent); outline-offset: 2px; }
 }

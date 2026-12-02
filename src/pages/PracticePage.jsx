@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Button from '../components/Button';
 import Card from '../components/Card';
+import Confetti from '../components/Confetti';
 import { useLearning } from '../context/LearningContext';
-import { maskWord } from '../data/learningData';
+import { maskWord, WORDS } from '../data/learningData';
 import { api } from '../api/client';
 import { isCorrectSentence } from '../utils/corrections';
 import styles from './PracticePage.module.css';
@@ -16,6 +17,38 @@ function formatDue(iso) {
     ? d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
     : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
+
+/**
+ * Hints for a missing word, easiest first: what kind of word it is and what it means,
+ * then its first letter and length. Falls back to the word bank when the item has no details.
+ */
+function hintsFor(item) {
+  const word = String(item.word || '');
+  const known = WORDS.find((w) => w.word.toLowerCase() === word.toLowerCase());
+  const pos = item.pos || known?.pos || null;
+  // a saved word already shows its meaning as the question, so don't repeat it
+  const meaning = item.kind === 'saved' ? null : item.meaning || known?.definition || null;
+  const about = pos || meaning ? { pos, meaning } : null;
+  const parts = word.trim().split(/\s+/);
+  const letters =
+    parts.length > 1
+      ? `It is ${parts.length} words. The first one starts with “${word[0]}”.`
+      : `It starts with “${word[0]}” and has ${word.length} letters.`;
+  return { about, letters, steps: (about ? 1 : 0) + (word ? 1 : 0) };
+}
+
+const PRAISE = ['Nice!', 'Spot on!', 'You got it!', 'Great job!', 'Brilliant!'];
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5 10 17.5 19 7" />
+  </svg>
+);
+const CrossIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7 7l10 10M17 7 7 17" />
+  </svg>
+);
 
 /** ●●○ — right on how many different days, out of the days needed to master it. */
 function MasteryDots({ stage = 0, of = 3 }) {
@@ -64,6 +97,7 @@ export default function PracticePage({ onNavigate }) {
       word: w.word.toLowerCase(),
       mistake: null,
       meaning: w.definition,
+      pos: w.pos,
       sentence: maskWord(w.example, w.word),
       kind: 'saved',
     })),
@@ -85,9 +119,13 @@ export default function PracticePage({ onNavigate }) {
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState(null); // null | 'correct' | 'wrong'
+  const [hintStep, setHintStep] = useState(0); // how many hints have been opened
+  const [hintsHidden, setHintsHidden] = useState(false); // opened hints can be tucked away again
   const [ownSentence, setOwnSentence] = useState('');
   const [ownCheck, setOwnCheck] = useState(null); // {ok, comment, corrected} | {error} | 'pending'
   const [score, setScore] = useState(0);
+  const [combo, setCombo] = useState(0); // right answers in a row this round
+  const [bestCombo, setBestCombo] = useState(0);
   const inputRef = useRef(null);
   const doneRef = useRef(null);
 
@@ -111,9 +149,13 @@ export default function PracticePage({ onNavigate }) {
     setIndex(0);
     setAnswer(liveWords[0]?.kind === 'grammar' ? liveWords[0].sentence : '');
     setResult(null);
+    setHintStep(0);
+    setHintsHidden(false);
     setOwnSentence('');
     setOwnCheck(null);
     setScore(0);
+    setCombo(0);
+    setBestCombo(0);
     setMode('practicing');
   };
 
@@ -125,7 +167,14 @@ export default function PracticePage({ onNavigate }) {
         ? isCorrectSentence(answer, current)
         : answer.trim().toLowerCase().replace(/\s+/g, ' ') === current.word;
     setResult(correct ? 'correct' : 'wrong');
-    if (correct) setScore((s) => s + 1);
+    if (correct) {
+      setScore((s) => s + 1);
+      const nextCombo = combo + 1;
+      setCombo(nextCombo);
+      setBestCombo((b) => Math.max(b, nextCombo));
+    } else {
+      setCombo(0);
+    }
     if (current.kind === 'spelling') results.current.push({ word: current.word, correct });
     if (current.kind === 'grammar') results.current.push({ word: current.id, correct });
   };
@@ -161,6 +210,8 @@ export default function PracticePage({ onNavigate }) {
     setIndex((i) => i + 1);
     setAnswer(next?.kind === 'grammar' ? next.sentence : '');
     setResult(null);
+    setHintStep(0);
+    setHintsHidden(false);
     setOwnSentence('');
     setOwnCheck(null);
   };
@@ -314,9 +365,27 @@ export default function PracticePage({ onNavigate }) {
           {/* ── Practicing: one word at a time ── */}
           {mode === 'practicing' && (
             <form onSubmit={handleCheck} noValidate>
-              <p className={styles.progress}>
-                {index + 1} of {total}
-              </p>
+              <div className={styles.progressRow}>
+                <div
+                  className={styles.track}
+                  role="progressbar"
+                  aria-label="Round progress"
+                  aria-valuemin={0}
+                  aria-valuemax={total}
+                  aria-valuenow={index + (result !== null ? 1 : 0)}
+                >
+                  <span className={styles.trackFill} style={{ width: `${((index + (result !== null ? 1 : 0)) / total) * 100}%` }} />
+                </div>
+                <span className={styles.counter}>
+                  {index + 1}/{total}
+                </span>
+              </div>
+              {combo >= 2 && (
+                <p key={combo} className={styles.combo}>
+                  <span className={styles.flame} aria-hidden="true" />
+                  {combo} in a row!
+                </p>
+              )}
 
               {current.kind === 'grammar' ? (
                 <div className={styles.grammar}>
@@ -330,7 +399,7 @@ export default function PracticePage({ onNavigate }) {
                   <textarea
                     id="practice-answer"
                     ref={inputRef}
-                    className={[styles.input, styles.textarea].join(' ')}
+                    className={[styles.input, styles.textarea, result === 'wrong' ? styles.shake : '', result === 'correct' ? styles.inputRight : ''].join(' ')}
                     value={answer}
                     onChange={(e) => setAnswer(e.target.value)}
                     disabled={result !== null}
@@ -340,14 +409,6 @@ export default function PracticePage({ onNavigate }) {
                     autoCorrect="off"
                     spellCheck={false}
                   />
-                  <div role="status" className={styles.feedback}>
-                    {result === 'correct' && <p className={styles.correct}>Correct! That follows the rule.</p>}
-                    {result === 'wrong' && (
-                      <p className={styles.wrong}>
-                        Not quite. One correct version: <strong>{current.expected}</strong>
-                      </p>
-                    )}
-                  </div>
                   {result !== null && (
                     <div className={styles.ownSentence}>
                       <p className={styles.grammarTask}>Now write a new sentence of your own using this rule (optional).</p>
@@ -388,13 +449,53 @@ export default function PracticePage({ onNavigate }) {
               <>
               <p className={styles.sentence}>
                 {before}
-                <span className={styles.blank}>
+                <span className={[styles.blank, result === 'correct' ? styles.blankRight : '', result === 'wrong' ? styles.blankWrong : ''].join(' ')}>
                   {result ? current.word : <span className="sr-only">blank</span>}
                 </span>
                 {after}
               </p>
-              {current.meaning && <p className={styles.meaning}>Meaning: {current.meaning}</p>}
+              {current.kind === 'saved' && current.meaning && <p className={styles.meaning}>Meaning: {current.meaning}</p>}
               {current.fromYourWriting && <p className={styles.meaning}>This sentence is from your own writing.</p>}
+
+              {(() => {
+                const h = hintsFor(current);
+                // after answering, always show what kind of word it is and what it means
+                const showAbout = h.about && ((hintStep >= 1 && !hintsHidden) || result !== null);
+                const showLetters = result === null && !hintsHidden && hintStep >= (h.about ? 2 : 1);
+                return (
+                  <div className={styles.hints} aria-live="polite">
+                    {showAbout && (
+                      <p className={styles.hint}>
+                        {h.about.pos && <span className={styles.pos}>{h.about.pos}</span>}
+                        {h.about.meaning}
+                      </p>
+                    )}
+                    {showLetters && <p className={styles.hint}>{h.letters}</p>}
+                    {result === null && (
+                      <div className={styles.hintActions}>
+                        {hintsHidden ? (
+                          <button type="button" className={styles.hintBtn} onClick={() => setHintsHidden(false)}>
+                            {hintStep === 1 ? 'Show the hint' : 'Show the hints'}
+                          </button>
+                        ) : (
+                          <>
+                            {hintStep < h.steps && (
+                              <button type="button" className={styles.hintBtn} onClick={() => setHintStep((n) => n + 1)}>
+                                {hintStep === 0 ? 'Show a hint' : 'Show another hint'}
+                              </button>
+                            )}
+                            {hintStep > 0 && (
+                              <button type="button" className={styles.hintQuiet} onClick={() => setHintsHidden(true)}>
+                                {hintStep === 1 ? 'Hide the hint' : 'Hide the hints'}
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <label htmlFor="practice-answer" className={styles.inputLabel}>
                 Type the missing word
@@ -402,7 +503,7 @@ export default function PracticePage({ onNavigate }) {
               <input
                 id="practice-answer"
                 ref={inputRef}
-                className={styles.input}
+                className={[styles.input, result === 'wrong' ? styles.shake : '', result === 'correct' ? styles.inputRight : ''].join(' ')}
                 type="text"
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
@@ -413,45 +514,82 @@ export default function PracticePage({ onNavigate }) {
                 spellCheck={false}
               />
 
-              <div role="status" className={styles.feedback}>
-                {result === 'correct' && (
-                  <p className={styles.correct}>Correct! Nice spelling.</p>
-                )}
-                {result === 'wrong' && (
-                  <p className={styles.wrong}>
-                    Not quite. The correct spelling is <strong>{current.word}</strong>.
-                  </p>
-                )}
-              </div>
               </>
               )}
 
-              <div className={styles.actions}>
-                {result === null ? (
-                  <Button type="submit" size="lg" disabled={!answer.trim()}>
+              {result === null ? (
+                <div className={styles.actions}>
+                  <Button type="submit" size="lg" disabled={!answer.trim()} className={styles.checkBtn}>
                     Check
                   </Button>
-                ) : (
-                  <Button type="button" size="lg" onClick={handleNext} autoFocus>
-                    {index + 1 >= total ? 'See my result' : 'Next'}
+                  <Button type="button" variant="ghost" onClick={backToOverview}>
+                    Stop practice
                   </Button>
-                )}
-                <Button type="button" variant="ghost" onClick={backToOverview}>
-                  Stop practice
-                </Button>
-              </div>
+                </div>
+              ) : (
+                <div className={[styles.banner, result === 'correct' ? styles.bannerRight : styles.bannerWrong].join(' ')}>
+                  <span className={styles.bannerIcon}>{result === 'correct' ? <CheckIcon /> : <CrossIcon />}</span>
+                  <div className={styles.bannerText} role="status">
+                    <p className={styles.bannerTitle}>{result === 'correct' ? PRAISE[index % PRAISE.length] : 'Not quite'}</p>
+                    <p>
+                      {current.kind === 'grammar' ? (
+                        result === 'correct' ? (
+                          'That follows the rule.'
+                        ) : (
+                          <>
+                            One correct version: <strong>{current.expected}</strong>
+                          </>
+                        )
+                      ) : result === 'correct' ? (
+                        'Spelled just right.'
+                      ) : (
+                        <>
+                          The correct spelling is <strong>{current.word}</strong>.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant={result === 'correct' ? 'success' : 'pen'}
+                    onClick={handleNext}
+                    autoFocus
+                    className={styles.bannerBtn}
+                  >
+                    {index + 1 >= total ? 'See my result' : 'Continue'}
+                  </Button>
+                </div>
+              )}
             </form>
           )}
 
           {/* ── Done ── */}
           {mode === 'done' && (
-            <div>
-              <h2 className={styles.cardTitle} ref={doneRef} tabIndex={-1}>
-                Practice complete
+            <div className={styles.done}>
+              {score > 0 && <Confetti />}
+              <div className={styles.trophy} aria-hidden="true">
+                <CheckIcon />
+              </div>
+              <h2 className={styles.doneTitle} ref={doneRef} tabIndex={-1}>
+                {score === total ? 'Perfect round!' : score >= total / 2 ? 'Round complete!' : 'Practice complete'}
               </h2>
-              <p className={styles.score}>
-                {score} of {total} correct
-              </p>
+              <ul className={[styles.doneStats, 'sv-stagger'].join(' ')}>
+                <li style={{ '--i': 1 }}>
+                  <span className={styles.statLabel}>Correct</span>
+                  <span className={styles.statValue}>
+                    {score}/{total}
+                  </span>
+                </li>
+                <li style={{ '--i': 2 }}>
+                  <span className={styles.statLabel}>Accuracy</span>
+                  <span className={styles.statValue}>{total ? Math.round((score / total) * 100) : 0}%</span>
+                </li>
+                <li style={{ '--i': 3 }}>
+                  <span className={styles.statLabel}>Best streak</span>
+                  <span className={styles.statValue}>{bestCombo}</span>
+                </li>
+              </ul>
               {saveError && <p className={styles.wrong} role="alert">{saveError}</p>}
               <p className={styles.cardText}>
                 {score === total

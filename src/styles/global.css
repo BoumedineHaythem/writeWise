@@ -146,3 +146,47 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* =============================================
+   Playful motion (all turned off by prefers-reduced-motion above)
+   ============================================= */
+@keyframes sv-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes sv-rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes sv-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sv-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes sv-bounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+  60% { transform: translateY(-4px); }
+}
+
+@keyframes sv-flicker {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50% { transform: scale(1.08) rotate(3deg); }
+}
+
+/* staggered entrance for lists and grids: set --i on each child */
+.sv-stagger > * {
+  animation: sv-rise var(--dur-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
