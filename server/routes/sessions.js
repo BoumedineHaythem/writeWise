@@ -10,7 +10,9 @@ import { analyzeWithGemini } from '../feedback/gemini.js';
 import { TYPES_FOR_AREA, TOP_COUNT, isCorrectFix, applyAttempts } from '../../src/utils/corrections.js';
 import { practiceState } from './practice.js';
 import { shareInfo } from './share.js';
-import { getCourse, getLesson } from '../../src/data/learningData.js';
+import { COURSES, getCourse, getLesson, lessonForIssue, finishedLessons } from '../../src/data/learningData.js';
+import { ISSUE_IDS, detectIssues, repeatedIssues } from '../../src/data/writingIssues.js';
+import { learningState } from './learning.js';
 
 /** Writing sessions: submit a piece of writing, get feedback, list history, see progress. */
 const router = Router();
@@ -42,6 +44,71 @@ export function rankCorrections(feedback, previousFeedback) {
     .sort((a, b) => b.score - a.score || a.i - b.i)
     .slice(0, TOP_COUNT)
     .map((x) => x.i);
+}
+
+/**
+ * When a problem a lesson teaches shows up in this piece and in recent ones ("keeps making"), the lesson to
+ * suggest under "Try this next time". `previous` is the feedback of earlier pieces, newest first.
+ */
+export function suggestLesson(issues, previous, userId) {
+  const { completed } = learningState(userId);
+  for (const rep of repeatedIssues(issues, previous.map((f) => f.issues || []))) {
+    const lesson = lessonForIssue(rep.id, completed);
+    if (lesson) return { issue: rep.id, issueLabel: rep.label, count: rep.count, of: rep.of, ...lesson };
+  }
+  return null;
+}
+
+/**
+ * Courses on the Progress page: progress per course, finished lessons (newest first) and the
+ * target-skill score of every piece written for a lesson, oldest first.
+ */
+export function lessonProgress(userId, rows) {
+  const { completed } = learningState(userId);
+  const finishedAt = Object.fromEntries(
+    db
+      .prepare('SELECT course_id, milestone_id, created_at FROM milestones WHERE user_id = ?')
+      .all(userId)
+      .map((m) => [`${m.course_id}/${m.milestone_id}`, m.created_at])
+  );
+  const courses = COURSES.filter((c) => !c.archived || (completed[c.id] || []).length).map((c) => ({
+    id: c.id,
+    title: c.title,
+    archived: Boolean(c.archived),
+    done: finishedLessons(c, completed).length,
+    total: c.lessons.length,
+  }));
+  const finished = COURSES.flatMap((c) =>
+    finishedLessons(c, completed).map((id) => ({
+      courseId: c.id,
+      courseTitle: c.title,
+      lessonId: id,
+      lessonTitle: getLesson(c.id, id).title,
+      finishedAt: finishedAt[`${c.id}/${id}`],
+    }))
+  ).sort((a, b) => String(b.finishedAt).localeCompare(String(a.finishedAt)));
+
+  const skills = new Map();
+  for (const r of rows) {
+    const lesson = r.course_id && getLesson(r.course_id, r.lesson_id);
+    const score = lesson ? JSON.parse(r.feedback_json).targetSkill?.score : null;
+    if (typeof score !== 'number') continue;
+    const key = `${r.course_id}/${r.lesson_id}`;
+    if (!skills.has(key)) {
+      skills.set(key, {
+        courseId: r.course_id,
+        courseTitle: getCourse(r.course_id).title,
+        lessonId: r.lesson_id,
+        lessonTitle: lesson.title,
+        skill: lesson.targetSkill.label,
+        points: [],
+      });
+    }
+    skills.get(key).points.push({ id: r.id, createdAt: r.created_at, score });
+  }
+  // most recently practised skills first
+  const skillList = [...skills.values()].sort((a, b) => b.points.at(-1).createdAt.localeCompare(a.points.at(-1).createdAt));
+  return { courses, finished, skills: skillList };
 }
 
 /** Store a plan only if the learner wrote something in it. */
@@ -137,6 +204,10 @@ router.post(
       .all(req.user.id)
       .map((r) => JSON.parse(r.feedback_json));
     feedback.topCorrections = rankCorrections(feedback, previous);
+    // problems a lesson teaches: the engine's, plus what the rules find (so it works without the AI)
+    feedback.issues = [...new Set([...(feedback.issues || []), ...detectIssues(body.text)])].filter((id) => ISSUE_IDS.includes(id));
+    const suggested = suggestLesson(feedback.issues, previous, req.user.id);
+    if (suggested) feedback.suggestedLesson = suggested;
 
     const { lastInsertRowid } = db
       .prepare(
@@ -346,7 +417,9 @@ router.get('/progress', (req, res) => {
   const tzOffset = Math.max(-840, Math.min(840, Number(req.query.tzOffset) || 0));
   const weeks = Math.min(26, Math.max(1, Number(req.query.weeks) || 6));
   const rows = db
-    .prepare('SELECT id, prompt, word_count, scores_json, feedback_json, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at, id')
+    .prepare(
+      'SELECT id, prompt, word_count, scores_json, feedback_json, course_id, lesson_id, created_at FROM writing_sessions WHERE user_id = ? ORDER BY created_at, id'
+    )
     .all(req.user.id);
 
   const today = dayNumber(new Date().toISOString(), tzOffset);
@@ -411,6 +484,7 @@ router.get('/progress', (req, res) => {
     weekly,
     focusAreas,
     ...writingHistory(rows),
+    lessons: lessonProgress(req.user.id, rows),
   });
 });
 

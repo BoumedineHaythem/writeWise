@@ -389,7 +389,7 @@ test('lesson writing: the target skill is looked up on the server and stored wit
   assert.deepEqual(s.lesson.targetSkill, { id: 'pick-organise-write', label: 'Following a plan: one main idea and 2-3 points' });
   assert.equal(s.lesson.lessonTitle, 'Plan in one minute');
   // the rules engine names the skill but does not invent a judgement on it
-  assert.deepEqual(s.feedback.targetSkill, { id: 'pick-organise-write', label: 'Following a plan: one main idea and 2-3 points', strength: null, improvement: null });
+  assert.deepEqual(s.feedback.targetSkill, { id: 'pick-organise-write', label: 'Following a plan: one main idea and 2-3 points', strength: null, improvement: null, score: null });
   assert.equal((await call('GET', `/sessions/${s.id}`, { token })).body.session.lesson.lessonId, 'plan');
   assert.equal((await call('GET', '/sessions', { token })).body.sessions[0].lesson.courseId, 'writing-from-prompts');
 
@@ -408,53 +408,181 @@ test('lesson skill prompt for the AI engines asks for the skill first', async ()
   assert.match(text, /"Using linking words"/);
   assert.match(text, /FIRST/);
   assert.match(text, /one strength and exactly one improvement/);
-  assert.deepEqual(skillFeedback({ id: 'x', label: 'L' }, '  Good.  ', ''), { id: 'x', label: 'L', strength: 'Good.', improvement: null });
+  assert.deepEqual(skillFeedback({ id: 'x', label: 'L' }, '  Good.  ', ''), { id: 'x', label: 'L', strength: 'Good.', improvement: null, score: null });
+  assert.equal(skillFeedback({ id: 'x', label: 'L' }, 'a', 'b', 104.4).score, 100);
+  assert.equal(skillFeedback({ id: 'x', label: 'L' }, 'a', 'b', 61.6).score, 62);
 });
 
-test('finished lessons come back for review 1, 3 and 7 days later', async () => {
+test('each recall question comes back 1, 3 and 7 days later and is learned after 3 right answers on different days', async () => {
   const token = (await call('POST', '/auth/signup', { body: { name: 'Rev', email: 'rev@example.com', password: 'password123', ...ADULT } })).body.token;
   const uid = db.prepare("SELECT id FROM users WHERE email = 'rev@example.com'").get().id;
-  const dueRow = () => db.prepare("SELECT stage, due_at FROM lesson_reviews WHERE user_id = ? AND lesson_id = 'plan'").get(uid);
-  const makeDue = () => db.prepare("UPDATE lesson_reviews SET due_at = '2000-01-01T00:00:00.000Z' WHERE user_id = ? AND lesson_id = 'plan'").run(uid);
-  const daysAhead = (iso) => Math.round((Date.parse(iso) - Date.now()) / 864e5);
+  const row = (i) =>
+    db.prepare("SELECT stage, due_at FROM lesson_question_reviews WHERE user_id = ? AND lesson_id = 'plan' AND question_index = ?").get(uid, i);
+  const makeDue = (i) =>
+    db.prepare("UPDATE lesson_question_reviews SET due_at = '2000-01-01T00:00:00.000Z' WHERE user_id = ? AND lesson_id = 'plan' AND question_index = ?").run(uid, i);
+  const daysAhead = (iso) => Math.round((Date.parse(iso) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5);
+  const answer = (index, a) => call('POST', '/learning/reviews', { token, body: { answers: [{ courseId: 'writing-from-prompts', lessonId: 'plan', index, answer: a }] } });
+  const plan = (await call('GET', '/courses/writing-from-prompts')).body.course.lessons.find((l) => l.id === 'plan');
+  const right = plan.remember.map((q) => q.answer);
 
   await call('PUT', '/learning/milestones/writing-from-prompts/plan', { token });
   let r = (await call('GET', '/learning/reviews', { token })).body;
-  assert.equal(r.due.length, 0);
-  assert.equal(daysAhead(r.nextDueAt), 1);
-  assert.equal((await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: [0, 1] } })).status, 409);
+  assert.deepEqual([r.dueCount, r.total, r.learned, r.toLearn], [0, 3, 0, 3]);
+  assert.equal(daysAhead(r.nextDueAt), 1, 'first review tomorrow');
+  assert.ok(r.nextDueAt.endsWith('T00:00:00.000Z'), 'due from the start of the day');
 
-  makeDue();
+  // answering before it is due changes nothing
+  let out = (await answer(0, right[0])).body;
+  assert.deepEqual([out.results[0].correct, out.results[0].counted, out.results[0].stage], [true, false, 0]);
+
+  makeDue(0);
+  makeDue(1);
   r = (await call('GET', '/learning/reviews', { token })).body;
-  assert.equal(r.due.length, 1);
+  assert.equal(r.dueCount, 2);
+  assert.deepEqual(r.due.map((d) => d.index), [0, 1]);
   assert.equal(r.due[0].lessonTitle, 'Plan in one minute');
-  assert.equal(r.due[0].questions.length, 3);
-  const right = r.due[0].questions.map((q) => q.answer);
+  assert.equal(r.due[0].question.question, plan.remember[0].question);
 
-  // a wrong answer keeps the step and brings it back tomorrow
-  let out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right.map((a, i) => (i === 1 ? a + 1 : a)) } })).body;
-  assert.deepEqual([out.result.passed, out.result.correct, out.result.stage], [false, 2, 0]);
-  assert.equal(daysAhead(dueRow().due_at), 1);
+  // one session with both: question 0 right, question 1 wrong
+  out = (
+    await call('POST', '/learning/reviews', {
+      token,
+      body: {
+        answers: [
+          { courseId: 'writing-from-prompts', lessonId: 'plan', index: 0, answer: right[0] },
+          { courseId: 'writing-from-prompts', lessonId: 'plan', index: 1, answer: right[1] + 1 },
+        ],
+      },
+    })
+  ).body;
+  assert.deepEqual(out.results.map((x) => [x.correct, x.counted, x.stage]), [[true, true, 1], [false, false, 0]]);
+  assert.equal(daysAhead(row(0).due_at), 3, 'next gap: 3 days');
+  assert.equal(daysAhead(row(1).due_at), 1, 'a wrong answer comes back tomorrow');
+  assert.equal(out.dueCount, 0);
 
-  for (const [stage, gap] of [[1, 3], [2, 7]]) {
-    makeDue();
-    out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right } })).body;
-    assert.equal(out.result.passed, true);
-    assert.equal(out.result.stage, stage);
-    assert.equal(daysAhead(dueRow().due_at), gap);
-  }
-  makeDue();
-  out = (await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right } })).body;
-  assert.equal(out.result.stage, 3);
-  assert.equal(out.result.dueAt, null);
-  assert.equal(out.completed, 1);
-  assert.equal((await call('POST', '/learning/reviews/writing-from-prompts/plan', { token, body: { answers: right } })).status, 404);
+  // a second right answer the same day does not count: it is not due again yet
+  out = (await answer(0, right[0])).body;
+  assert.deepEqual([out.results[0].counted, row(0).stage], [false, 1]);
 
-  // un-ticking a lesson removes its reviews; importing old progress schedules them
+  // the 2nd and 3rd counted answers, each on its due day
+  makeDue(0);
+  out = (await answer(0, right[0])).body;
+  assert.deepEqual([out.results[0].stage, daysAhead(row(0).due_at)], [2, 7]);
+  makeDue(0);
+  out = (await answer(0, right[0])).body;
+  assert.deepEqual([out.results[0].stage, out.results[0].learned, row(0).due_at], [3, true, null]);
+  assert.equal(out.learned, 1);
+
+  // a wrong answer moves a question back a step
+  makeDue(1);
+  await answer(1, right[1]);
+  assert.equal(row(1).stage, 1);
+  makeDue(1);
+  out = (await answer(1, right[1] + 1)).body;
+  assert.deepEqual([row(1).stage, daysAhead(row(1).due_at)], [0, 1]);
+
+  assert.equal((await answer(9, 0)).status, 404);
+  assert.equal((await call('POST', '/learning/reviews', { token, body: { answers: [] } })).status, 400);
+
+  // un-ticking a lesson removes its questions; importing progress schedules them again
   await call('DELETE', '/learning/milestones/writing-from-prompts/plan', { token });
-  assert.equal(dueRow(), undefined);
+  assert.equal(row(0), undefined);
   await call('POST', '/learning/import', { token, body: { completed: { 'writing-from-prompts': ['plan', 'nope'] } } });
-  assert.equal(dueRow().stage, 0);
+  assert.equal(row(2).stage, 0);
+});
+
+test('questions from several lessons are due together, and other learners never see them', async () => {
+  const signup = async (email) => (await call('POST', '/auth/signup', { body: { name: 'Q', email, password: 'password123', ...ADULT } })).body.token;
+  const token = await signup('mix@example.com');
+  const other = await signup('mix-other@example.com');
+  await call('PUT', '/learning/milestones/writing-emails/subject', { token });
+  await call('PUT', '/learning/milestones/short-story/dialogue', { token });
+  db.prepare("UPDATE lesson_question_reviews SET due_at = '2000-01-01T00:00:00.000Z' WHERE user_id = (SELECT id FROM users WHERE email = 'mix@example.com')").run();
+  const r = (await call('GET', '/learning/reviews', { token })).body;
+  assert.equal(r.dueCount, 2 + 3);
+  assert.deepEqual([...new Set(r.due.map((d) => d.lessonId))].sort(), ['dialogue', 'subject']);
+  assert.equal((await call('GET', '/learning/reviews', { token: other })).body.dueCount, 0);
+  const answers = r.due.map((d) => ({ courseId: d.courseId, lessonId: d.lessonId, index: d.index, answer: 0 }));
+  assert.equal((await call('POST', '/learning/reviews', { token: other, body: { answers } })).status, 404);
+});
+
+test('old whole-lesson reviews are carried over to each of the lesson\'s questions', async () => {
+  const token = (await call('POST', '/auth/signup', { body: { name: 'Old', email: 'old@example.com', password: 'password123', ...ADULT } })).body.token;
+  const uid = db.prepare("SELECT id FROM users WHERE email = 'old@example.com'").get().id;
+  db.prepare("INSERT INTO lesson_reviews (user_id, course_id, lesson_id, stage, due_at) VALUES (?, 'writing-emails', 'tone', 2, '2000-01-01T00:00:00.000Z')").run(uid);
+  db.prepare("INSERT INTO lesson_reviews (user_id, course_id, lesson_id, stage, due_at) VALUES (?, 'writing-emails', 'close', 3, NULL)").run(uid);
+  const { carryOverLessonReviews } = await import('./routes/learning.js');
+  carryOverLessonReviews();
+  carryOverLessonReviews(); // safe to run twice
+  const r = (await call('GET', '/learning/reviews', { token })).body;
+  assert.deepEqual(r.due.map((d) => [d.lessonId, d.stage]), [['tone', 2], ['tone', 2]]);
+  assert.deepEqual([r.learned, r.total], [2, 4]);
+});
+
+test('a problem that keeps coming back suggests the lesson that teaches it', async () => {
+  const token = (await call('POST', '/auth/signup', { body: { name: 'Sug', email: 'sug@example.com', password: 'password123', ...ADULT } })).body.token;
+  const dialogue = '"Where were you"? he asked. "At the shop." She said. "I don\'t know" he said. ' + SAMPLE;
+  const write = (text) => call('POST', '/sessions', { token, body: { prompt: 'p', text } });
+
+  let fb = (await write(dialogue)).body.session.feedback;
+  assert.ok(fb.issues.includes('dialogue-punctuation'));
+  assert.equal(fb.suggestedLesson, undefined, 'once is not a pattern');
+
+  fb = (await write(SAMPLE)).body.session.feedback;
+  assert.equal(fb.suggestedLesson, undefined, 'not in this piece');
+
+  fb = (await write(dialogue)).body.session.feedback;
+  assert.deepEqual(
+    { ...fb.suggestedLesson },
+    {
+      issue: 'dialogue-punctuation',
+      issueLabel: 'dialogue punctuation',
+      count: 2,
+      of: 3,
+      courseId: 'writing-scenarios',
+      courseTitle: 'Writing scenes and scenarios',
+      lessonId: 'dialogue',
+      lessonTitle: 'Dialogue that sounds real',
+      finished: false,
+    }
+  );
+
+  // a finished lesson gives way to one that is not finished yet
+  await call('PUT', '/learning/milestones/writing-scenarios/dialogue', { token });
+  fb = (await write(dialogue)).body.session.feedback;
+  assert.deepEqual([fb.suggestedLesson.courseId, fb.suggestedLesson.lessonId, fb.suggestedLesson.count], ['short-story', 'dialogue', 3]);
+  // and the suggestion is kept with the piece
+  const id = (await call('GET', '/sessions', { token })).body.sessions[0].id;
+  assert.equal((await call('GET', `/sessions/${id}`, { token })).body.session.feedback.suggestedLesson.lessonId, 'dialogue');
+});
+
+test('progress lists finished lessons and each lesson skill score over time', async () => {
+  const token = (await call('POST', '/auth/signup', { body: { name: 'Pro', email: 'pro@example.com', password: 'password123', ...ADULT } })).body.token;
+  const uid = db.prepare("SELECT id FROM users WHERE email = 'pro@example.com'").get().id;
+  await call('PUT', '/learning/milestones/writing-from-prompts/read', { token });
+  await call('PUT', '/learning/milestones/writing-a-novel/premise', { token }); // archived, still shown because it has progress
+  db.prepare("INSERT INTO milestones (user_id, course_id, milestone_id) VALUES (?, 'writing-from-prompts', 'draft')").run(uid); // retired lesson
+
+  const lesson = { courseId: 'writing-from-prompts', lessonId: 'paragraph' };
+  for (const score of [55, 70]) {
+    const s = (await call('POST', '/sessions', { token, body: { prompt: 'p', text: SAMPLE, lesson } })).body.session;
+    // the rules engine gives no skill score; set one as the AI would
+    const fb = JSON.parse(db.prepare('SELECT feedback_json FROM writing_sessions WHERE id = ?').get(s.id).feedback_json);
+    fb.targetSkill.score = score;
+    db.prepare('UPDATE writing_sessions SET feedback_json = ? WHERE id = ?').run(JSON.stringify(fb), s.id);
+  }
+  await call('POST', '/sessions', { token, body: { prompt: 'p', text: SAMPLE, lesson: { courseId: 'writing-emails', lessonId: 'tone' } } }); // no score
+
+  const { lessons } = (await call('GET', '/progress', { token })).body;
+  const prompts = lessons.courses.find((c) => c.id === 'writing-from-prompts');
+  assert.deepEqual([prompts.done, prompts.total], [1, 5], 'the retired lesson is not counted');
+  assert.ok(lessons.courses.find((c) => c.id === 'writing-a-novel').archived);
+  assert.ok(!lessons.courses.some((c) => c.id === 'writing-a-novel' && c.done === 0));
+  assert.deepEqual(lessons.finished.map((f) => f.lessonId).sort(), ['premise', 'read']);
+  assert.ok(lessons.finished.every((f) => f.finishedAt && f.lessonTitle));
+  assert.equal(lessons.skills.length, 1);
+  assert.equal(lessons.skills[0].skill, 'A paragraph with a topic sentence, supporting details and a closing sentence');
+  assert.deepEqual(lessons.skills[0].points.map((p) => p.score), [55, 70]);
 });
 
 test('My story: the latest piece for each story lesson, in lesson order, only your own', async () => {

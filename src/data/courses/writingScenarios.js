@@ -68,6 +68,7 @@ export default {
       title: 'Give characters a goal',
       minutes: 10,
       targetSkill: { id: 'goal-and-obstacle', label: 'Driving a scene with a character goal and an obstacle' },
+      teaches: ['telling-not-showing'],
       goal: 'By the end you can give a character a clear goal and an obstacle, and show their feelings through actions.',
       learn: {
         text:
@@ -123,6 +124,7 @@ export default {
       title: 'Dialogue that sounds real',
       minutes: 12,
       targetSkill: { id: 'natural-dialogue', label: 'Writing natural, correctly punctuated dialogue' },
+      teaches: ['dialogue-punctuation'],
       goal: 'By the end you can write short, natural dialogue with correct punctuation and a new line for each speaker.',
       learn: {
         text:

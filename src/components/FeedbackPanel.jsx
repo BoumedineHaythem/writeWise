@@ -195,6 +195,28 @@ export default function FeedbackPanel({
       <section className={styles.next} data-anim="fb-item">
         <h3 className={styles.sectionTitle}>Try this next time</h3>
         <p>{feedback.nextStep}</p>
+        {/* a problem that keeps coming back, and the lesson that teaches it */}
+        {feedback.suggestedLesson && (
+          <div className={styles.suggest}>
+            <p>
+              <strong>{feedback.suggestedLesson.issueLabel[0].toUpperCase() + feedback.suggestedLesson.issueLabel.slice(1)}</strong> came up in{' '}
+              {feedback.suggestedLesson.count} of your last {feedback.suggestedLesson.of} pieces. The lesson{' '}
+              <em>{feedback.suggestedLesson.lessonTitle}</em> ({feedback.suggestedLesson.courseTitle}) practises exactly this
+              {feedback.suggestedLesson.finished ? '. You have done it before: a second look will help.' : '.'}
+            </p>
+            {onNavigate && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  onNavigate('course', { courseId: feedback.suggestedLesson.courseId, lessonId: feedback.suggestedLesson.lessonId })
+                }
+              >
+                Open the lesson
+              </Button>
+            )}
+          </div>
+        )}
       </section>
 
       {/* ── The corrections that matter most ── */}

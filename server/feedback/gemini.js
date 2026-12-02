@@ -1,5 +1,6 @@
 import { generateJson } from '../ai/gemini.js';
-import { FOCUS_AREAS, analyzeWriting, skillFeedback, skillInstructions } from './analyze.js';
+import { FOCUS_AREAS, analyzeWriting, skillFeedback, skillInstructions, issueInstructions } from './analyze.js';
+import { ISSUE_IDS } from '../../src/data/writingIssues.js';
 import { GRAMMAR_RULE_IDS } from '../../src/data/grammarRules.js';
 
 const AREA_IDS = FOCUS_AREAS.map((a) => a.id);
@@ -45,6 +46,7 @@ const SCHEMA = {
     improvedVersion: { type: 'string', description: 'The whole text rewritten correctly and naturally, keeping the writer’s ideas and level' },
     focusArea: { type: 'string', enum: AREA_IDS },
     nextStep: { type: 'string' },
+    issues: { type: 'array', items: { type: 'string', enum: ISSUE_IDS }, description: 'Lesson-teachable problems clearly present' },
   },
   required: ['level', 'overallComment', 'strengths', 'observations', 'corrections', 'improvedVersion', 'focusArea', 'nextStep'],
 };
@@ -55,8 +57,9 @@ const SKILL_SCHEMA = {
   properties: {
     strength: { type: 'string', description: 'One specific thing the learner did well on the target skill, quoting their words' },
     improvement: { type: 'string', description: 'One specific, actionable improvement on the target skill, quoting their words' },
+    score: { type: 'integer', minimum: 0, maximum: 100, description: 'How well this piece uses the target skill' },
   },
-  required: ['strength', 'improvement'],
+  required: ['strength', 'improvement', 'score'],
 };
 
 const SYSTEM = `You are a warm, encouraging writing coach for English learners using Scrivo.
@@ -99,7 +102,7 @@ export async function analyzeWithGemini(text, prompt, { targetSkill = null } = {
     ? { ...SCHEMA, properties: { ...SCHEMA.properties, targetSkill: SKILL_SCHEMA }, required: ['targetSkill', ...SCHEMA.required] }
     : SCHEMA;
   const out = await generateJson({
-    system: targetSkill ? SYSTEM + skillInstructions(targetSkill) : SYSTEM,
+    system: SYSTEM + issueInstructions() + (targetSkill ? skillInstructions(targetSkill) : ''),
     schema,
     temperature: 0.3,
     prompt: `Prompt the learner answered:\n<prompt>${prompt}</prompt>\n\nTheir writing:\n<writing>\n${text}\n</writing>`,
@@ -139,6 +142,9 @@ export async function analyzeWithGemini(text, prompt, { targetSkill = null } = {
     scores: Object.fromEntries(observations.map((o) => [o.id, o.score])),
     focusArea: AREA_IDS.includes(out.focusArea) ? out.focusArea : observations.slice().sort((a, b) => a.score - b.score)[0].id,
     nextStep: out.nextStep,
-    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, out.targetSkill?.strength, out.targetSkill?.improvement) } : {}),
+    issues: (out.issues || []).filter((id) => ISSUE_IDS.includes(id)),
+    ...(targetSkill
+      ? { targetSkill: skillFeedback(targetSkill, out.targetSkill?.strength, out.targetSkill?.improvement, out.targetSkill?.score) }
+      : {}),
   };
 }

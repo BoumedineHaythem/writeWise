@@ -2,7 +2,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { config } from '../config.js';
-import { FOCUS_AREAS, skillFeedback, skillInstructions } from './analyze.js';
+import { FOCUS_AREAS, skillFeedback, skillInstructions, issueInstructions } from './analyze.js';
+import { ISSUE_IDS } from '../../src/data/writingIssues.js';
 
 /**
  * Optional AI feedback through the Claude API. Enabled with AI_FEEDBACK=1; the
@@ -24,10 +25,11 @@ const FeedbackSchema = z.object({
   mistakes: z.array(z.object({ mistake: z.string(), word: z.string() })),
   focusArea: AreaId,
   nextStep: z.string(),
+  issues: z.array(z.enum(ISSUE_IDS)),
 });
 
 const SkillFeedbackSchema = FeedbackSchema.extend({
-  targetSkill: z.object({ strength: z.string(), improvement: z.string() }),
+  targetSkill: z.object({ strength: z.string(), improvement: z.string(), score: z.number().int() }),
 });
 
 const SYSTEM = `You are a warm, encouraging writing coach for English learners using Scrivo.
@@ -49,7 +51,7 @@ export async function analyzeWithClaude(text, prompt, { targetSkill = null } = {
   const response = await getClient().messages.parse({
     model: config.aiModel,
     max_tokens: 4000,
-    system: targetSkill ? SYSTEM + skillInstructions(targetSkill) : SYSTEM,
+    system: SYSTEM + issueInstructions() + (targetSkill ? skillInstructions(targetSkill) : ''),
     output_config: { effort: 'low', format: zodOutputFormat(targetSkill ? SkillFeedbackSchema : FeedbackSchema) },
     messages: [
       {
@@ -83,6 +85,9 @@ export async function analyzeWithClaude(text, prompt, { targetSkill = null } = {
     scores: Object.fromEntries(observations.map((o) => [o.id, o.score])),
     focusArea: out.focusArea,
     nextStep: out.nextStep,
-    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, out.targetSkill?.strength, out.targetSkill?.improvement) } : {}),
+    issues: out.issues ?? [],
+    ...(targetSkill
+      ? { targetSkill: skillFeedback(targetSkill, out.targetSkill?.strength, out.targetSkill?.improvement, out.targetSkill?.score) }
+      : {}),
   };
 }

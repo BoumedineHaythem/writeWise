@@ -14,6 +14,7 @@ const EMPTY = {
   level: { typical: null, recent: [], needed: 3 },
   focusAreas: mockFocusAreas.map((a) => ({ ...a, progress: 0 })),
   sessions: [],
+  lessons: { courses: [], finished: [], skills: [] },
 };
 
 export const formatDate = (iso) =>

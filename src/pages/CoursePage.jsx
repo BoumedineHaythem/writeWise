@@ -96,7 +96,7 @@ function partContent(id, lesson, { course, onNavigate, done }) {
   }
 }
 
-export default function CoursePage({ courseId, onNavigate }) {
+export default function CoursePage({ courseId, lessonId = null, onNavigate }) {
   const course = getCourse(courseId);
   const { completed, toggleMilestone } = useLearning();
   const root = useRef(null);
@@ -107,7 +107,9 @@ export default function CoursePage({ courseId, onNavigate }) {
 
   const done = course ? finishedLessons(course, completed) : [];
   const firstOpen = course ? course.lessons.find((l) => !done.includes(l.id)) || course.lessons[0] : null;
-  const [activeId, setActiveId] = useState(firstOpen ? firstOpen.id : null);
+  // open the lesson asked for (e.g. suggested by the feedback), else the first one not finished
+  const asked = course?.lessons.find((l) => l.id === lessonId);
+  const [activeId, setActiveId] = useState(asked?.id ?? firstOpen?.id ?? null);
 
   useEntrance(root, [courseId]);
 

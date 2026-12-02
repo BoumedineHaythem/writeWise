@@ -113,6 +113,7 @@ export default {
       title: "Show, don't tell",
       minutes: 12,
       targetSkill: { id: 'show-dont-tell', label: 'Showing emotions and traits through actions and details' },
+      teaches: ['telling-not-showing'],
       goal: 'By the end you can turn a telling sentence like "She was angry" into actions and details that let the reader feel it.',
       learn: {
         text:
@@ -305,6 +306,7 @@ export default {
       title: 'Dialogue that works',
       minutes: 14,
       targetSkill: { id: 'story-dialogue', label: 'Punctuating dialogue correctly and making speech reveal character' },
+      teaches: ['dialogue-punctuation'],
       goal: 'By the end you can punctuate dialogue correctly in English and write lines that show who your characters are.',
       learn: {
         text:
@@ -586,6 +588,7 @@ export default {
       title: 'Revise like a writer',
       minutes: 25,
       targetSkill: { id: 'story-revision', label: 'Revising a story: clear goal, showing, dialogue punctuation and consistent tense' },
+      teaches: ['tense-shift'],
       goal: 'By the end you can revise your story with a writer\'s checklist and improve it before you ask for feedback.',
       learn: {
         text:

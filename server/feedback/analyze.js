@@ -6,6 +6,7 @@
  */
 
 import { MISSPELLINGS } from './spelling.js';
+import { WRITING_ISSUES, detectIssues } from '../../src/data/writingIssues.js';
 
 export const FOCUS_AREAS = [
   { id: 'grammar', label: 'Grammar' },
@@ -252,21 +253,24 @@ export function analyzeWriting(text, prompt = '', { targetSkill = null } = {}) {
     focusArea: weakest,
     nextStep: NEXT_STEPS[weakest],
     // The rules cannot judge a lesson skill, so they say so instead of guessing.
-    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, null, null) } : {}),
+    issues: detectIssues(clean), // problems a lesson teaches (see writingIssues.js)
+    ...(targetSkill ? { targetSkill: skillFeedback(targetSkill, null, null, null) } : {}),
   };
 }
 
 /**
  * Feedback on a lesson's target skill, shown before the general corrections.
- * strength / improvement are null when the engine could not judge the skill (the built-in rules).
+ * strength / improvement / score are null when the engine could not judge the skill (the built-in rules).
+ * score (0-100) is how well the piece uses the skill; the Progress page charts it per lesson.
  */
-export function skillFeedback(targetSkill, strength, improvement) {
+export function skillFeedback(targetSkill, strength, improvement, score = null) {
   const has = (s) => typeof s === 'string' && s.trim().length > 0;
   return {
     id: targetSkill.id,
     label: targetSkill.label,
     strength: has(strength) ? strength.trim() : null,
     improvement: has(improvement) ? improvement.trim() : null,
+    score: Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null,
   };
 }
 
@@ -275,6 +279,14 @@ export function skillInstructions(targetSkill) {
   return `
 
 This piece was written for a lesson. Its target skill is: "${targetSkill.label}".
-- targetSkill: comment on this skill FIRST and only on this skill: exactly one strength and exactly one improvement, each 1-2 sentences, quoting the learner's words. If the skill is barely used, say so kindly in the improvement and show how to use it.
+- targetSkill: comment on this skill FIRST and only on this skill: exactly one strength and exactly one improvement, each 1-2 sentences, quoting the learner's words. If the skill is barely used, say so kindly in the improvement and show how to use it. score: 0-100 for how well this piece uses the skill (50 = partly, 80+ = used well).
 - overallComment should mention the target skill before anything else; corrections stay general as usual.`;
 }
+
+/** System prompt lines asking for the writing problems a lesson teaches (used by the Gemini and Claude engines). */
+export function issueInstructions() {
+  return `
+- issues: list only the problems below that are clearly present in this piece (an empty list is fine). Use the ids exactly:
+${WRITING_ISSUES.map((i) => `  ${i.id}: ${i.label}`).join('\n')}`;
+}
+

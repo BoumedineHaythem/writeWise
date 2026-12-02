@@ -67,6 +67,7 @@ export default {
       title: 'One purpose, short paragraphs',
       minutes: 10,
       targetSkill: { id: 'email-purpose-first', label: 'Stating the purpose early and ending with a clear request' },
+      teaches: ['email-purpose-unclear'],
       goal: 'By the end you can put the purpose of an email in its first two lines and end the body with a clear request.',
       learn: {
         text:

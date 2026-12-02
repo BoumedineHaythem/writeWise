@@ -13,7 +13,8 @@ import {
   reviewDueAt,
   countWords,
 } from '../src/data/lessonModel.js';
-import { COURSES, getCourse, getLesson, courseMinutes, finishedLessons } from '../src/data/learningData.js';
+import { COURSES, getCourse, getLesson, courseMinutes, finishedLessons, lessonForIssue } from '../src/data/learningData.js';
+import { ISSUE_IDS as WRITING_ISSUE_IDS } from '../src/data/writingIssues.js';
 import { exercisesOf, markTokens, checkMark, STORY_PIECES, MAX_EXERCISES } from '../src/data/lessonModel.js';
 import { storyStartBlocks, PIECE_HEADINGS } from '../src/utils/storyBlocks.js';
 
@@ -215,11 +216,11 @@ test('isCorrectOrder only accepts the stored order', () => {
   assert.ok(!isCorrectOrder(ex, ['a', 'b']));
 });
 
-test('reviews are due 1, then 3, then 7 days later, then stop', () => {
-  const from = '2026-01-01T10:00:00.000Z';
-  assert.equal(reviewDueAt(0, from), '2026-01-02T10:00:00.000Z');
-  assert.equal(reviewDueAt(1, from), '2026-01-04T10:00:00.000Z');
-  assert.equal(reviewDueAt(2, from), '2026-01-08T10:00:00.000Z');
+test('reviews are due from the start of the day 1, then 3, then 7 days later, then stop', () => {
+  const from = '2026-01-01T22:30:00.000Z';
+  assert.equal(reviewDueAt(0, from), '2026-01-02T00:00:00.000Z');
+  assert.equal(reviewDueAt(1, from), '2026-01-04T00:00:00.000Z');
+  assert.equal(reviewDueAt(2, from), '2026-01-08T00:00:00.000Z');
   assert.equal(reviewDueAt(3, from), null);
 });
 
@@ -350,3 +351,56 @@ test('storyStartBlocks: lesson 7 gets the newest of the draft and the revised st
   assert.deepEqual(storyStartBlocks('draft', []), []);
   assert.deepEqual(storyStartBlocks('pieces', []), []);
 });
+
+// ── Writing problems and the lessons that teach them ──
+
+test('detectIssues finds dialogue punctuation mistakes and leaves correct dialogue alone', async () => {
+  const { detectIssues } = await import('../src/data/writingIssues.js');
+  for (const wrong of ['"I don\'t know" she said.', '"Where were you"? he asked.', '"Close the door." She said.', '"Wait!", he shouted.', '“Hello”, she said.']) {
+    assert.deepEqual(detectIssues(wrong), ['dialogue-punctuation'], wrong);
+  }
+  assert.deepEqual(detectIssues('"I don\'t know," she said. "Where?" he asked. "Wait!" he shouted.'), []);
+});
+
+test('detectIssues finds choppy sentences and missing linking words in prose', async () => {
+  const { detectIssues } = await import('../src/data/writingIssues.js');
+  assert.deepEqual(detectIssues('I went out. It rained. I sat down. I ate. I slept. I woke up.'), ['short-choppy-sentences', 'few-linking-words']);
+  const linked =
+    'I went out early because the sun was shining over the hills. It started to rain later, so I sat down in a small cafe. ' +
+    'When the rain stopped, I walked back along the river, which was full and fast. After lunch I slept for an hour. ' +
+    'Then I woke up and read my book until dinner time came. Finally, I called my sister to tell her about the day.';
+  assert.deepEqual(detectIssues(linked), []);
+  assert.deepEqual(detectIssues('Too short. Only two.'), []);
+});
+
+test('repeatedIssues needs the problem in this piece and in at least one of the last four', async () => {
+  const { repeatedIssues } = await import('../src/data/writingIssues.js');
+  assert.deepEqual(repeatedIssues(['tense-shift'], [[], []]), []);
+  assert.deepEqual(repeatedIssues([], [['tense-shift'], ['tense-shift']]), []);
+  const r = repeatedIssues(['tense-shift', 'off-task', 'made-up'], [['off-task'], [], ['tense-shift', 'off-task'], [], ['off-task']]);
+  assert.deepEqual(r.map((x) => [x.id, x.count, x.of]), [['off-task', 3, 5], ['tense-shift', 2, 5]]);
+});
+
+test('every problem is taught by a lesson, and lessonForIssue prefers one not finished', () => {
+  const ISSUE_IDS = WRITING_ISSUE_IDS;
+  for (const id of ISSUE_IDS) assert.ok(lessonForIssue(id), `no lesson teaches ${id}`);
+  assert.deepEqual(lessonForIssue('missing-topic-sentence'), {
+    courseId: 'writing-from-prompts',
+    courseTitle: 'Writing from prompts',
+    lessonId: 'paragraph',
+    lessonTitle: 'Build a strong paragraph',
+    finished: false,
+  });
+  const next = lessonForIssue('missing-topic-sentence', { 'writing-from-prompts': ['paragraph'] });
+  assert.deepEqual([next.courseId, next.lessonId], ['opinion-paragraph', 'topic-sentence']);
+  const all = { 'writing-from-prompts': ['paragraph'], 'opinion-paragraph': ['topic-sentence'], 'exam-essay': ['paragraphs'] };
+  assert.deepEqual([lessonForIssue('missing-topic-sentence', all).lessonId, lessonForIssue('missing-topic-sentence', all).finished], ['paragraph', true]);
+  assert.equal(lessonForIssue('not-a-problem'), null);
+});
+
+test('validation rejects a lesson that teaches an unknown problem', () => {
+  const lesson = structuredClone(getLesson('writing-from-prompts', 'paragraph'));
+  lesson.teaches = ['made-up'];
+  assert.ok(validateLesson(lesson).some((p) => p.includes('unknown writing issue')));
+});
+

@@ -117,6 +117,21 @@ db.exec(`
     created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (user_id, course_id, lesson_id)
   );
+
+  -- Spaced review of each recall question of a finished lesson (replaces lesson_reviews, which is kept
+  -- only to carry old schedules over). stage = correct answers counted so far, each on a different day;
+  -- due_at is NULL once the question is learned.
+  CREATE TABLE IF NOT EXISTS lesson_question_reviews (
+    user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id       TEXT NOT NULL,
+    lesson_id       TEXT NOT NULL,
+    question_index  INTEGER NOT NULL,
+    stage           INTEGER NOT NULL DEFAULT 0,
+    due_at          TEXT,
+    last_counted_at TEXT,
+    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+    PRIMARY KEY (user_id, course_id, lesson_id, question_index)
+  );
 `);
 
 // Spaced practice (successive relearning): how many spaced sessions a word has been right in,

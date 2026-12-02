@@ -29,8 +29,13 @@ export default function DashboardPage({ onNavigate, userName }) {
   const { data, loading, error } = useProgress(4);
   const [prompt, setPrompt] = useState(null);
   const [practiceCount, setPracticeCount] = useState(null);
+  const [lessonDue, setLessonDue] = useState(0); // recall questions from finished lessons due today
 
   useEffect(() => {
+    api
+      .lessonReviews()
+      .then((r) => setLessonDue(r.dueCount))
+      .catch(() => {});
     const day = Math.floor(Date.now() / 86400000);
     api
       .prompts()
@@ -97,14 +102,34 @@ export default function DashboardPage({ onNavigate, userName }) {
                     {practiceCount === 1 ? 'item to practise' : 'items to practise'}
                   </p>
                 ) : (
+                  !lessonDue && (
+                    <p className={styles.dueText}>
+                      Nothing to practise yet. Write something and your mistakes become your practice.
+                    </p>
+                  )
+                )}
+                {lessonDue > 0 && (
                   <p className={styles.dueText}>
-                    Nothing to practise yet. Write something and your mistakes become your practice.
+                    <strong className={styles.dueCount}>{lessonDue}</strong>{' '}
+                    {lessonDue === 1 ? 'question from your lessons' : 'questions from your lessons'}
                   </p>
                 )}
               </div>
               {practiceCount > 0 && (
                 <Button variant="secondary" onClick={() => onNavigate('practice')}>
                   Practise (5 min)
+                </Button>
+              )}
+              {lessonDue > 0 && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    const card = document.getElementById('lesson-review');
+                    card?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                    card?.focus({ preventScroll: true });
+                  }}
+                >
+                  Review lessons
                 </Button>
               )}
             </section>
@@ -169,7 +194,7 @@ export default function DashboardPage({ onNavigate, userName }) {
         </div>
 
         {/* ── Spaced reviews of finished lessons (only when one is due) ── */}
-        <LessonReview onNavigate={onNavigate} />
+        <LessonReview onNavigate={onNavigate} onChange={(s) => setLessonDue(s.dueCount)} />
 
         <div className={styles.bottom}>
           {/* ── Focus areas ── */}

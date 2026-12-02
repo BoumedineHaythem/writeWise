@@ -13,6 +13,7 @@ export default {
       title: 'Understand the prompt',
       minutes: 8,
       targetSkill: { id: 'understand-the-prompt', label: 'Answering the task and the topic in the prompt' },
+      teaches: ['off-task'],
       goal: 'By the end you can find the task words and the topic in a prompt, and say in one line what you must write.',
       learn: {
         text:
@@ -193,6 +194,7 @@ export default {
       title: 'Build a strong paragraph',
       minutes: 10,
       targetSkill: { id: 'paragraph-structure', label: 'A paragraph with a topic sentence, supporting details and a closing sentence' },
+      teaches: ['missing-topic-sentence'],
       goal: 'By the end you can write a paragraph with a topic sentence, supporting details and a closing sentence.',
       learn: {
         text:
@@ -280,6 +282,7 @@ export default {
       title: 'Add detail and variety',
       minutes: 12,
       targetSkill: { id: 'detail-and-linking', label: 'Adding reasons and examples, and joining sentences with linking words' },
+      teaches: ['short-choppy-sentences', 'few-linking-words', 'no-reasons-or-examples'],
       goal: 'By the end you can add reasons and examples to your ideas and join short sentences with because, but, so, when and which.',
       learn: {
         text:

@@ -47,6 +47,24 @@ export const getLesson = (courseId, lessonId) => getCourse(courseId)?.lessons.fi
 /** Finished lesson ids that still exist in the course (a retired lesson's old progress is not counted). */
 export const finishedLessons = (course, completed) =>
   (completed?.[course.id] || []).filter((id) => course.lessons.some((l) => l.id === id));
+/**
+ * The lesson to suggest for a writing problem (see writingIssues.js): the first lesson that teaches it,
+ * in course order, preferring one the learner has not finished. Archived courses are never suggested.
+ */
+export function lessonForIssue(issueId, completed = {}) {
+  const options = COURSES.filter((c) => !c.archived).flatMap((course) =>
+    course.lessons.filter((l) => l.teaches?.includes(issueId)).map((lesson) => ({ course, lesson }))
+  );
+  const pick = options.find(({ course, lesson }) => !(completed[course.id] || []).includes(lesson.id)) ?? options[0];
+  if (!pick) return null;
+  return {
+    courseId: pick.course.id,
+    courseTitle: pick.course.title,
+    lessonId: pick.lesson.id,
+    lessonTitle: pick.lesson.title,
+    finished: (completed[pick.course.id] || []).includes(pick.lesson.id),
+  };
+}
 export const courseMinutes = (course) => course.lessons.reduce((sum, l) => sum + l.minutes, 0);
 
 /** Replace the word in its example sentence with a blank, for Practice. */

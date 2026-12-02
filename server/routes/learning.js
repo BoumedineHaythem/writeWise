@@ -4,11 +4,11 @@ import { db, transaction } from '../db.js';
 import { requireAuth } from '../auth.js';
 import { HttpError, parseBody } from '../errors.js';
 import { getWord, getCourse, getLesson } from '../../src/data/learningData.js';
-import { reviewDueAt } from '../../src/data/lessonModel.js';
+import { reviewDueAt, REVIEWS_TO_LEARN } from '../../src/data/lessonModel.js';
 
 /**
  * Per-user learning state: flashcards, known cards, practice words, finished course lessons
- * and the spaced "Remember" reviews of those lessons.
+ * and the spaced "Remember" reviews of their recall questions (one schedule per question).
  * (Finished lessons are stored in the `milestones` table and served under /learning/milestones,
  * the names from the first lesson format, so saved progress keeps working.)
  */
@@ -60,7 +60,7 @@ router.post('/learning/import', (req, res) => {
       for (const mid of ids) {
         if (!course.lessons.some((l) => l.id === mid)) continue;
         addMilestone.run(uid, courseId, mid);
-        scheduleFirstReview(uid, courseId, mid);
+        scheduleQuestions(uid, courseId, mid);
       }
     }
   });
@@ -120,23 +120,43 @@ function checkMilestone(courseId, milestoneId) {
   if (!course.lessons.some((l) => l.id === milestoneId)) throw new HttpError(404, 'Lesson not found.');
 }
 
-/** A finished lesson with recall questions comes back for review 1, 3 and 7 days later. */
-function scheduleFirstReview(userId, courseId, lessonId, now = new Date()) {
-  if (!getLesson(courseId, lessonId)?.remember?.length) return;
-  db.prepare('INSERT OR IGNORE INTO lesson_reviews (user_id, course_id, lesson_id, stage, due_at) VALUES (?, ?, ?, 0, ?)').run(
-    userId,
-    courseId,
-    lessonId,
-    reviewDueAt(0, now)
+/** Each recall question of a finished lesson comes back 1, then 3, then 7 days later (see lessonModel.js). */
+function scheduleQuestions(userId, courseId, lessonId, now = new Date()) {
+  const add = db.prepare(
+    'INSERT OR IGNORE INTO lesson_question_reviews (user_id, course_id, lesson_id, question_index, stage, due_at) VALUES (?, ?, ?, ?, 0, ?)'
   );
+  (getLesson(courseId, lessonId)?.remember || []).forEach((_, i) => add.run(userId, courseId, lessonId, i, reviewDueAt(0, now)));
 }
+
+/**
+ * Lessons were first reviewed as a whole (lesson_reviews). Give each of their questions the lesson's
+ * step and due date. INSERT OR IGNORE makes this safe to run on every start.
+ */
+export function carryOverLessonReviews() {
+  const rows = db.prepare('SELECT user_id, course_id, lesson_id, stage, due_at, last_reviewed_at FROM lesson_reviews').all();
+  if (!rows.length) return;
+  const add = db.prepare(
+    `INSERT OR IGNORE INTO lesson_question_reviews (user_id, course_id, lesson_id, question_index, stage, due_at, last_counted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  );
+  transaction(() => {
+    for (const r of rows) {
+      const questions = getLesson(r.course_id, r.lesson_id)?.remember || [];
+      const stage = Math.min(r.stage, REVIEWS_TO_LEARN);
+      questions.forEach((_, i) =>
+        add.run(r.user_id, r.course_id, r.lesson_id, i, stage, stage >= REVIEWS_TO_LEARN ? null : r.due_at, r.last_reviewed_at)
+      );
+    }
+  });
+}
+carryOverLessonReviews();
 
 router.put('/learning/milestones/:courseId/:milestoneId', (req, res) => {
   const { courseId, milestoneId } = req.params;
   checkMilestone(courseId, milestoneId);
   transaction(() => {
     db.prepare('INSERT OR IGNORE INTO milestones (user_id, course_id, milestone_id) VALUES (?, ?, ?)').run(req.user.id, courseId, milestoneId);
-    scheduleFirstReview(req.user.id, courseId, milestoneId);
+    scheduleQuestions(req.user.id, courseId, milestoneId);
   });
   res.json(learningState(req.user.id));
 });
@@ -145,70 +165,106 @@ router.delete('/learning/milestones/:courseId/:milestoneId', (req, res) => {
   const { courseId, milestoneId } = req.params;
   transaction(() => {
     db.prepare('DELETE FROM milestones WHERE user_id = ? AND course_id = ? AND milestone_id = ?').run(req.user.id, courseId, milestoneId);
-    db.prepare('DELETE FROM lesson_reviews WHERE user_id = ? AND course_id = ? AND lesson_id = ?').run(req.user.id, courseId, milestoneId);
+    for (const table of ['lesson_question_reviews', 'lesson_reviews']) {
+      db.prepare(`DELETE FROM ${table} WHERE user_id = ? AND course_id = ? AND lesson_id = ?`).run(req.user.id, courseId, milestoneId);
+    }
   });
   res.json(learningState(req.user.id));
 });
 
-// ── Spaced "Remember" reviews ──
+// ── Spaced "Remember" reviews: one schedule per recall question ──
 
-/** Reviews due now (with their questions, answers included: grading is instant in the browser too), plus what comes next. */
+/**
+ * The questions due now, from every finished lesson (oldest due first), what comes next,
+ * and how many are learned.
+ */
 export function reviewState(userId, now = new Date()) {
   const rows = db
-    .prepare('SELECT course_id, lesson_id, stage, due_at FROM lesson_reviews WHERE user_id = ? AND due_at IS NOT NULL ORDER BY due_at, rowid')
+    .prepare(
+      `SELECT course_id, lesson_id, question_index, stage, due_at FROM lesson_question_reviews
+       WHERE user_id = ? ORDER BY due_at, course_id, lesson_id, question_index`
+    )
     .all(userId);
   const due = [];
   let nextDueAt = null;
+  let learned = 0;
+  let total = 0;
   for (const r of rows) {
-    const course = getCourse(r.course_id);
     const lesson = getLesson(r.course_id, r.lesson_id);
-    if (!lesson?.remember?.length) continue; // the lesson or its questions were removed
-    if (Date.parse(r.due_at) <= now.getTime()) {
+    const question = lesson?.remember?.[r.question_index];
+    if (!question) continue; // the lesson or the question was removed
+    total += 1;
+    if (r.stage >= REVIEWS_TO_LEARN || !r.due_at) {
+      learned += 1;
+    } else if (Date.parse(r.due_at) <= now.getTime()) {
       due.push({
         courseId: r.course_id,
-        courseTitle: course.title,
+        courseTitle: getCourse(r.course_id).title,
         lessonId: r.lesson_id,
         lessonTitle: lesson.title,
-        keyIdea: lesson.learn.keyIdea,
+        index: r.question_index,
         stage: r.stage,
-        questions: lesson.remember,
+        question,
       });
-    } else if (!nextDueAt) nextDueAt = r.due_at;
+    } else if (!nextDueAt || r.due_at < nextDueAt) nextDueAt = r.due_at;
   }
-  const { done } = db.prepare('SELECT COUNT(*) AS done FROM lesson_reviews WHERE user_id = ? AND due_at IS NULL').get(userId);
-  return { due, nextDueAt, completed: done };
+  return { due, dueCount: due.length, nextDueAt, learned, total, toLearn: REVIEWS_TO_LEARN };
 }
 
 router.get('/learning/reviews', (req, res) => res.json(reviewState(req.user.id)));
 
-const ReviewSchema = z.object({ answers: z.array(z.number().int().min(0)).min(1).max(10) });
+const ReviewSchema = z.object({
+  answers: z
+    .array(
+      z.object({
+        courseId: z.string().max(80),
+        lessonId: z.string().max(80),
+        index: z.number().int().min(0).max(20),
+        answer: z.number().int().min(0).max(20),
+      })
+    )
+    .min(1)
+    .max(50),
+});
 
 /**
- * Grade one review. All answers right: move to the next gap (3 days, then 7, then done).
- * Any wrong: stay on the same step and come back tomorrow.
+ * Grade a review session. A right answer on or after the due day counts: the question moves to the
+ * next gap (3 days, then 7) and is learned after the third. A wrong answer moves it back a step and
+ * brings it back tomorrow. Answers to questions that are not due yet change nothing.
  */
-router.post('/learning/reviews/:courseId/:lessonId', (req, res) => {
-  const { courseId, lessonId } = req.params;
+router.post('/learning/reviews', (req, res) => {
   const { answers } = parseBody(ReviewSchema, req.body);
-  const lesson = getLesson(courseId, lessonId);
-  if (!lesson) throw new HttpError(404, 'Lesson not found.');
-  const row = db
-    .prepare('SELECT stage, due_at FROM lesson_reviews WHERE user_id = ? AND course_id = ? AND lesson_id = ?')
-    .get(req.user.id, courseId, lessonId);
-  if (!row || !row.due_at) throw new HttpError(404, 'There is no review for this lesson.');
   const now = new Date();
-  if (Date.parse(row.due_at) > now.getTime()) throw new HttpError(409, 'This review is not due yet.');
-  if (answers.length !== lesson.remember.length) throw new HttpError(400, `Answer all ${lesson.remember.length} questions.`);
-
-  const correct = lesson.remember.filter((q, i) => answers[i] === q.answer).length;
-  const passed = correct === lesson.remember.length;
-  const stage = passed ? row.stage + 1 : row.stage;
-  const dueAt = passed ? reviewDueAt(stage, now) : reviewDueAt(0, now);
-  db.prepare(
-    'UPDATE lesson_reviews SET stage = ?, due_at = ?, last_reviewed_at = ? WHERE user_id = ? AND course_id = ? AND lesson_id = ?'
-  ).run(stage, dueAt, now.toISOString(), req.user.id, courseId, lessonId);
-
-  res.json({ result: { passed, correct, total: lesson.remember.length, stage, dueAt }, ...reviewState(req.user.id, now) });
+  const get = db.prepare(
+    'SELECT stage, due_at FROM lesson_question_reviews WHERE user_id = ? AND course_id = ? AND lesson_id = ? AND question_index = ?'
+  );
+  const save = db.prepare(
+    `UPDATE lesson_question_reviews SET stage = ?, due_at = ?, last_counted_at = COALESCE(?, last_counted_at)
+     WHERE user_id = ? AND course_id = ? AND lesson_id = ? AND question_index = ?`
+  );
+  const results = transaction(() =>
+    answers.map((a) => {
+      const row = get.get(req.user.id, a.courseId, a.lessonId, a.index);
+      const question = getLesson(a.courseId, a.lessonId)?.remember?.[a.index];
+      if (!row || !question) throw new HttpError(404, 'That question is not in your reviews.');
+      const correct = a.answer === question.answer;
+      const due = row.due_at !== null && Date.parse(row.due_at) <= now.getTime();
+      let { stage } = row;
+      let dueAt = row.due_at;
+      let counted = false;
+      if (!correct && row.due_at !== null) {
+        stage = Math.max(0, stage - 1);
+        dueAt = reviewDueAt(0, now);
+      } else if (correct && due) {
+        stage += 1;
+        dueAt = reviewDueAt(stage, now);
+        counted = true;
+      }
+      save.run(stage, dueAt, counted ? now.toISOString() : null, req.user.id, a.courseId, a.lessonId, a.index);
+      return { courseId: a.courseId, lessonId: a.lessonId, index: a.index, correct, counted, stage, learned: stage >= REVIEWS_TO_LEARN, dueAt };
+    })
+  );
+  res.json({ results, ...reviewState(req.user.id, now) });
 });
 
 export default router;

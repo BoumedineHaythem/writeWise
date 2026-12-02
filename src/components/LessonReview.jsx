@@ -4,22 +4,26 @@ import RecallQuiz from './lesson/RecallQuiz';
 import { api } from '../api/client';
 import styles from './LessonReview.module.css';
 
-const STEP_LABEL = ['1-day review', '3-day review', '7-day review'];
+/** Questions per round, so a review stays short even after a few days away. */
+const ROUND_SIZE = 10;
 
 const dayLabel = (iso) => {
   const days = Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5);
   if (days <= 1) return 'tomorrow';
-  return new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
 };
 
 /**
- * Spaced "Remember" reviews of finished lessons: the recall questions come back 1 day, 3 days and
- * 7 days after a lesson is finished. Shows one due review at a time; renders nothing when none is due
- * (with `showUpcoming`, a one-line note about the next one instead).
+ * "Due today": the recall questions from finished lessons that are due, mixed together in one short round.
+ * Each question comes back 1, 3 and 7 days after the lesson; it is learned after three correct answers on
+ * different days. Renders nothing when none is due (with `showUpcoming`, a note about the next one instead).
+ * `id` lets other parts of the page link to it (the dashboard's "Due today" box does); onChange(state)
+ * reports the new counts after a round.
  */
-export default function LessonReview({ onNavigate, showUpcoming = false }) {
-  const [state, setState] = useState(null); // { due, nextDueAt, completed }
-  const [result, setResult] = useState(null); // the last graded review
+export default function LessonReview({ onNavigate, showUpcoming = false, id = 'lesson-review', onChange }) {
+  const [state, setState] = useState(null); // { due, dueCount, nextDueAt, learned, total, toLearn }
+  const [round, setRound] = useState(null); // the questions of this round, fixed while answering
+  const [result, setResult] = useState(null); // { correct, total, counted, learned }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -35,9 +39,9 @@ export default function LessonReview({ onNavigate, showUpcoming = false }) {
   }, []);
 
   if (!state) return null;
-  const current = state.due[0];
+  const current = round ?? state.due.slice(0, ROUND_SIZE);
 
-  if (!current && !result) {
+  if (!current.length && !result) {
     if (!showUpcoming || !state.nextDueAt) return null;
     return (
       <p className={styles.upcoming}>
@@ -50,9 +54,18 @@ export default function LessonReview({ onNavigate, showUpcoming = false }) {
     setSaving(true);
     setError('');
     try {
-      const out = await api.answerLessonReview(current.courseId, current.lessonId, answers);
-      setResult({ ...out.result, lessonTitle: current.lessonTitle });
-      setState(out);
+      const out = await api.answerLessonReviews(
+        current.map((q, i) => ({ courseId: q.courseId, lessonId: q.lessonId, index: q.index, answer: answers[i] }))
+      );
+      setResult({
+        correct: out.results.filter((r) => r.correct).length,
+        total: out.results.length,
+        counted: out.results.filter((r) => r.counted).length,
+        learned: out.results.filter((r) => r.learned && r.counted).length,
+      });
+      const { results: _results, ...next } = out;
+      setState(next);
+      onChange?.(next);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -60,43 +73,53 @@ export default function LessonReview({ onNavigate, showUpcoming = false }) {
     }
   };
 
+  const nextRound = () => {
+    setResult(null);
+    setRound(null);
+  };
+
   return (
-    <section className={styles.card} aria-labelledby="review-heading">
+    <section className={styles.card} id={id} aria-labelledby={`${id}-heading`} tabIndex={-1}>
       <div className={styles.head}>
-        <p className={styles.kicker}>Remember</p>
-        <h2 id="review-heading" className={styles.title}>
-          {state.due.length > 0 ? `${state.due.length} lesson ${state.due.length === 1 ? 'review' : 'reviews'} due` : 'Reviews done for now'}
+        <p className={styles.kicker}>Due today</p>
+        <h2 id={`${id}-heading`} className={styles.title}>
+          {state.dueCount > 0
+            ? `${state.dueCount} ${state.dueCount === 1 ? 'question' : 'questions'} from your lessons`
+            : 'Lesson review done for today'}
         </h2>
+        <p className={styles.meta}>
+          {state.learned} of {state.total} learned. A question is learned after {state.toLearn} right answers on different days.
+        </p>
       </div>
 
       {result && (
         <div className={styles.result} role="status">
           <p>
-            <strong>{result.lessonTitle}:</strong> {result.correct} of {result.total} right.{' '}
-            {result.passed
-              ? result.dueAt
-                ? `It comes back ${dayLabel(result.dueAt)}.`
-                : 'That was the last review for this lesson.'
-              : 'It comes back tomorrow so you can try again.'}
+            <strong>
+              {result.correct} of {result.total} right.
+            </strong>{' '}
+            {result.learned > 0 && `${result.learned} ${result.learned === 1 ? 'question' : 'questions'} learned! `}
+            {result.correct < result.total && 'The ones you missed come back tomorrow.'}
+            {result.correct === result.total && state.nextDueAt && ` Next review: ${dayLabel(state.nextDueAt)}.`}
           </p>
-          {current && (
-            <Button size="sm" onClick={() => setResult(null)}>
-              Next review
+          {state.dueCount > 0 && (
+            <Button size="sm" onClick={nextRound}>
+              Next {Math.min(ROUND_SIZE, state.dueCount)} questions
             </Button>
           )}
         </div>
       )}
 
-      {current && !result && (
+      {!result && (
         <div className={styles.body}>
-          <p className={styles.meta}>
-            {current.courseTitle} · <strong>{current.lessonTitle}</strong> · {STEP_LABEL[current.stage] ?? 'Review'}
-          </p>
           <RecallQuiz
-            key={`${current.courseId}/${current.lessonId}/${current.stage}`}
-            questions={current.questions}
-            idPrefix={`review-${current.lessonId}`}
-            onDone={submit}
+            key={current.map((q) => `${q.courseId}/${q.lessonId}/${q.index}`).join('|')}
+            questions={current.map((q) => ({ ...q.question, source: `${q.courseTitle} · ${q.lessonTitle}` }))}
+            idPrefix={id}
+            onDone={(answers) => {
+              setRound(current);
+              submit(answers);
+            }}
           />
           {saving && <p className={styles.meta}>Saving…</p>}
           {error && (
@@ -104,8 +127,8 @@ export default function LessonReview({ onNavigate, showUpcoming = false }) {
               {error}
             </p>
           )}
-          <button type="button" className={styles.link} onClick={() => onNavigate('course', current.courseId)}>
-            Open the lesson
+          <button type="button" className={styles.link} onClick={() => onNavigate('courses')}>
+            Go to your courses
           </button>
         </div>
       )}

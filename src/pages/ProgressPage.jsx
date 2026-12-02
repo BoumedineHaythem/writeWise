@@ -2,6 +2,7 @@ import React from 'react';
 import Button from '../components/Button';
 import { ScoreSparkline, WeekBars } from '../components/ProgressCharts';
 import useProgress, { formatDate } from '../hooks/useProgress';
+import kit from '../styles/pageKit.module.css';
 import styles from './ProgressPage.module.css';
 
 const TYPE_LABEL = {
@@ -16,6 +17,115 @@ const LEVEL_NAME = {
   A1: 'Beginner', A2: 'Elementary', B1: 'Intermediate', B2: 'Upper intermediate', C1: 'Advanced', C2: 'Proficient',
 };
 
+/**
+ * Courses: progress per course, recently finished lessons, and the learner's score on each lesson's
+ * target skill over time (one point per piece written for that lesson, scored by the AI coach).
+ */
+function LessonProgress({ lessons, onNavigate }) {
+  const { courses, finished, skills } = lessons;
+  const started = courses.filter((c) => c.done > 0);
+  if (!finished.length && !skills.length) {
+    return (
+      <section aria-labelledby="courses-heading">
+        <div className={styles.sectionHead}>
+          <h2 id="courses-heading" className={styles.sectionTitle}>
+            Courses
+          </h2>
+          <p className={styles.sectionNote}>
+            Finish a lesson and it shows up here, with your scores on the lesson&apos;s skill.{' '}
+            <button type="button" className={styles.link} onClick={() => onNavigate('courses')}>
+              Go to the courses
+            </button>
+          </p>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section aria-labelledby="courses-heading">
+      <div className={styles.sectionHead}>
+        <h2 id="courses-heading" className={styles.sectionTitle}>
+          Courses
+        </h2>
+        <p className={styles.sectionNote}>
+          {finished.length} {finished.length === 1 ? 'lesson' : 'lessons'} finished.
+        </p>
+      </div>
+
+      <div className={styles.twoCol}>
+        {/* ── Progress per course ── */}
+        <div>
+          <h3 className={styles.sectionTitle}>Your courses</h3>
+          <ul className={styles.courseList}>
+            {(started.length ? started : courses.filter((c) => !c.archived)).map((c) => {
+              const pct = Math.round((c.done / c.total) * 100);
+              return (
+                <li key={c.id} className={styles.course}>
+                  <button type="button" className={styles.courseName} onClick={() => onNavigate('course', c.id)}>
+                    {c.title}
+                    {c.archived && <span className={styles.courseArchived}> (archived)</span>}
+                  </button>
+                  <span className={styles.courseCount}>
+                    {c.done} of {c.total}
+                  </span>
+                  <div className={kit.bar} role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                    <span className={kit.barFill} style={{ width: `${pct}%` }} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        {/* ── Recently finished lessons ── */}
+        <div>
+          <h3 className={styles.sectionTitle}>Recently finished</h3>
+          <ol className={styles.history}>
+            {finished.slice(0, 6).map((f) => (
+              <li key={`${f.courseId}/${f.lessonId}`}>
+                <button
+                  type="button"
+                  className={styles.piece}
+                  onClick={() => onNavigate('course', { courseId: f.courseId, lessonId: f.lessonId })}
+                >
+                  <span className={styles.pieceDate}>{f.finishedAt ? formatDate(f.finishedAt) : ''}</span>
+                  <span className={styles.piecePrompt}>{f.lessonTitle}</span>
+                  <span className={styles.pieceMeta}>{f.courseTitle}</span>
+                  <span className={styles.pieceOpen} aria-hidden="true">
+                    Open
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+
+      {/* ── Lesson skills over time ── */}
+      <div className={styles.skillsHead}>
+        <h3 className={styles.sectionTitle}>Lesson skills over time</h3>
+        <p className={styles.sectionNote}>
+          Each dot is one piece written for the lesson, scored out of 100 on its skill by the AI coach.
+        </p>
+      </div>
+      {skills.length ? (
+        <div className={styles.sparks}>
+          {skills.map((sk) => (
+            <div key={`${sk.courseId}/${sk.lessonId}`} className={styles.skill}>
+              <ScoreSparkline label={sk.lessonTitle} points={sk.points} />
+              <p className={styles.skillName}>{sk.skill}</p>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className={styles.sectionNote}>
+          Scores appear after you write a lesson&apos;s task and the AI coach marks it.
+        </p>
+      )}
+    </section>
+  );
+}
+
 const average = (scores) => {
   const v = Object.values(scores || {});
   return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null;
@@ -23,7 +133,7 @@ const average = (scores) => {
 
 export default function ProgressPage({ onNavigate }) {
   const { data, loading, error } = useProgress(50, 8);
-  const { totals, timeline, focusAreas, weekly, mistakeTypes, topMisspellings, level, sessions } = data;
+  const { totals, timeline, focusAreas, weekly, mistakeTypes, topMisspellings, level, sessions, lessons } = data;
   const hasWriting = totals.totalSessions > 0;
   const firstDate = timeline[0]?.createdAt;
   const maxType = Math.max(1, ...mistakeTypes.map((m) => m.count));
@@ -215,6 +325,9 @@ export default function ProgressPage({ onNavigate }) {
             </section>
           </>
         )}
+
+        {/* ── Courses: shown even before the first piece, since lessons can be finished without writing ── */}
+        {!loading && !error && lessons && <LessonProgress lessons={lessons} onNavigate={onNavigate} />}
       </div>
     </div>
   );

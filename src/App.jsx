@@ -33,6 +33,7 @@ export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [userName, setUserName] = useState('');
   const [courseId, setCourseId] = useState(null);
+  const [courseLesson, setCourseLesson] = useState(null); // a lesson to open on the course page
   const [sessionId, setSessionId] = useState(null);
   const [workspaceLesson, setWorkspaceLesson] = useState(null); // { courseId, lessonId } when writing for a lesson
   // true while a saved login token is being checked, so we don't flash the logged-out view
@@ -65,7 +66,11 @@ export default function App() {
       return;
     }
     // navigate('story', 'short-story') opens My story for a course whose lessons build one story
-    if (target === 'course' || target === 'story') setCourseId(param || null);
+    // navigate('course', { courseId, lessonId }) opens the course at one lesson
+    if (target === 'course' || target === 'story') {
+      setCourseId((typeof param === 'object' ? param?.courseId : param) || null);
+      setCourseLesson(typeof param === 'object' ? param?.lessonId ?? null : null);
+    }
     if (target === 'session') setSessionId(param || null);
     if (target === 'workspace') setWorkspaceLesson(param?.courseId && param?.lessonId ? param : null);
     setPage(target);
@@ -126,8 +131,10 @@ export default function App() {
       case 'story':
         return <MyStoryPage key={courseId} courseId={courseId} onNavigate={navigate} />;
       case 'course':
-        // key makes a fresh page (and fresh milestone selection) for each course
-        return <CoursePage key={courseId} courseId={courseId} onNavigate={navigate} />;
+        // key makes a fresh page (and fresh lesson selection) for each course and lesson
+        return (
+          <CoursePage key={`${courseId}/${courseLesson ?? ''}`} courseId={courseId} lessonId={courseLesson} onNavigate={navigate} />
+        );
       case 'session':
         return <SessionPage key={sessionId} sessionId={sessionId} onNavigate={navigate} />;
       case 'privacy':

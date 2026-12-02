@@ -10,6 +10,7 @@ export default {
       title: 'Start with your opinion',
       minutes: 8,
       targetSkill: { id: 'opinion-topic-sentence', label: 'A clear opinion in the topic sentence' },
+      teaches: ['missing-topic-sentence'],
       goal: 'By the end you can write a first sentence that states your opinion clearly and directly.',
       learn: {
         text:
@@ -67,6 +68,7 @@ export default {
       title: 'Give reasons with examples',
       minutes: 12,
       targetSkill: { id: 'reason-plus-example', label: 'Supporting each reason with an example' },
+      teaches: ['no-reasons-or-examples'],
       goal: 'By the end you can support your opinion with two reasons, each followed by an example.',
       learn: {
         text:

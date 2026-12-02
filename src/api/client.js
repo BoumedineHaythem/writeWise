@@ -120,8 +120,8 @@ export const api = {
   removeMilestone: (courseId, milestoneId) => request('DELETE', `/learning/milestones/${enc(courseId)}/${enc(milestoneId)}`),
   // spaced reviews of finished lessons
   lessonReviews: () => request('GET', '/learning/reviews'),
-  answerLessonReview: (courseId, lessonId, answers) =>
-    request('POST', `/learning/reviews/${enc(courseId)}/${enc(lessonId)}`, { answers }),
+  // answers: [{ courseId, lessonId, index, answer }], one per recall question answered
+  answerLessonReviews: (answers) => request('POST', '/learning/reviews', { answers }),
 
   // "My story": the learner's latest piece for each story lesson of a course
   story: (courseId) => request('GET', `/story/${enc(courseId)}`),

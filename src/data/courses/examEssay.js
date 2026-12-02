@@ -10,6 +10,7 @@ export default {
       title: 'Read the task like an examiner',
       minutes: 10,
       targetSkill: { id: 'task-coverage', label: 'Covering every point of the exam task' },
+      teaches: ['off-task'],
       goal: 'By the end you can list every point an essay task requires and check your essay covers each one.',
       learn: {
         text:
@@ -130,6 +131,7 @@ export default {
       title: 'Write paragraphs that score',
       minutes: 15,
       targetSkill: { id: 'cohesion-and-range', label: 'Topic sentences, linking words and accurate range' },
+      teaches: ['missing-topic-sentence', 'few-linking-words'],
       goal: 'By the end you can write a body paragraph with a clear topic sentence, varied linking words and accurate language.',
       learn: {
         text:
