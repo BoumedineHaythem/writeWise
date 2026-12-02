@@ -10,7 +10,7 @@
     {
       "name": "api-verify",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "set DB_PATH=C:\\Users\\PCBRID~1\\AppData\\Local\\Temp\\claude\\c2aedac39ac978ae\\5a93787b-ed2f-4a7d-b615-a5e849628554\\scratchpad\\verify.db&& set AI_PROVIDER=rules&& set PORT=3011&& node server/start.js"],
+      "runtimeArgs": ["/c", "set DB_PATH=server/data/verify.db&& set AI_PROVIDER=rules&& set PORT=3011&& node server/start.js"],
       "port": 3011
     },
     {
