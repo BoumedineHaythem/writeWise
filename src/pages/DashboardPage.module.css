@@ -477,3 +477,18 @@
   box-shadow: 0 3px 0 var(--color-edge);
   text-align: center;
 }
+
+/* Corvo waves next to the greeting */
+.greet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .greet .corvo {
+    width: 64px;
+    height: 64px;
+  }
+}

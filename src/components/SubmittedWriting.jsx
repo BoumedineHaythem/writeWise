@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import MarkedText from './MarkedText';
 import SlashEditor from './SlashEditor';
+import Corvo from './Corvo';
 import { topCorrectionIndices, isIndirect, locateCorrections } from '../utils/corrections';
 import styles from './SubmittedWriting.module.css';
 
@@ -108,6 +109,7 @@ export default function SubmittedWriting({
             />
             {!revision && onRevise && corrections.length > 0 && (
               <div className={styles.reviseCta}>
+                <Corvo state="pointing" size={64} className={styles.ctaCorvo} />
                 <p>
                   <strong>Fix what you can. Then compare.</strong>{' '}
                   {revealed ? 'Rewrite each marked part.' : 'Marks with a question show only the kind of mistake: find the fix.'}
@@ -123,6 +125,13 @@ export default function SubmittedWriting({
         {view === 'compare' && revision && (
           <>
             <p className={styles.score} role="status">
+              <Corvo
+                state={revision.correct === revision.total ? 'celebrate' : 'wave'}
+                then="idle"
+                holdMs={3200}
+                size={56}
+                className={styles.scoreCorvo}
+              />
               <strong>You fixed {revision.correct} of {revision.total}!</strong>{' '}
               {revision.correct === revision.total
                 ? 'Well done.'

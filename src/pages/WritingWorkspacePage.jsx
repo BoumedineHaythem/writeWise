@@ -7,6 +7,7 @@ import FeedbackPanel from '../components/FeedbackPanel';
 import ReviseStep from '../components/ReviseStep';
 import PlanBox from '../components/PlanBox';
 import LearningLoop from '../components/LearningLoop';
+import Corvo from '../components/Corvo';
 import SelfCheck from '../components/lesson/SelfCheck';
 import { getCourse, getLesson } from '../data/learningData';
 import { storyStartBlocks } from '../utils/storyBlocks';
@@ -502,7 +503,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
 
             {pending && (
               <div className={styles.marking} role="status">
-                <span className={styles.markingPen} aria-hidden="true" />
+                <Corvo state="thinking" size={110} />
                 <p>Your teacher is reading…</p>
                 <p className={styles.markingSub}>This usually takes a few seconds.</p>
               </div>

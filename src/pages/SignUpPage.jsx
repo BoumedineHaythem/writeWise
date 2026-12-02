@@ -3,7 +3,7 @@ import Button from '../components/Button';
 import FormField from '../components/FormField';
 import Card from '../components/Card';
 import { api } from '../api/client';
-import { LogoMark } from '../components/Logo';
+import Corvo from '../components/Corvo';
 import styles from './AuthPage.module.css';
 
 function validate(fields, isSignUp) {
@@ -91,7 +91,7 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
   return (
     <div className={styles.split}>
       <aside className={styles.aside}>
-        <LogoMark size={72} />
+        <Corvo state="wave" then="idle" size={120} follow hop className="cv-rim" />
         <p className={styles.asideTitle}>Write a little every day, and see exactly what to fix.</p>
         <ul className={styles.asideList} data-reveal-children>
           <li>Prompts for your level and the topics you like</li>

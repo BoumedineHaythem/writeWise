@@ -3,6 +3,7 @@ import Button from '../components/Button';
 import Card from '../components/Card';
 import Confetti from '../components/Confetti';
 import Flame from '../components/Flame';
+import Corvo from '../components/Corvo';
 import { useLearning } from '../context/LearningContext';
 import { maskWord, WORDS } from '../data/learningData';
 import { api } from '../api/client';
@@ -19,23 +20,58 @@ function formatDue(iso) {
     : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
+/** Hide the word if a meaning happens to contain it, so the clue never gives the spelling away. */
+function maskIn(text, word) {
+  if (!text || !word || word.length < 3) return text;
+  return text.replace(new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '…');
+}
+
 /**
- * Hints for a missing word, easiest first: what kind of word it is and what it means,
- * then its first letter and length. Falls back to the word bank when the item has no details.
+ * What the missing word is: word type, kind of thing ("a person", "a fruit") and a simple meaning.
+ * Practice tests spelling, not memory, so this is shown up front, not hidden behind a hint.
+ * `extra` is a clue fetched later from the server; the Explore word bank is the last fallback.
  */
-function hintsFor(item) {
+function clueFor(item, extra) {
   const word = String(item.word || '');
   const known = WORDS.find((w) => w.word.toLowerCase() === word.toLowerCase());
-  const pos = item.pos || known?.pos || null;
-  // a saved word already shows its meaning as the question, so don't repeat it
-  const meaning = item.kind === 'saved' ? null : item.meaning || known?.definition || null;
-  const about = pos || meaning ? { pos, meaning } : null;
-  const parts = word.trim().split(/\s+/);
-  const letters =
+  const pos = item.pos || extra?.pos || known?.pos || null;
+  const kind = item.wordKind || extra?.kind || null;
+  const meaning = maskIn(item.meaning || extra?.meaning || known?.definition || null, word);
+  return pos || kind || meaning ? { pos, kind, meaning } : null;
+}
+
+/** Replace the word in a text even when it is split up with hyphens ("ne-c-e-ss-ary"). */
+function hideWordIn(text, word) {
+  if (!text || !word || word.length < 3) return text;
+  const letters = [...word.toLowerCase()].map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return text.replace(new RegExp(letters.join('-?'), 'gi'), 'this word');
+}
+
+/** "fr _ _ nd": the consonants in place, every vowel a gap. */
+function skeleton(word) {
+  return word
+    .split(/\s+/)
+    .map((w) => [...w].map((ch) => (/[aeiouy]/i.test(ch) ? '_' : ch)).join(' '))
+    .join('   ');
+}
+
+/**
+ * Spelling hints, gentlest first: first letter and length, then the spelling rule behind the
+ * learner's own mistake (when one fits), then the word with its vowels left out.
+ */
+function hintsFor(item) {
+  const word = String(item.word || '').trim();
+  if (!word) return [];
+  const parts = word.split(/\s+/);
+  const steps = [
     parts.length > 1
       ? `It is ${parts.length} words. The first one starts with “${word[0]}”.`
-      : `It starts with “${word[0]}” and has ${word.length} letters.`;
-  return { about, letters, steps: (about ? 1 : 0) + (word ? 1 : 0) };
+      : `It starts with “${word[0]}” and has ${word.length} letters.`,
+  ];
+  // the rule's examples may include this very word (e.g. "acco-mm-odate"); hide it, hyphens and all
+  if (item.tip) steps.push(`${item.tip.title}: ${hideWordIn(item.tip.rule, word)}`);
+  if (/[aeiouy]/i.test(word) && word.length > 2) steps.push(`Fill in the vowels: ${skeleton(word)}`);
+  return steps;
 }
 
 const PRAISE = ['Nice!', 'Spot on!', 'You got it!', 'Great job!', 'Brilliant!'];
@@ -90,6 +126,17 @@ export default function PracticePage({ onNavigate }) {
       .finally(() => setLoading(false));
     api.health().then((h) => setAiReady(Boolean(h.ai?.coach))).catch(() => {});
   }, []);
+
+  // Words that came without a meaning (e.g. ones only the AI flagged) get a clue from the server.
+  const [extraClues, setExtraClues] = useState({});
+  useEffect(() => {
+    const missing = spelling.words.filter((w) => !w.meaning && !w.wordKind).map((w) => w.word).slice(0, 30);
+    if (missing.length === 0) return;
+    api
+      .practiceClues(missing)
+      .then((r) => setExtraClues((c) => ({ ...c, ...r.clues })))
+      .catch(() => {});
+  }, [spelling.words]);
 
   const spellingItems = [
     ...spelling.words.map((w) => ({ ...w, kind: 'spelling' })),
@@ -455,23 +502,35 @@ export default function PracticePage({ onNavigate }) {
                 </span>
                 {after}
               </p>
-              {current.kind === 'saved' && current.meaning && <p className={styles.meaning}>Meaning: {current.meaning}</p>}
+              {(() => {
+                const clue = clueFor(current, extraClues[current.word]);
+                return clue ? (
+                  <div className={styles.clue}>
+                    <span className={styles.clueLabel}>The missing word</span>
+                    <p className={styles.clueBody}>
+                      {clue.pos && <span className={styles.pos}>{clue.pos}</span>}
+                      {clue.kind && <span className={styles.kindChip}>{clue.kind}</span>}
+                      {clue.meaning && <span>{clue.meaning}</span>}
+                    </p>
+                  </div>
+                ) : null;
+              })()}
               {current.fromYourWriting && <p className={styles.meaning}>This sentence is from your own writing.</p>}
 
               {(() => {
-                const h = hintsFor(current);
-                // after answering, always show what kind of word it is and what it means
-                const showAbout = h.about && ((hintStep >= 1 && !hintsHidden) || result !== null);
-                const showLetters = result === null && !hintsHidden && hintStep >= (h.about ? 2 : 1);
+                const steps = hintsFor(current);
+                const shown = result === null && !hintsHidden ? steps.slice(0, hintStep) : [];
                 return (
                   <div className={styles.hints} aria-live="polite">
-                    {showAbout && (
-                      <p className={styles.hint}>
-                        {h.about.pos && <span className={styles.pos}>{h.about.pos}</span>}
-                        {h.about.meaning}
-                      </p>
+                    {shown.length > 0 && (
+                      <ol className={styles.hintList}>
+                        {shown.map((s) => (
+                          <li key={s} className={styles.hint}>
+                            {s}
+                          </li>
+                        ))}
+                      </ol>
                     )}
-                    {showLetters && <p className={styles.hint}>{h.letters}</p>}
                     {result === null && (
                       <div className={styles.hintActions}>
                         {hintsHidden ? (
@@ -480,9 +539,9 @@ export default function PracticePage({ onNavigate }) {
                           </button>
                         ) : (
                           <>
-                            {hintStep < h.steps && (
+                            {hintStep < steps.length && (
                               <button type="button" className={styles.hintBtn} onClick={() => setHintStep((n) => n + 1)}>
-                                {hintStep === 0 ? 'Show a hint' : 'Show another hint'}
+                                {hintStep === 0 ? 'Show a spelling hint' : 'Show another hint'}
                               </button>
                             )}
                             {hintStep > 0 && (
@@ -569,8 +628,8 @@ export default function PracticePage({ onNavigate }) {
           {mode === 'done' && (
             <div className={styles.done}>
               {score > 0 && <Confetti />}
-              <div className={styles.trophy} aria-hidden="true">
-                <CheckIcon />
+              <div className={styles.corvoStage}>
+                <Corvo state={score >= total / 2 ? 'celebrate' : 'wave'} then="idle" holdMs={4200} size={150} hop />
               </div>
               <h2 className={styles.doneTitle} ref={doneRef} tabIndex={-1}>
                 {score === total ? 'Perfect round!' : score >= total / 2 ? 'Round complete!' : 'Practice complete'}

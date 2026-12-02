@@ -622,3 +622,69 @@
 .done .actions {
   justify-content: center;
 }
+
+.corvoStage {
+  display: grid;
+  place-items: center;
+  margin: 0 auto var(--space-2);
+  animation: sv-pop 600ms var(--ease-bounce) both;
+}
+
+/* "The missing word": what it is, shown before the learner types */
+.clue {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface-alt);
+  animation: sv-rise var(--dur-med) var(--ease) both;
+}
+
+.clueLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.clueBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+}
+
+.clueBody .pos {
+  margin-right: 0;
+}
+
+.kindChip {
+  padding: 1px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-streak-soft);
+  color: var(--color-streak);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.hintList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hintList .hint {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 10px 10px 0;
+  background: var(--color-primary-soft);
+  animation: sv-rise var(--dur-med) var(--ease-bounce) both;
+}

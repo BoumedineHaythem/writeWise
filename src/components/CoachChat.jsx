@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../api/client';
+import Corvo from './Corvo';
+import corvoAvatar from '../assets/corvo/corvo-avatar.svg';
 import styles from './CoachChat.module.css';
 
 const STARTERS = [
@@ -21,7 +23,14 @@ export default function CoachChat({ sessionId }) {
   const [question, setQuestion] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [talking, setTalking] = useState(false); // Corvo talks for a moment after each reply
   const listRef = useRef(null);
+
+  useEffect(() => {
+    if (!talking) return undefined;
+    const t = setTimeout(() => setTalking(false), 2400);
+    return () => clearTimeout(t);
+  }, [talking]);
 
   useEffect(() => {
     const el = listRef.current;
@@ -39,6 +48,7 @@ export default function CoachChat({ sessionId }) {
     try {
       const { answer } = await api.coach(sessionId, q, history);
       setMessages((m) => [...m, { role: 'model', text: answer }]);
+      setTalking(true);
     } catch (err) {
       setError(err.message);
       setMessages(history); // let them try the same question again
@@ -50,17 +60,34 @@ export default function CoachChat({ sessionId }) {
 
   return (
     <section className={styles.coach} aria-labelledby="coach-heading">
-      <h3 id="coach-heading" className={styles.title}>Ask your teacher</h3>
-      <p className={styles.sub}>Ask about this piece of writing, its mistakes, or how to improve it. The coach can make mistakes.</p>
+      <div className={styles.head}>
+        <Corvo state={pending ? 'thinking' : talking ? 'talking' : 'idle'} size={64} />
+        <div>
+          <h3 id="coach-heading" className={styles.title}>Ask your teacher</h3>
+          <p className={styles.sub}>Ask about this piece of writing, its mistakes, or how to improve it. The coach can make mistakes.</p>
+        </div>
+      </div>
 
       {messages.length > 0 && (
         <div className={styles.messages} ref={listRef} aria-live="polite">
-          {messages.map((m, i) => (
-            <p key={i} className={m.role === 'user' ? styles.mine : styles.theirs}>
-              {m.role === 'model' ? renderReply(m.text) : m.text}
-            </p>
-          ))}
-          {pending && <p className={[styles.theirs, styles.typing].join(' ')}>Thinking…</p>}
+          {messages.map((m, i) =>
+            m.role === 'user' ? (
+              <p key={i} className={styles.mine}>
+                {m.text}
+              </p>
+            ) : (
+              <div key={i} className={styles.theirsRow}>
+                <img src={corvoAvatar} alt="" className={styles.avatar} width="28" height="28" />
+                <p className={styles.theirs}>{renderReply(m.text)}</p>
+              </div>
+            )
+          )}
+          {pending && (
+            <div className={styles.theirsRow}>
+              <img src={corvoAvatar} alt="" className={styles.avatar} width="28" height="28" />
+              <p className={[styles.theirs, styles.typing].join(' ')}>Thinking…</p>
+            </div>
+          )}
         </div>
       )}
 

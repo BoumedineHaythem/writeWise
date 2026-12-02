@@ -132,6 +132,16 @@ db.exec(`
     created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
     PRIMARY KEY (user_id, course_id, lesson_id, question_index)
   );
+
+  -- "What it is" clues for practice words that are in no built-in list, written once by the AI
+  -- and shared by everyone (they describe the word, not the learner).
+  CREATE TABLE IF NOT EXISTS word_clues (
+    word       TEXT PRIMARY KEY,
+    pos        TEXT,
+    kind       TEXT,
+    meaning    TEXT,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
 `);
 
 // Spaced practice (successive relearning): how many spaced sessions a word has been right in,

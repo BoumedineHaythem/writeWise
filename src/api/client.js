@@ -106,6 +106,7 @@ export const api = {
   // spelling practice built from the user's own mistakes
   practice: () => request('GET', '/practice'),
   savePracticeResults: (results) => request('POST', '/practice/results', { results }),
+  practiceClues: (words) => request('POST', '/practice/clues', { words }),
 
   // learning state (each call returns the full updated state)
   learning: () => request('GET', '/learning'),

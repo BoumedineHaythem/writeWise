@@ -208,3 +208,19 @@
     gap: var(--space-6);
   }
 }
+
+/* Corvo points at the fixes and cheers the result */
+.ctaCorvo {
+  flex: none;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.scoreCorvo {
+  flex: none;
+}

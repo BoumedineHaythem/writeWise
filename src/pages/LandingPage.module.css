@@ -578,3 +578,24 @@
     height: 2.2rem;
   }
 }
+
+/* Corvo perches on the corner of the sample page */
+.perch {
+  position: absolute;
+  top: -78px;
+  right: 4%;
+  z-index: 3;
+  animation: sv-pop 600ms var(--ease-bounce) 1.2s both;
+}
+
+@media (max-width: 760px) {
+  .perch {
+    top: -60px;
+    right: 2%;
+  }
+
+  .perch .corvo {
+    width: 96px;
+    height: 96px;
+  }
+}

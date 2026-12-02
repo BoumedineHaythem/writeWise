@@ -3,6 +3,7 @@ import Button from '../components/Button';
 import LessonReview from '../components/LessonReview';
 import CountUp from '../components/CountUp';
 import Flame from '../components/Flame';
+import Corvo from '../components/Corvo';
 import useProgress, { formatDate } from '../hooks/useProgress';
 import { api } from '../api/client';
 import { mockWritingPrompts } from '../data/mockData';
@@ -51,6 +52,7 @@ export default function DashboardPage({ onNavigate, userName }) {
 
   const { totals, weeklyGoal, sessionsThisWeek, focusAreas, sessions, days } = data;
   const wroteToday = days.some((d) => d.today && d.sessions > 0);
+  const restToday = days.some((d) => d.today && d.rest);
   const goalMet = sessionsThisWeek >= weeklyGoal;
   const hasWriting = totals.totalSessions > 0;
   const weakest = hasWriting ? [...focusAreas].sort((a, b) => a.progress - b.progress)[0] : null;
@@ -60,9 +62,18 @@ export default function DashboardPage({ onNavigate, userName }) {
       <div className={['container', styles.inner].join(' ')}>
         <header className={styles.header}>
           <div className={styles.headRow}>
-            <h1 className={styles.title}>
-              {greeting()}, {userName || 'there'}
-            </h1>
+            <div className={styles.greet}>
+              <Corvo
+                state={restToday ? 'sleeping' : 'wave'}
+                then={restToday ? undefined : 'idle'}
+                size={84}
+                follow
+                hop
+              />
+              <h1 className={styles.title}>
+                {greeting()}, {userName || 'there'}
+              </h1>
+            </div>
             {!loading && (
               <p
                 className={[styles.streakBadge, totals.currentStreak > 0 ? styles.streakOn : ''].join(' ')}

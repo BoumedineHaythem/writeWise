@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db, transaction } from '../db.js';
 import { requireAuth } from '../auth.js';
-import { parseBody } from '../errors.js';
+import { parseBody, asyncRoute } from '../errors.js';
+import { knownClue, cluesFor } from '../feedback/clues.js';
 import { spellingInfo, STARTER_WORDS, SPELLING_PATTERNS, patternFor } from '../feedback/spelling.js';
 import { getGrammarRule } from '../../src/data/grammarRules.js';
 import { getWord, maskWord } from '../../src/data/learningData.js';
@@ -125,14 +126,21 @@ export function practiceState(userId) {
   const own = [...byWord.values()];
   const toCard = (e, fromYourWriting) => {
     const info = spellingInfo(e.word);
+    const mistake = e.mistake ?? info?.misspellings[0] ?? null;
+    const clue = knownClue(e.word);
+    const pattern = mistake ? patternFor(mistake, e.word) : null;
     return {
       id: e.word,
       word: e.word,
-      mistake: e.mistake ?? info?.misspellings[0] ?? null,
+      mistake,
       count: e.count ?? 0,
       lastSeen: e.lastSeen ?? null,
-      meaning: info?.meaning ?? null,
-      pos: info?.pos ?? null,
+      // what the word is, so practice tests spelling rather than memory
+      meaning: clue?.meaning ?? null,
+      pos: clue?.pos ?? null,
+      wordKind: clue?.kind ?? null,
+      // the spelling rule behind this learner's own mistake, used as a hint
+      tip: pattern ? { title: pattern.title, rule: pattern.rule } : null,
       sentence: e.sentence ?? (info ? exampleWithBlank(info.example, info.word) : null),
       fromYourWriting,
       stage: stateOf(e).stage,
@@ -261,6 +269,19 @@ export function practiceState(userId) {
 }
 
 router.get('/practice', (req, res) => res.json(practiceState(req.user.id)));
+
+const CluesSchema = z.object({
+  words: z.array(z.string().trim().toLowerCase().min(1).max(60)).min(1).max(30),
+});
+
+/** Clues for practice words that came without one (the AI writes them once; they are saved for everyone). */
+router.post(
+  '/practice/clues',
+  asyncRoute(async (req, res) => {
+    const { words } = parseBody(CluesSchema, req.body);
+    res.json({ clues: await cluesFor(words) });
+  })
+);
 
 const ResultsSchema = z.object({
   results: z

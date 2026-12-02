@@ -2,8 +2,8 @@ import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import Button from '../components/Button';
 import MarkedText from '../components/MarkedText';
-import { LogoMark } from '../components/Logo';
 import Flame from '../components/Flame';
+import Corvo from '../components/Corvo';
 import styles from './LandingPage.module.css';
 
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
@@ -117,6 +117,9 @@ export default function LandingPage({ onNavigate }) {
                 </span>
               ))}
             </div>
+            <div className={styles.perch}>
+              <Corvo state="wave" then="idle" holdMs={3400} size={124} follow hop label="Corvo, the Scrivo crow" />
+            </div>
             <div className={styles.bob}>
             <div className={styles.sheet} data-anim="sheet">
               <p className={styles.sheetPrompt}>{DEMO_PROMPT}</p>
@@ -215,7 +218,7 @@ export default function LandingPage({ onNavigate }) {
       <section className={styles.cta} aria-labelledby="cta-heading">
         <div className={['container', styles.ctaInner].join(' ')}>
           <span className={styles.ctaMarkWrap}>
-            <LogoMark size={88} className={styles.ctaMark} />
+            <Corvo state="celebrate" then="idle" holdMs={2800} size={110} hop className="cv-rim" />
           </span>
           <div>
             <h2 id="cta-heading" className={styles.ctaTitle}>

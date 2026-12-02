@@ -76,9 +76,17 @@ const WORD_TYPES = {
   immediately: 'adverb', probably: 'adverb', recommend: 'verb',
 };
 
+/** What kind of thing a noun is, so learners know which word is meant before they spell it. */
+const WORD_KINDS = {
+  occasion: 'an event', friend: 'a person', government: 'a group of people', environment: 'the world around you',
+  beginning: 'a part of something', argument: 'a disagreement', calendar: 'a thing for dates', existence: 'a state of being',
+  grammar: 'the rules of a language', knowledge: 'something in your mind', library: 'a place', possession: 'something you own',
+  surprise: 'a feeling or an event', writing: 'an activity', address: 'a place where someone lives', business: 'work or a company',
+};
+
 export const spellingInfo = (word) => {
   const w = SPELLING_WORDS.find((x) => x.word === word.toLowerCase());
-  return w ? { ...w, pos: WORD_TYPES[w.word] ?? null } : undefined;
+  return w ? { ...w, pos: WORD_TYPES[w.word] ?? null, kind: WORD_KINDS[w.word] ?? null } : undefined;
 };
 
 /** The starter list shown before someone has any mistakes of their own. */
