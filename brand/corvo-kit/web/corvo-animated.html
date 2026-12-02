@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corvo — animated mascot demo</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; background: #FBF8F1; color: #1E2A3B; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 40px 20px; text-align: center; }
+h1 { font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 2rem; margin: 0 0 4px; }
+p { color: #4A5568; margin: 0 0 24px; }
+.stage { width: min(360px, 80vw); margin: 0 auto 24px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.controls button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1.5px solid #2346A8; background: transparent; color: #2346A8; cursor: pointer; }
+.controls button[aria-pressed="true"] { background: #2346A8; color: #FFFFFF; }
+.controls button:focus-visible { outline: 3px solid #2346A8; outline-offset: 2px; }
+
+/* ===== Corvo animation styles (copy with the SVG) ===== */
+.corvo { width: 100%; height: auto; display: block; overflow: visible; }
+.corvo * { transform-box: view-box; }
+.corvo .cv-char   { transform-origin: 256px 460px; }
+.corvo .cv-face   { transform-origin: 256px 262px; transition: transform .35s ease; }
+.corvo .cv-tuft   { transform-origin: 256px 118px; }
+.corvo .cv-wing-l, .corvo .cv-wing-r { transform-origin: 124px 262px; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.corvo .cv-pupil  { transition: transform .3s ease; }
+.corvo .cv-lid    { transform: scaleY(0); }
+.corvo .cv-mouth  { opacity: 0; }
+.corvo .cv-beak-lower { transform-origin: 256px 292px; }
+.corvo .cv-eyes-happy, .corvo .cv-eyes-closed, .corvo .cv-sparkles, .corvo .cv-thought, .corvo .cv-zzz { opacity: 0; }
+.corvo .cv-shadow { transform-origin: 256px 472px; }
+
+/* idle (default) */
+.corvo .cv-char { animation: cv-breathe 2.4s ease-in-out infinite; }
+.corvo .cv-tuft { animation: cv-sway 2.4s ease-in-out infinite; }
+.corvo .cv-lid  { animation: cv-blink 4.2s infinite; }
+@keyframes cv-breathe { 0%,100% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-5px) scale(.995,1.012); } }
+@keyframes cv-sway    { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes cv-blink   { 0%,90%,100% { transform: scaleY(0); } 93%,95% { transform: scaleY(1); } }
+
+/* wave */
+.corvo[data-state="wave"] .cv-wing-r { animation: cv-wave .55s ease-in-out infinite alternate; }
+.corvo[data-state="wave"] .cv-eyes-open { opacity: 0; }
+.corvo[data-state="wave"] .cv-eyes-happy { opacity: 1; }
+@keyframes cv-wave { from { transform: rotate(124deg); } to { transform: rotate(160deg); } }
+
+/* celebrate */
+.corvo[data-state="celebrate"] .cv-char { animation: cv-jump .7s cubic-bezier(.3,.7,.4,1) infinite; }
+.corvo[data-state="celebrate"] .cv-shadow { animation: cv-shadow .7s cubic-bezier(.3,.7,.4,1) infinite; }
+.corvo[data-state="celebrate"] .cv-wing-l,
+.corvo[data-state="celebrate"] .cv-wing-r { animation: cv-flap .35s ease-in-out infinite alternate; }
+.corvo[data-state="celebrate"] .cv-eyes-open { opacity: 0; }
+.corvo[data-state="celebrate"] .cv-eyes-happy { opacity: 1; }
+.corvo[data-state="celebrate"] .cv-mouth { opacity: 1; }
+.corvo[data-state="celebrate"] .cv-beak-lower { transform: translateY(16px); }
+.corvo[data-state="celebrate"] .cv-sparkles { animation: cv-twinkle .7s ease-in-out infinite alternate; }
+@keyframes cv-jump   { 0%,100% { transform: translateY(0) scale(1.06,.92); } 15% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-46px) scale(.97,1.05); } 85% { transform: translateY(0) scale(1,1); } }
+@keyframes cv-shadow { 0%,100% { transform: scale(1); } 50% { transform: scale(.65); } }
+@keyframes cv-flap   { from { transform: rotate(122deg); } to { transform: rotate(162deg); } }
+@keyframes cv-twinkle { from { opacity: .35; } to { opacity: 1; } }
+
+/* thinking */
+.corvo[data-state="thinking"] .cv-wing-l { transform: rotate(-50deg); }
+.corvo[data-state="thinking"] .cv-face { transform: rotate(-5deg); }
+.corvo[data-state="thinking"] .cv-pupil { transform: translate(5px, -15px); }
+.corvo[data-state="thinking"] .cv-thought { opacity: 1; }
+.corvo[data-state="thinking"] .cv-thought circle { animation: cv-dot 1.2s infinite; }
+.corvo[data-state="thinking"] .cv-thought circle:nth-child(2) { animation-delay: .2s; }
+.corvo[data-state="thinking"] .cv-thought circle:nth-child(3) { animation-delay: .4s; }
+@keyframes cv-dot { 0%,100% { opacity: .2; } 40%,60% { opacity: 1; } }
+
+/* talking (coach chat replies) */
+.corvo[data-state="talking"] .cv-mouth { opacity: 1; }
+.corvo[data-state="talking"] .cv-beak-lower,
+.corvo[data-state="talking"] .cv-mouth { animation: cv-talk .22s ease-in-out infinite alternate; }
+.corvo[data-state="talking"] .cv-wing-r { animation: cv-gesture 1.6s ease-in-out infinite; }
+@keyframes cv-talk { from { transform: translateY(0); } to { transform: translateY(14px); } }
+@keyframes cv-gesture { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(48deg); } }
+
+/* pointing (show a mistake) */
+.corvo[data-state="pointing"] .cv-wing-r { transform: rotate(46deg); }
+.corvo[data-state="pointing"] .cv-pupil { transform: translate(8px, -4px); }
+
+/* sleeping (streak rest day) */
+.corvo[data-state="sleeping"] .cv-char { animation-duration: 3.6s; }
+.corvo[data-state="sleeping"] .cv-eyes-open { opacity: 0; }
+.corvo[data-state="sleeping"] .cv-eyes-closed { opacity: 1; }
+.corvo[data-state="sleeping"] .cv-face { transform: rotate(8deg); }
+.corvo[data-state="sleeping"] .cv-zzz { opacity: 1; }
+.corvo[data-state="sleeping"] .cv-zzz text { animation: cv-float 2.4s ease-in-out infinite; }
+.corvo[data-state="sleeping"] .cv-zzz text:nth-child(2) { animation-delay: .8s; }
+.corvo[data-state="sleeping"] .cv-zzz text:nth-child(3) { animation-delay: 1.6s; }
+@keyframes cv-float { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .corvo *, .corvo { animation: none !important; transition: none !important; }
+}
+
+</style>
+</head>
+<body>
+<main>
+  <h1>Corvo</h1>
+  <p>Scrivo’s crow. Pick a state to see how he moves.</p>
+  <div class="stage">
+<svg class="corvo" viewBox="0 0 512 512" role="img" aria-label="Corvo, the Scrivo crow" xmlns="http://www.w3.org/2000/svg">
+  <ellipse class="cv-shadow" cx="256" cy="472" rx="110" ry="11" fill="#1E2A3B" opacity=".14"/>
+  <g class="cv-char">
+    <g class="cv-tuft"><path d="M0 0 C-11 -20 -9 -46 0 -60 C9 -46 11 -20 0 0 Z" fill="#131B28" transform="translate(242 122) rotate(-24) scale(0.8)"/><path d="M0 0 C-11 -20 -9 -46 0 -60 C9 -46 11 -20 0 0 Z" fill="#131B28" transform="translate(270 122) rotate(24) scale(0.8)"/><path d="M0 0 C-11 -20 -9 -46 0 -60 C9 -46 11 -20 0 0 Z" fill="#131B28" transform="translate(256 122) rotate(0) scale(1)"/></g>
+    <g id="feet"><g id="foot-left" data-pivot="222 452"><rect x="216" y="430" width="12" height="24" rx="5" fill="#D9A84E"/><path d="M-26 0 Q-32 15 -17 15 Q-8 21 0 15 Q8 21 17 15 Q32 15 26 0 Z" fill="#F2C76E" transform="translate(222 450)"/></g><g id="foot-right" data-pivot="290 452"><rect x="284" y="430" width="12" height="24" rx="5" fill="#D9A84E"/><path d="M-26 0 Q-32 15 -17 15 Q-8 21 0 15 Q8 21 17 15 Q32 15 26 0 Z" fill="#F2C76E" transform="translate(290 450)"/></g></g>
+    <g id="body" data-pivot="256 460"><path id="body-shape" d="M256 104 C356 104 412 190 412 300 C412 392 344 452 256 452 C168 452 100 392 100 300 C100 190 156 104 256 104 Z" fill="#1E2A3B"/><g id="belly"><ellipse cx="256" cy="356" rx="110" ry="90" fill="#2E3D55"/><path d="M214 342 L226 351 L238 342" fill="none" stroke="#3E5170" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M274 342 L286 351 L298 342" fill="none" stroke="#3E5170" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M244 374 L256 383 L268 374" fill="none" stroke="#3E5170" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M214 404 L226 413 L238 404" fill="none" stroke="#3E5170" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M274 404 L286 413 L298 404" fill="none" stroke="#3E5170" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+    <g class="cv-face">
+      <g class="cv-eyes cv-eyes-open"><defs><clipPath id="cv-clip-l"><ellipse cx="206" cy="232" rx="38" ry="42"/></clipPath></defs><ellipse cx="206" cy="232" rx="38" ry="42" fill="#FFFFFF"/><g clip-path="url(#cv-clip-l)"><g class="cv-pupil"><circle cx="210" cy="238" r="17" fill="#1E2A3B"/><circle cx="217.1" cy="229.8" r="5.6" fill="#FFFFFF"/></g><rect class="cv-lid" x="166" y="188" width="80" height="88" fill="#1E2A3B" style="transform-origin:206px 188px"/></g><defs><clipPath id="cv-clip-r"><ellipse cx="306" cy="232" rx="38" ry="42"/></clipPath></defs><ellipse cx="306" cy="232" rx="38" ry="42" fill="#FFFFFF"/><g clip-path="url(#cv-clip-r)"><g class="cv-pupil"><circle cx="310" cy="238" r="17" fill="#1E2A3B"/><circle cx="317.1" cy="229.8" r="5.6" fill="#FFFFFF"/></g><rect class="cv-lid" x="266" y="188" width="80" height="88" fill="#1E2A3B" style="transform-origin:306px 188px"/></g></g>
+      <g class="cv-eyes cv-eyes-happy"><path d="M176 242 Q206 206 236 242" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/><path d="M276 242 Q306 206 336 242" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/></g>
+      <g class="cv-eyes cv-eyes-closed"><path d="M176 236 Q206 254 236 236" fill="none" stroke="#FBF8F1" stroke-width="8" stroke-linecap="round"/><path d="M276 236 Q306 254 336 236" fill="none" stroke="#FBF8F1" stroke-width="8" stroke-linecap="round"/></g>
+      <g id="spectacles"><circle cx="206" cy="232" r="48" fill="none" stroke="#FF8F75" stroke-width="9"/><circle cx="306" cy="232" r="48" fill="none" stroke="#FF8F75" stroke-width="9"/><path d="M248 222 Q256 212 264 222" fill="none" stroke="#FF8F75" stroke-width="7" stroke-linecap="round"/><path d="M158 226 L118 216" stroke="#FF8F75" stroke-width="6" stroke-linecap="round"/><path d="M354 226 L394 216" stroke="#FF8F75" stroke-width="6" stroke-linecap="round"/><path d="M178 202 Q192 192 206 192" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".35"/><path d="M278 202 Q292 192 306 192" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".35"/></g>
+      <g class="cv-beak">
+        <path class="cv-mouth" d="M236 288 L276 288 L256 340 Z" fill="#0B111B"/>
+        <path class="cv-beak-lower" d="M234 292 L278 292 L256 330" fill="#D9A84E"/>
+        <path d="M226 284 Q256 264 286 284 L256 322 Z" fill="#F2C76E"/>
+        <path d="M240 280 Q256 272 272 280" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+      </g>
+    </g>
+    <g class="cv-wing-l"><path d="M134 248 C96 266 76 330 90 392 C94 406 108 406 116 396 C138 362 150 312 152 264 C150 254 142 246 134 248 Z" fill="#131B28"/><path d="M104 366 L128 334 M112 384 L136 350" stroke="#2E3D55" stroke-width="4" stroke-linecap="round" opacity=".7"/></g>
+    <g transform="translate(512 0) scale(-1 1)"><g class="cv-wing-r"><path d="M134 248 C96 266 76 330 90 392 C94 406 108 406 116 396 C138 362 150 312 152 264 C150 254 142 246 134 248 Z" fill="#131B28"/><path d="M104 366 L128 334 M112 384 L136 350" stroke="#2E3D55" stroke-width="4" stroke-linecap="round" opacity=".7"/></g></g>
+    <g class="cv-sparkles"><g id="prop-sparkles"><path d="M0 -1 Q0.18 -0.18 1 0 Q0.18 0.18 0 1 Q-0.18 0.18 -1 0 Q-0.18 -0.18 0 -1 Z" fill="#F2C76E" transform="translate(80 150) scale(22.0)"/><path d="M0 -1 Q0.18 -0.18 1 0 Q0.18 0.18 0 1 Q-0.18 0.18 -1 0 Q-0.18 -0.18 0 -1 Z" fill="#FF8F75" transform="translate(440 130) scale(7.3)"/><path d="M0 -1 Q0.18 -0.18 1 0 Q0.18 0.18 0 1 Q-0.18 0.18 -1 0 Q-0.18 -0.18 0 -1 Z" fill="#F2C76E" transform="translate(430 250) scale(4.6)"/><path d="M0 -1 Q0.18 -0.18 1 0 Q0.18 0.18 0 1 Q-0.18 0.18 -1 0 Q-0.18 -0.18 0 -1 Z" fill="#FF8F75" transform="translate(70 260) scale(2.6)"/></g></g>
+    <g class="cv-thought"><g id="prop-thought"><circle cx="370" cy="150" r="8" fill="#2346A8" opacity="0.15"/><circle cx="398" cy="118" r="11" fill="#2346A8" opacity="0.15"/><circle cx="432" cy="80" r="15" fill="#2346A8" opacity="0.15"/></g></g>
+    <g class="cv-zzz"><g id="prop-zzz"><text x="360" y="143.0" font-family="Georgia, serif" font-weight="700" font-size="28" fill="#2346A8" opacity="1.00">z</text><text x="392" y="100.3" font-family="Georgia, serif" font-weight="700" font-size="36" fill="#2346A8" opacity="0.50">z</text><text x="430" y="63.7" font-family="Georgia, serif" font-weight="700" font-size="44" fill="#2346A8" opacity="0.50">z</text></g></g>
+  </g>
+</svg>
+  </div>
+  <div class="controls" role="group" aria-label="Corvo state"><button type="button" data-set="idle" aria-pressed="true">Idle</button><button type="button" data-set="wave">Wave hello</button><button type="button" data-set="talking">Talking</button><button type="button" data-set="thinking">Thinking</button><button type="button" data-set="pointing">Show a mistake</button><button type="button" data-set="celebrate">Celebrate</button><button type="button" data-set="sleeping">Rest day</button></div>
+</main>
+<script>
+// Corvo API: setCorvoState(svgElement, 'idle' | 'wave' | 'talking' | 'thinking' | 'pointing' | 'celebrate' | 'sleeping')
+function setCorvoState(el, state) { el.setAttribute('data-state', state); }
+const corvo = document.querySelector('.corvo');
+document.querySelectorAll('[data-set]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    setCorvoState(corvo, b.dataset.set);
+    document.querySelectorAll('[data-set]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  });
+});
+</script>
+</body>
+</html>
