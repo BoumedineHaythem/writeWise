@@ -9,8 +9,9 @@ import opinionParagraph from './courses/opinionParagraph.js';
 import examEssay from './courses/examEssay.js';
 import writingANovel from './courses/writingANovel.js';
 import shortStory from './courses/shortStory.js';
+import promptEngineering from './courses/promptEngineering.js';
 
-export const COURSES = [writingFromPrompts, writingEmails, writingScenarios, opinionParagraph, examEssay, shortStory, writingANovel].map(migrateCourse);
+export const COURSES = [writingFromPrompts, writingEmails, writingScenarios, opinionParagraph, examEssay, promptEngineering, shortStory, writingANovel].map(migrateCourse);
 
 export const TOPICS = ['Everyday', 'Work', 'Emails', 'Opinions', 'Stories', 'Travel', 'Feelings', 'Food', 'Nature', 'Technology', 'Academic'];
 export const WORD_LEVELS = ['A2', 'B1', 'B2', 'C1'];

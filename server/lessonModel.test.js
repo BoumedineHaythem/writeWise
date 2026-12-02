@@ -404,3 +404,17 @@ test('validation rejects a lesson that teaches an unknown problem', () => {
   assert.ok(validateLesson(lesson).some((p) => p.includes('unknown writing issue')));
 });
 
+test('the prompt engineering course: six lessons from a clear task to learning with AI', () => {
+  const course = getCourse('prompt-engineering');
+  assert.equal(course.level, 'B1–B2');
+  assert.ok(!course.optional && !course.archived && !course.story);
+  assert.deepEqual(course.lessons.map((l) => l.id), ['clear-task', 'context', 'format', 'examples', 'refine', 'learn-with-ai']);
+  for (const l of course.lessons) {
+    assert.equal(l.remember.length, 3, l.id);
+    assert.ok(l.write.targetWords <= 70, `${l.id}: a prompt is short`);
+  }
+  // it sits with the core courses, before the creative and archived ones
+  const order = COURSES.map((c) => c.id);
+  assert.ok(order.indexOf('prompt-engineering') < order.indexOf('short-story'));
+});
+
