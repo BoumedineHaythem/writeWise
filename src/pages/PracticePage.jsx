@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import Button from '../components/Button';
 import Card from '../components/Card';
 import Confetti from '../components/Confetti';
+import Flame from '../components/Flame';
 import { useLearning } from '../context/LearningContext';
 import { maskWord, WORDS } from '../data/learningData';
 import { api } from '../api/client';
@@ -262,7 +263,7 @@ export default function PracticePage({ onNavigate }) {
                     save in Explore appear here too.
                   </p>
                   {(spelling.patterns || []).length > 0 && (
-                    <section className={styles.patterns} aria-labelledby="patterns-heading">
+                    <section className={styles.patterns} aria-labelledby="patterns-heading" data-reveal>
                       <h3 id="patterns-heading" className={styles.laterTitle}>
                         Patterns in your spelling
                       </h3>
@@ -295,7 +296,7 @@ export default function PracticePage({ onNavigate }) {
 
                   {total > 0 ? (
                     <>
-                      <ul className={styles.wordList} aria-label="Words to practice">
+                      <ul className={styles.wordList} aria-label="Words to practice" data-reveal-children>
                         {words.map((w) => (
                           <li key={w.id} className={styles.wordItem}>
                             <span className={styles.wordCorrect}>
@@ -342,7 +343,7 @@ export default function PracticePage({ onNavigate }) {
                     <div className={styles.later}>
                       <h3 className={styles.laterTitle}>Coming back later</h3>
                       <p className={styles.cardText}>Spacing your practice over days helps the spelling stick.</p>
-                      <ul className={styles.laterList}>
+                      <ul className={styles.laterList} data-reveal-children>
                         {[...spelling.later, ...(spelling.grammarLater || [])].map((w) => (
                           <li key={w.id}>
                             <span className={styles.wordCorrect}>
@@ -382,7 +383,7 @@ export default function PracticePage({ onNavigate }) {
               </div>
               {combo >= 2 && (
                 <p key={combo} className={styles.combo}>
-                  <span className={styles.flame} aria-hidden="true" />
+                  <Flame size={15} />
                   {combo} in a row!
                 </p>
               )}

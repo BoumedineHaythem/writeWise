@@ -70,7 +70,7 @@ export default function SessionPage({ sessionId, onNavigate }) {
                 </details>
               )}
             </header>
-            <div className={styles.grid}>
+            <div className={styles.grid} data-reveal-children>
               {revising ? (
                 <ReviseStep
                   sessionId={session.id}

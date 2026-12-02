@@ -84,7 +84,7 @@ export default function CoursesPage({ onNavigate }) {
                       <span>{pct}%</span>
                     </div>
                     <div className={kit.bar} role="progressbar" aria-label={`${course.title} progress`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                      <span className={kit.barFill} style={{ width: `${pct}%` }} />
+                      <span className={kit.barFill} data-grow="x" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
 

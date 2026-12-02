@@ -1,16 +1,28 @@
 import React, { useEffect, useRef } from 'react';
 import TopNav from './TopNav';
 import Logo from './Logo';
+import useReveal from '../hooks/useReveal';
 import styles from './AppShell.module.css';
 
 export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout, children }) {
   const mainRef = useRef(null);
+  // scroll reveals for every page ([data-reveal] / [data-reveal-children])
+  useReveal(mainRef);
 
-  // Move keyboard focus to main content after every page navigation
+  // Move keyboard focus to main content after every page navigation,
+  // and let the new page rise in (skipped for reduced motion).
   useEffect(() => {
-    if (mainRef.current) {
-      mainRef.current.focus({ preventScroll: true });
-    }
+    const main = mainRef.current;
+    if (!main) return;
+    main.focus({ preventScroll: true });
+    if (!main.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    main.animate(
+      [
+        { opacity: 0, transform: 'translateY(12px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' }
+    );
   }, [currentPage]);
 
   return (
@@ -55,12 +67,14 @@ export default function AppShell({ currentPage, onNavigate, isLoggedIn, onLogout
                   {label}
                 </button>
               ))}
+              <a href="/how-scrivo-works.html">How Scrivo works</a>
             </nav>
           ) : (
             <nav className={styles.footerLinks} aria-label="Footer">
               <button type="button" onClick={() => onNavigate('signup')}>Create an account</button>
               <button type="button" onClick={() => onNavigate('login')}>Log in</button>
               <button type="button" onClick={() => onNavigate('privacy')}>Privacy</button>
+              <a href="/how-scrivo-works.html">How Scrivo works</a>
             </nav>
           )}
           <p className={styles.footerNote}>

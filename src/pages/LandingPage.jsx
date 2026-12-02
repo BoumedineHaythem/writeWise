@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import Button from '../components/Button';
 import MarkedText from '../components/MarkedText';
 import { LogoMark } from '../components/Logo';
+import Flame from '../components/Flame';
 import styles from './LandingPage.module.css';
 
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
@@ -30,8 +31,28 @@ const STEPS = [
   },
   {
     title: 'Practise what you got wrong',
-    body: 'Words you misspell become your practice list, quizzed in the sentences you wrote. Get one right twice in a row and it’s mastered.',
+    body: 'Words you misspell become your practice list, quizzed in the sentences you wrote. Get one right on three different days and it’s yours.',
   },
+];
+
+// The streak demo: six days written, one rest day, today on fire.
+const WEEK = [
+  { d: 'Mon', state: 'done' },
+  { d: 'Tue', state: 'done' },
+  { d: 'Wed', state: 'rest' },
+  { d: 'Thu', state: 'done' },
+  { d: 'Fri', state: 'done' },
+  { d: 'Sat', state: 'done' },
+  { d: 'Sun', state: 'today' },
+];
+
+// Little tiles that drift around the hero page.
+const FLOATERS = [
+  { t: 'Aa', cls: 'fA' },
+  { t: '✓', cls: 'fB' },
+  { t: '?', cls: 'fC' },
+  { t: ',', cls: 'fD' },
+  { t: 'B2', cls: 'fE' },
 ];
 
 const ALSO = [
@@ -64,7 +85,14 @@ export default function LandingPage({ onNavigate }) {
         <div className={['container', styles.heroGrid].join(' ')}>
           <div className={styles.heroText}>
             <h1 id="hero-heading" className={styles.title}>
-              Write in English. Get it marked like a teacher would.
+              Write in English. Get it{' '}
+              <span className={styles.marked}>
+                marked
+                <svg className={styles.squiggle} viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M3 8 Q 10.5 2 18 8 T 33 8 T 48 8 T 63 8 T 78 8 T 93 8 T 108 8 T 117 7" />
+                </svg>
+              </span>{' '}
+              like a teacher would.
             </h1>
             <p className={styles.lede}>
               Answer a short prompt, and Scrivo marks every mistake on your own page, explains the rule behind it,
@@ -82,6 +110,14 @@ export default function LandingPage({ onNavigate }) {
           </div>
 
           <figure className={styles.sheetWrap}>
+            <div className={styles.floaters} aria-hidden="true">
+              {FLOATERS.map((f) => (
+                <span key={f.cls} className={[styles.floater, styles[f.cls]].join(' ')}>
+                  {f.t}
+                </span>
+              ))}
+            </div>
+            <div className={styles.bob}>
             <div className={styles.sheet} data-anim="sheet">
               <p className={styles.sheetPrompt}>{DEMO_PROMPT}</p>
               <MarkedText text={DEMO_TEXT} corrections={DEMO_CORRECTIONS} interactive={false} />
@@ -89,6 +125,7 @@ export default function LandingPage({ onNavigate }) {
                 <span className={styles.verdictLevel}>5</span>
                 <span className={styles.verdictNote}>fixes. Lovely details!</span>
               </div>
+            </div>
             </div>
             <figcaption className={styles.caption}>
               A learner&apos;s paragraph, marked by Scrivo. Each fix comes with a short explanation.
@@ -105,7 +142,7 @@ export default function LandingPage({ onNavigate }) {
           </h2>
           <ol className={styles.stepList}>
             {STEPS.map((s, i) => (
-              <li key={s.title} className={styles.step}>
+              <li key={s.title} className={styles.step} data-reveal style={{ '--i': i }}>
                 <span className={styles.stepNum} aria-hidden="true">
                   {i + 1}
                 </span>
@@ -114,6 +151,46 @@ export default function LandingPage({ onNavigate }) {
               </li>
             ))}
           </ol>
+          <a className={styles.guideLink} href="/how-scrivo-works.html">
+            See the full guide: how Scrivo teaches writing
+            <span aria-hidden="true"> →</span>
+          </a>
+        </div>
+      </section>
+
+      {/* ── Streak ── */}
+      <section className={styles.streak} aria-labelledby="streak-heading">
+        <div className={['container', styles.streakGrid].join(' ')}>
+          <div className={styles.fireStage} data-reveal>
+            <Flame size={132} embers className={styles.bigFlame} />
+            <p className={styles.fireCount}>
+              <span className={styles.fireNum}>7</span>
+              <span>day streak</span>
+            </p>
+          </div>
+          <div className={styles.streakText}>
+            <h2 id="streak-heading" className={styles.sectionTitle} data-reveal>
+              Keep your fire burning
+            </h2>
+            <p className={styles.streakLede} data-reveal style={{ '--i': 1 }}>
+              Write a little every day and your streak grows. Life gets busy, so one rest day a week keeps the fire alive.
+            </p>
+            <ol className={styles.week} aria-label="An example week: five days written, one rest day, and today">
+              {WEEK.map((w, i) => (
+                <li key={w.d} className={styles.day} data-state={w.state} data-reveal style={{ '--i': i + 2 }}>
+                  <span className={styles.dayDot}>
+                    {w.state === 'today' ? <Flame size={22} /> : w.state === 'done' ? '✓' : ''}
+                  </span>
+                  <span className={styles.dayName}>{w.d}</span>
+                </li>
+              ))}
+            </ol>
+            <ul className={styles.perks}>
+              <li data-reveal style={{ '--i': 9 }}>Weekly goal you choose</li>
+              <li data-reveal style={{ '--i': 10 }}>Words learned for good</li>
+              <li data-reveal style={{ '--i': 11 }}>A little party after each round</li>
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -124,8 +201,8 @@ export default function LandingPage({ onNavigate }) {
             Also inside
           </h2>
           <dl className={styles.alsoList}>
-            {ALSO.map(([term, desc]) => (
-              <div key={term} className={styles.alsoItem}>
+            {ALSO.map(([term, desc], i) => (
+              <div key={term} className={styles.alsoItem} data-reveal style={{ '--i': i }}>
                 <dt>{term}</dt>
                 <dd>{desc}</dd>
               </div>
@@ -137,7 +214,9 @@ export default function LandingPage({ onNavigate }) {
       {/* ── Closing call to action ── */}
       <section className={styles.cta} aria-labelledby="cta-heading">
         <div className={['container', styles.ctaInner].join(' ')}>
-          <LogoMark size={88} className={styles.ctaMark} />
+          <span className={styles.ctaMarkWrap}>
+            <LogoMark size={88} className={styles.ctaMark} />
+          </span>
           <div>
             <h2 id="cta-heading" className={styles.ctaTitle}>
               Your first piece takes ten minutes.

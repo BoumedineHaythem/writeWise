@@ -214,7 +214,7 @@ export default function CoursePage({ courseId, lessonId = null, onNavigate }) {
         </header>
 
         <div className={kit.bar} role="progressbar" aria-label="Course progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <span className={kit.barFill} style={{ width: `${pct}%` }} />
+          <span className={kit.barFill} data-grow="x" style={{ width: `${pct}%` }} />
         </div>
 
         <div className={styles.layout}>

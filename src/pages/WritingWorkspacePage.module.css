@@ -512,3 +512,16 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+/* a useful word ticks with a little pop when the learner uses it */
+.usedWord .tick {
+  animation: sv-pop-scale 420ms var(--ease-bounce) both;
+}
+
+.useful li {
+  transition: color var(--dur-med) var(--ease), transform var(--dur-med) var(--ease-bounce);
+}
+
+.usedWord {
+  transform: translateX(2px);
+}

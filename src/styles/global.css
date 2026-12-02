@@ -190,3 +190,97 @@ a:hover {
   animation: sv-rise var(--dur-slow) var(--ease) both;
   animation-delay: calc(var(--i, 0) * 70ms);
 }
+
+/* Scroll reveal (see hooks/useReveal.js): hidden only once armed by script */
+[data-reveal='armed'] {
+  opacity: 0;
+  transform: translateY(28px) scale(0.98);
+}
+
+[data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 600ms var(--ease), transform 700ms var(--ease-bounce);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+
+@keyframes sv-float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 4deg)); }
+}
+
+@keyframes sv-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  50% { transform: rotate(5deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+/* Bars grow, chart lines draw and dots pop when they appear.
+   Inside a reveal section they wait until it scrolls into view. */
+[data-grow='x'] {
+  transform-origin: left center;
+  animation: sv-grow-x 900ms var(--ease) 250ms both;
+}
+
+[data-grow='y'] {
+  transform-origin: center bottom;
+  animation: sv-grow-y 700ms var(--ease-bounce) calc(200ms + var(--i, 0) * 45ms) both;
+}
+
+[data-draw] {
+  stroke-dasharray: 1;
+  animation: sv-draw 1.2s var(--ease) 250ms both;
+}
+
+[data-pop] {
+  animation: sv-pop-scale 450ms var(--ease-bounce) calc(700ms + var(--i, 0) * 60ms) both;
+}
+
+[data-reveal='armed'] [data-grow],
+[data-reveal='armed'] [data-draw],
+[data-reveal='armed'] [data-pop] {
+  animation: none;
+}
+
+@keyframes sv-grow-x {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+
+@keyframes sv-grow-y {
+  from { scale: 1 0; }
+  to { scale: 1 1; }
+}
+
+@keyframes sv-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sv-pop-scale {
+  0% { scale: 0; }
+  70% { scale: 1.25; }
+  100% { scale: 1; }
+}
+
+/* Small joys everywhere: ticked boxes and chosen options pop */
+input[type='checkbox']:checked,
+input[type='radio']:checked {
+  animation: sv-pop-scale 300ms var(--ease-bounce);
+}
+
+/* chips and toggles that switch on get a bounce */
+[aria-pressed='true'] {
+  animation: sv-press 260ms var(--ease-bounce);
+}
+
+@keyframes sv-press {
+  0% { scale: 0.92; }
+  100% { scale: 1; }
+}
+
+/* the focus ring glides in rather than snapping */
+:focus-visible {
+  transition: outline-offset var(--dur-fast) var(--ease);
+}

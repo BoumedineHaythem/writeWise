@@ -1,0 +1,113 @@
+.flame {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: calc(var(--size) * 1.25);
+  vertical-align: middle;
+}
+
+.svg {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.svg path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.outer { fill: var(--color-streak); }
+.mid { fill: var(--color-flame-mid); }
+.core { fill: var(--color-flame-core); }
+
+/* each layer flickers at its own pace, so the fire never repeats exactly */
+.lit .outer { animation: flick-a 1.3s ease-in-out infinite; }
+.lit .mid { animation: flick-b 0.9s ease-in-out infinite; }
+.lit .core { animation: flick-c 0.7s ease-in-out infinite; }
+
+.out .outer { fill: var(--color-border); }
+.out .mid { fill: var(--color-surface-alt); }
+.out .core { fill: var(--color-surface); }
+
+.glow {
+  position: absolute;
+  left: 50%;
+  bottom: 4%;
+  width: 130%;
+  height: 80%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-streak) 45%, transparent), transparent);
+  transform: translateX(-50%);
+  filter: blur(calc(var(--size) * 0.08));
+  animation: glow 1.6s ease-in-out infinite;
+}
+
+.embers {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.ember {
+  position: absolute;
+  bottom: 30%;
+  left: calc(30% + var(--e) * 8%);
+  width: max(3px, calc(var(--size) * 0.06));
+  height: max(3px, calc(var(--size) * 0.06));
+  border-radius: 50%;
+  background: var(--color-flame-core);
+  box-shadow: 0 0 6px var(--color-flame-mid);
+  opacity: 0;
+  animation: rise calc(1.4s + var(--e) * 0.23s) ease-out calc(var(--e) * 0.37s) infinite;
+}
+
+.ember:nth-child(even) {
+  --drift: -1;
+}
+
+@keyframes flick-a {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  25% { transform: scale(0.97, 1.05) skewX(-2deg); }
+  50% { transform: scale(1.03, 0.97) skewX(1.5deg); }
+  75% { transform: scale(0.98, 1.04) skewX(-1deg); }
+}
+
+@keyframes flick-b {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  33% { transform: scale(0.94, 1.08) skewX(3deg); }
+  66% { transform: scale(1.05, 0.95) skewX(-2deg); }
+}
+
+@keyframes flick-c {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(0.9, 1.12); }
+}
+
+@keyframes glow {
+  0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(1); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.08); }
+}
+
+@keyframes rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  15% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--drift, 1) * var(--size) * 0.18), calc(var(--size) * -1.1)) scale(0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svg path,
+  .glow,
+  .ember {
+    animation: none !important;
+  }
+
+  .ember {
+    display: none;
+  }
+}

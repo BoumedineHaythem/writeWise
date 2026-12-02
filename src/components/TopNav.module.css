@@ -380,3 +380,8 @@
     width: auto;
   }
 }
+
+/* the logo gives a little wobble when you point at it */
+.logo:hover .logoImg {
+  animation: sv-wobble 600ms var(--ease);
+}

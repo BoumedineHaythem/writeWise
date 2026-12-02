@@ -93,7 +93,7 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
       <aside className={styles.aside}>
         <LogoMark size={72} />
         <p className={styles.asideTitle}>Write a little every day, and see exactly what to fix.</p>
-        <ul className={styles.asideList}>
+        <ul className={styles.asideList} data-reveal-children>
           <li>Prompts for your level and the topics you like</li>
           <li>Every mistake marked on your page, with the rule explained</li>
           <li>Practice built from the words you get wrong</li>

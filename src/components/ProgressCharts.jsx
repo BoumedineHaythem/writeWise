@@ -44,7 +44,7 @@ export function ScoreSparkline({ label, points }) {
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className={styles.sparkSvg} aria-hidden="true">
           <line x1="0" x2={W} y1={y(100)} y2={y(100)} className={styles.gridLine} />
           <line x1="0" x2={W} y1={y(lo)} y2={y(lo)} className={styles.gridLine} />
-          {n > 1 && <path d={path} className={styles.sparkLine} vectorEffect="non-scaling-stroke" />}
+          {n > 1 && <path d={path} className={styles.sparkLine} vectorEffect="non-scaling-stroke" pathLength={1} data-draw />}
         </svg>
         {/* markers are HTML so they stay round when the SVG stretches */}
         {points.map((p, i) => (
@@ -52,7 +52,8 @@ export function ScoreSparkline({ label, points }) {
             key={p.id}
             aria-hidden="true"
             className={[styles.dot, i === n - 1 ? styles.dotLast : ''].join(' ')}
-            style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(p.score) / H) * 100}%` }}
+            data-pop
+            style={{ left: `${(x(i) / W) * 100}%`, top: `${(y(p.score) / H) * 100}%`, '--i': i }}
             onMouseEnter={() =>
               setTip({ x: (x(i) / W) * 100, y: (y(p.score) / H) * 64 - 8, value: p.score, label: shortDate(p.createdAt) })
             }
@@ -94,7 +95,8 @@ export function WeekBars({ weeks }) {
               {w === best && w.words > 0 && <span className={styles.barValue}>{w.words}</span>}
               <span
                 className={[styles.bar, w.words === 0 ? styles.barEmpty : ''].join(' ')}
-                style={{ height: w.words ? `max(${h}%, 4px)` : '2px' }}
+                data-grow="y"
+                style={{ height: w.words ? `max(${h}%, 4px)` : '2px', '--i': i }}
                 onMouseEnter={show}
               />
             </div>

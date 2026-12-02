@@ -35,7 +35,7 @@ export default function PrivacyPage({ onNavigate, isLoggedIn, onAccountDeleted }
           text is sent to an AI service run by Google.
         </p>
 
-        <section>
+        <section data-reveal>
           <h2>What we keep</h2>
           <ul>
             <li>Your name, email address and a scrambled (hashed) version of your password.</li>
@@ -49,7 +49,7 @@ export default function PrivacyPage({ onNavigate, isLoggedIn, onAccountDeleted }
           </p>
         </section>
 
-        <section>
+        <section data-reveal>
           <h2>Where your writing goes</h2>
           <p>
             When you ask for feedback, a writing prompt, or help from the coach, the text is sent to Google&apos;s Gemini
@@ -63,7 +63,7 @@ export default function PrivacyPage({ onNavigate, isLoggedIn, onAccountDeleted }
           <p>If the AI can&apos;t be reached, a simpler checker on the Scrivo server marks your writing instead.</p>
         </section>
 
-        <section>
+        <section data-reveal>
           <h2>If you are under 15</h2>
           <p>
             A parent or guardian must agree before you use Scrivo. We ask for their email address when you create your
@@ -71,7 +71,7 @@ export default function PrivacyPage({ onNavigate, isLoggedIn, onAccountDeleted }
           </p>
         </section>
 
-        <section>
+        <section data-reveal>
           <h2>Deleting your data</h2>
           <p>You can delete your account at any time. This permanently removes everything listed above.</p>
           {isLoggedIn ? (

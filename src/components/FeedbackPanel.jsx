@@ -106,7 +106,7 @@ export default function FeedbackPanel({
   };
 
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-reveal-children>
       {feedback.source === 'rules' && (
         <p className={styles.basic} role="note">
           <strong>Marked by the basic checker.</strong> The AI coach couldn&apos;t be reached, so this feedback only catches
@@ -270,7 +270,7 @@ export default function FeedbackPanel({
               </div>
               {typeof o.score === 'number' && (
                 <span className={styles.bar} aria-hidden="true">
-                  <span style={{ width: `${o.score}%` }} />
+                  <span data-grow="x" style={{ width: `${o.score}%` }} />
                 </span>
               )}
               <p className={styles.scoreText}>{anyHidden ? hideAnswers(o.text, corrections, hidden) : o.text}</p>

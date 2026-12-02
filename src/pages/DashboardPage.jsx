@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Button from '../components/Button';
 import LessonReview from '../components/LessonReview';
 import CountUp from '../components/CountUp';
+import Flame from '../components/Flame';
 import useProgress, { formatDate } from '../hooks/useProgress';
 import { api } from '../api/client';
 import { mockWritingPrompts } from '../data/mockData';
@@ -67,7 +68,7 @@ export default function DashboardPage({ onNavigate, userName }) {
                 className={[styles.streakBadge, totals.currentStreak > 0 ? styles.streakOn : ''].join(' ')}
                 aria-label={`${totals.currentStreak}-day streak`}
               >
-                <span className={styles.flame} aria-hidden="true" />
+                <Flame size={22} lit={totals.currentStreak > 0} embers={totals.currentStreak >= 3} />
                 <span className={styles.streakNum} aria-hidden="true">
                   {totals.currentStreak}
                 </span>
@@ -227,7 +228,7 @@ export default function DashboardPage({ onNavigate, userName }) {
               Focus areas
             </h2>
             {hasWriting ? (
-              <ul className={styles.areas}>
+              <ul className={styles.areas} data-reveal-children>
                 {focusAreas.map((a) => (
                   <li key={a.id} className={styles.area}>
                     <div className={styles.areaHead}>
@@ -235,7 +236,7 @@ export default function DashboardPage({ onNavigate, userName }) {
                       <span className={styles.areaScore}>{a.progress}</span>
                     </div>
                     <span className={styles.areaBar} aria-hidden="true">
-                      <span style={{ width: `${a.progress}%` }} />
+                      <span data-grow="x" style={{ width: `${a.progress}%` }} />
                     </span>
                     <p className={styles.areaDesc}>{a.description}</p>
                   </li>
@@ -255,7 +256,7 @@ export default function DashboardPage({ onNavigate, userName }) {
               Recent writing
             </h2>
             {sessions.length > 0 ? (
-              <ul className={styles.recent}>
+              <ul className={styles.recent} data-reveal-children>
                 {sessions.map((s) => (
                   <li key={s.id} className={styles.recentItem}>
                     <p className={styles.recentPrompt}>{s.prompt}</p>

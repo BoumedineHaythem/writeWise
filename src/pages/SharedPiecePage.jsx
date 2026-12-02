@@ -67,7 +67,7 @@ export default function SharedPiecePage({ token, onNavigate }) {
           <h1 className={styles.prompt}>{piece.prompt}</h1>
         </header>
 
-        <div className={styles.grid}>
+        <div className={styles.grid} data-reveal-children>
           <div>
             <div className={styles.sheet}>
               <MarkedText text={piece.text} corrections={fb.corrections} selected={selected} onSelect={setSelected} />
@@ -86,7 +86,7 @@ export default function SharedPiecePage({ token, onNavigate }) {
               {fb.source === 'rules' && <p className={styles.muted}>Marked by the basic checker, not the AI coach.</p>}
               <p>{fb.overallComment}</p>
               {fb.strengths.length > 0 && (
-                <ul className={styles.list}>
+                <ul className={styles.list} data-reveal-children>
                   {fb.strengths.map((s) => (
                     <li key={s}>{s}</li>
                   ))}

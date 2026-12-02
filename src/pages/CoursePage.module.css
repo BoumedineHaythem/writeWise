@@ -393,3 +393,8 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+/* a finished lesson's tick pops in */
+.tick {
+  animation: sv-pop-scale 420ms var(--ease-bounce) both;
+}

@@ -1,4 +1,5 @@
 import React from 'react';
+import CountUp from '../components/CountUp';
 import Button from '../components/Button';
 import { ScoreSparkline, WeekBars } from '../components/ProgressCharts';
 import useProgress, { formatDate } from '../hooks/useProgress';
@@ -56,7 +57,7 @@ function LessonProgress({ lessons, onNavigate }) {
         {/* ── Progress per course ── */}
         <div>
           <h3 className={styles.sectionTitle}>Your courses</h3>
-          <ul className={styles.courseList}>
+          <ul className={styles.courseList} data-reveal-children>
             {(started.length ? started : courses.filter((c) => !c.archived)).map((c) => {
               const pct = Math.round((c.done / c.total) * 100);
               return (
@@ -69,7 +70,7 @@ function LessonProgress({ lessons, onNavigate }) {
                     {c.done} of {c.total}
                   </span>
                   <div className={kit.bar} role="progressbar" aria-label={`${c.title} progress`} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <span className={kit.barFill} style={{ width: `${pct}%` }} />
+                    <span className={kit.barFill} data-grow="x" style={{ width: `${pct}%` }} />
                   </div>
                 </li>
               );
@@ -80,7 +81,7 @@ function LessonProgress({ lessons, onNavigate }) {
         {/* ── Recently finished lessons ── */}
         <div>
           <h3 className={styles.sectionTitle}>Recently finished</h3>
-          <ol className={styles.history}>
+          <ol className={styles.history} data-reveal-children>
             {finished.slice(0, 6).map((f) => (
               <li key={`${f.courseId}/${f.lessonId}`}>
                 <button
@@ -176,14 +177,18 @@ export default function ProgressPage({ onNavigate }) {
         {hasWriting && (
           <>
             {/* ── Summary ── */}
-            <dl className={styles.stats}>
+            <dl className={styles.stats} data-reveal-children>
               <div>
                 <dt>Pieces</dt>
-                <dd>{totals.totalSessions}</dd>
+                <dd>
+                  <CountUp value={totals.totalSessions} />
+                </dd>
               </div>
               <div>
                 <dt>Words</dt>
-                <dd>{totals.totalWords.toLocaleString()}</dd>
+                <dd>
+                  <CountUp value={totals.totalWords} />
+                </dd>
               </div>
               <div>
                 <dt>Current streak</dt>
@@ -193,7 +198,9 @@ export default function ProgressPage({ onNavigate }) {
               </div>
               <div>
                 <dt>Mastered</dt>
-                <dd>{totals.mastered ?? 0}</dd>
+                <dd>
+                  <CountUp value={totals.mastered ?? 0} />
+                </dd>
                 <p className={styles.statNote}>Words and grammar points</p>
               </div>
               <div>
@@ -224,7 +231,7 @@ export default function ProgressPage({ onNavigate }) {
             </dl>
 
             {/* ── Scores over time ── */}
-            <section aria-labelledby="scores-heading">
+            <section aria-labelledby="scores-heading" data-reveal>
               <div className={styles.sectionHead}>
                 <h2 id="scores-heading" className={styles.sectionTitle}>
                   Scores over time
@@ -246,7 +253,7 @@ export default function ProgressPage({ onNavigate }) {
 
             <div className={styles.twoCol}>
               {/* ── Words per week ── */}
-              <section aria-labelledby="weeks-heading">
+              <section aria-labelledby="weeks-heading" data-reveal>
                 <h2 id="weeks-heading" className={styles.sectionTitle}>
                   Words per week
                 </h2>
@@ -254,17 +261,17 @@ export default function ProgressPage({ onNavigate }) {
               </section>
 
               {/* ── Mistakes ── */}
-              <section aria-labelledby="mistakes-heading">
+              <section aria-labelledby="mistakes-heading" data-reveal style={{ '--i': 1 }}>
                 <h2 id="mistakes-heading" className={styles.sectionTitle}>
                   What you fix most
                 </h2>
                 {mistakeTypes.length > 0 ? (
-                  <ul className={styles.types}>
+                  <ul className={styles.types} data-reveal-children>
                     {mistakeTypes.map((m) => (
                       <li key={m.type}>
                         <span className={styles.typeLabel}>{TYPE_LABEL[m.type] || m.type}</span>
                         <span className={styles.typeBar} aria-hidden="true">
-                          <span style={{ width: `${(m.count / maxType) * 100}%` }} />
+                          <span data-grow="x" style={{ width: `${(m.count / maxType) * 100}%` }} />
                         </span>
                         <span className={styles.typeCount}>{m.count}</span>
                       </li>
@@ -277,7 +284,7 @@ export default function ProgressPage({ onNavigate }) {
                 {topMisspellings.length > 0 && (
                   <div className={styles.misspell}>
                     <p className={styles.misspellTitle}>Words you misspell</p>
-                    <ul className={styles.misspellList}>
+                    <ul className={styles.misspellList} data-reveal-children>
                       {topMisspellings.map((m) => (
                         <li key={m.word}>
                           <s>{m.mistake}</s> <span className={styles.fix}>{m.word}</span>
@@ -301,7 +308,7 @@ export default function ProgressPage({ onNavigate }) {
                 </h2>
                 <p className={styles.sectionNote}>Open a piece to see its marks, feedback and improved version.</p>
               </div>
-              <ol className={styles.history}>
+              <ol className={styles.history} data-reveal-children>
                 {sessions.map((s) => {
                   const avg = average(s.scores);
                   return (

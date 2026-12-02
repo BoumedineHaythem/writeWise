@@ -35,6 +35,8 @@
   --color-edge:           #DCD2BF;
   --color-streak:         #E8772E;   /* the streak flame */
   --color-streak-soft:    #FDEBDD;
+  --color-flame-mid:      #F6A13A;
+  --color-flame-core:     #FFE08A;
 
   /* A dark "ink" panel that stays dark in both themes (hero bands, stat cards) */
   --color-ink-panel:      #1E2A3B;
@@ -145,6 +147,8 @@
   --color-edge:           #0D1015;
   --color-streak:         #FF9F5A;
   --color-streak-soft:    #3A2616;
+  --color-flame-mid:      #FFC061;
+  --color-flame-core:     #FFF0B8;
   --color-ink-panel:      #232B38;
 
   --mark-spelling:    #FF8F75;
@@ -188,6 +192,8 @@
     --color-edge:           #0D1015;
     --color-streak:         #FF9F5A;
     --color-streak-soft:    #3A2616;
+    --color-flame-mid:      #FFC061;
+    --color-flame-core:     #FFF0B8;
     --color-ink-panel:      #232B38;
 
     --mark-spelling:    #FF8F75;
