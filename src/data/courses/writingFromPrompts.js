@@ -57,7 +57,7 @@ export default {
           instruction: 'Mark the task words and the topic.',
           text: 'Should students wear school uniforms? Give your opinion and two reasons.',
           task: ['Give your opinion', 'two reasons'],
-          topic: ['students wear school uniforms'],
+          topic: ['Should students wear school uniforms?'],
           explanation: 'This task has two parts: your opinion and exactly two reasons.',
         },
         {
@@ -354,7 +354,7 @@ export default {
           'Each idea has a reason or an example.',
           'I used at least three different linking words.',
           'I have a mix of short and long sentences.',
-          'I put a comma before which and after a starting when-part.',
+          'I put a comma before "which" and after a "When ..." part at the start of a sentence.',
         ],
       },
       remember: [
@@ -406,7 +406,7 @@ export default {
         annotations: [
           { quote: 'My brother likes pasta.', note: 'Task check: this is not about my favourite food, so it went.' },
           { quote: 'I eat it every Friday because it is cheap and tasty.', note: 'Linking words: three short sentences became one.' },
-          { quote: 'I recieve', note: 'Spelling: "recieve" is a practice word. The writer rewrote the sentence.' },
+          { quote: 'I recieve', note: 'Spelling and capitals: "recieve" is a practice word and "friday" needs a capital. The writer rewrote the sentence.' },
           { quote: 'For me, nothing tastes better.', note: 'Order: a new closing sentence finishes the paragraph.' },
         ],
       },

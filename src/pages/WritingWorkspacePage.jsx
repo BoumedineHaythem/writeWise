@@ -302,7 +302,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
     setPromptIndex((i) => (i + 1) % prompts.length);
   };
 
-  const backToLesson = () => onNavigate('course', lessonLink.courseId);
+  const backToLesson = () => onNavigate('course', lessonLink); // open the course at this lesson
 
   const handleEditorChange = (next) => {
     setBlocks(next);

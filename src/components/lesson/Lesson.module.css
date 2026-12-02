@@ -265,7 +265,9 @@
 }
 
 .markWord {
+  min-width: 1.5rem; /* short words like "a" stay easy to tap */
   padding: 0.05em 0.1em;
+  text-align: center;
   background: none;
   border: 0;
   border-radius: 3px;

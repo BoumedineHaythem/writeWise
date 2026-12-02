@@ -77,12 +77,12 @@ export default {
       },
       model: {
         text:
-          'I believe cities should have more cycle lanes. Firstly, cycling is good for our health. For example, a 20-minute ride to work is enough daily exercise for most adults. What is more, cycle lanes make streets safer. In Copenhagen, for instance, accidents fell after the city built protected lanes.',
+          'I believe cities should have more cycle lanes. Firstly, cycling is good for our health. For example, a 20-minute ride to work is enough daily exercise for most adults. What is more, cycle lanes make streets safer. In my city, for instance, fewer cyclists were hurt after protected lanes were built.',
         annotations: [
           { quote: 'Firstly, cycling is good for our health.', note: 'Reason 1, introduced with a linking word.' },
           { quote: 'For example, a 20-minute ride to work', note: 'An example with a number makes the reason concrete.' },
           { quote: 'What is more, cycle lanes make streets safer.', note: 'Reason 2: the stronger one comes last.' },
-          { quote: 'In Copenhagen, for instance,', note: 'A real-world example supports reason 2.' },
+          { quote: 'In my city, for instance,', note: 'An example from the writer\'s own city supports reason 2.' },
         ],
       },
       together: {

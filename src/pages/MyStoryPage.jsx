@@ -170,7 +170,7 @@ export default function MyStoryPage({ courseId, onNavigate }) {
                       <Button size="sm" variant={p.text ? 'secondary' : 'primary'} onClick={() => write(p.lessonId)}>
                         {p.text ? 'Rewrite this piece' : 'Write it'}
                       </Button>
-                      <button type="button" className={styles.link} onClick={() => onNavigate('course', courseId)}>
+                      <button type="button" className={styles.link} onClick={() => onNavigate('course', { courseId, lessonId: p.lessonId })}>
                         Open the lesson
                       </button>
                     </div>

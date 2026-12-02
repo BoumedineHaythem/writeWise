@@ -210,7 +210,7 @@ export default {
         annotations: [
           { quote: 'Technology makes', note: 'Subject-verb agreement: a singular subject takes "makes".' },
           { quote: 'many people feel', note: '"People" is plural, so the verb has no -s.' },
-          { quote: 'they are always online', note: 'Tense: the essay talks about the present, so "are", not "was".' },
+          { quote: 'they are always online', note: 'Tense and agreement: the essay talks about the present, and "they" takes "are", not "was".' },
         ],
       },
       together: {
