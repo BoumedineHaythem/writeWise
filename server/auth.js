@@ -39,6 +39,9 @@ export function publicUser(row) {
     name: row.name,
     email: row.email,
     weeklyGoal: row.weekly_goal,
+    level: row.level ?? null,
+    goal: row.goal ?? null,
+    onboarded: Boolean(row.onboarded_at),
     joinedAt: row.created_at,
   };
 }

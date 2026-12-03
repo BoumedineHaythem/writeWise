@@ -156,6 +156,15 @@ if (!userCols.includes('age_group')) db.exec('ALTER TABLE users ADD COLUMN age_g
 if (!userCols.includes('parent_email')) db.exec('ALTER TABLE users ADD COLUMN parent_email TEXT');
 if (!userCols.includes('consented_at')) db.exec('ALTER TABLE users ADD COLUMN consented_at TEXT');
 
+// Onboarding: the learner's level and goal, and when they finished (or skipped) the welcome screens.
+// Accounts that existed before onboarding count as done, so they are not shown it.
+if (!userCols.includes('level')) db.exec('ALTER TABLE users ADD COLUMN level TEXT');
+if (!userCols.includes('goal')) db.exec('ALTER TABLE users ADD COLUMN goal TEXT');
+if (!userCols.includes('onboarded_at')) {
+  db.exec('ALTER TABLE users ADD COLUMN onboarded_at TEXT');
+  db.exec('UPDATE users SET onboarded_at = created_at');
+}
+
 // The learner's own revision of a marked piece (added with the revise step).
 const sessionCols = db.prepare('PRAGMA table_info(writing_sessions)').all().map((c) => c.name);
 if (!sessionCols.includes('revision_json')) db.exec('ALTER TABLE writing_sessions ADD COLUMN revision_json TEXT');

@@ -17,6 +17,7 @@ import FlashcardsPage from './pages/FlashcardsPage';
 import SessionPage from './pages/SessionPage';
 import PrivacyPage from './pages/PrivacyPage';
 import SharedPiecePage from './pages/SharedPiecePage';
+import OnboardingPage from './pages/OnboardingPage';
 
 // A shared piece opens straight from its link: /share/<token>
 const sharedToken = window.location.pathname.match(/^\/share\/([\w-]+)\/?$/)?.[1] ?? null;
@@ -36,6 +37,8 @@ export default function App() {
   const [courseLesson, setCourseLesson] = useState(null); // a lesson to open on the course page
   const [sessionId, setSessionId] = useState(null);
   const [workspaceLesson, setWorkspaceLesson] = useState(null); // { courseId, lessonId } when writing for a lesson
+  const [startPrompt, setStartPrompt] = useState(null); // the first prompt chosen during onboarding
+  const [userLevel, setUserLevel] = useState(null); // beginner | intermediate | advanced, from onboarding
   // true while a saved login token is being checked, so we don't flash the logged-out view
   const [restoring, setRestoring] = useState(() => Boolean(getToken()));
 
@@ -46,8 +49,9 @@ export default function App() {
       .me()
       .then((user) => {
         setUserName(user.name);
+        setUserLevel(user.level ?? null);
         setIsLoggedIn(true);
-        if (!sharedToken) setPage('dashboard');
+        if (!sharedToken) setPage(user.onboarded === false ? 'onboarding' : 'dashboard');
       })
       .catch(() => {})
       .finally(() => setRestoring(false));
@@ -60,7 +64,7 @@ export default function App() {
     // leaving a shared piece: put the address back to the app's root
     if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
     // Guard: redirect unauthenticated users away from protected pages
-    const protected_ = ['dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress', 'session', 'story'];
+    const protected_ = ['onboarding', 'dashboard', 'workspace', 'courses', 'course', 'explore', 'flashcards', 'practice', 'progress', 'session', 'story'];
     if (protected_.includes(target) && !isLoggedIn) {
       setPage('login');
       return;
@@ -73,6 +77,8 @@ export default function App() {
     }
     if (target === 'session') setSessionId(param || null);
     if (target === 'workspace') setWorkspaceLesson(param?.courseId && param?.lessonId ? param : null);
+    // navigate('workspace', { prompt }) starts free writing on that prompt (used once, after onboarding)
+    setStartPrompt(target === 'workspace' && typeof param?.prompt === 'string' ? param.prompt : null);
     setPage(target);
     // Scroll to top on page change
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -80,8 +86,10 @@ export default function App() {
 
   const handleAuthSuccess = (user) => {
     setUserName(user.name);
+    setUserLevel(user.level ?? null);
     setIsLoggedIn(true);
-    setPage('dashboard');
+    // new accounts meet Corvo and choose a level and goal first
+    setPage(user.onboarded === false ? 'onboarding' : 'dashboard');
     window.scrollTo({ top: 0 });
   };
 
@@ -111,14 +119,30 @@ export default function App() {
         return <SignUpPage onNavigate={navigate} onAuthSuccess={handleAuthSuccess} />;
       case 'login':
         return <LoginPage onNavigate={navigate} onAuthSuccess={handleAuthSuccess} />;
+      case 'onboarding':
+        return (
+          <OnboardingPage
+            userName={userName}
+            onDone={(user, start) => {
+              setUserLevel(user.level ?? null);
+              // "Start writing" opens the editor on the chosen prompt; "Skip" goes to the dashboard
+              setWorkspaceLesson(null);
+              setStartPrompt(start ? start.prompt : null);
+              setPage(start ? 'workspace' : 'dashboard');
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        );
       case 'dashboard':
         return <DashboardPage onNavigate={navigate} userName={userName} />;
       case 'workspace':
         // key: a new lesson gets a fresh editor
         return (
           <WritingWorkspacePage
-            key={workspaceLesson ? `${workspaceLesson.courseId}/${workspaceLesson.lessonId}` : 'free'}
+            key={workspaceLesson ? `${workspaceLesson.courseId}/${workspaceLesson.lessonId}` : startPrompt ? `start:${startPrompt}` : 'free'}
             lessonRef={workspaceLesson}
+            startPrompt={startPrompt}
+            userLevel={userLevel}
             onNavigate={navigate}
           />
         );

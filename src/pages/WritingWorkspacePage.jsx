@@ -73,7 +73,7 @@ const lessonPrompt = (lesson) =>
  * the lesson prompt, target length and tips, a self-check to tick before feedback,
  * and feedback that starts with the lesson's target skill.
  */
-export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
+export default function WritingWorkspacePage({ onNavigate, lessonRef = null, startPrompt = null, userLevel = null }) {
   const lesson = lessonRef ? getLesson(lessonRef.courseId, lessonRef.lessonId) : null;
   const lessonLink = lesson ? { courseId: lessonRef.courseId, lessonId: lesson.id } : null;
   const key = draftKey(lessonLink);
@@ -87,7 +87,8 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
   // {prompt, tips, usefulWords, targetWords}: from the AI, or the lesson's task
   const [aiPrompt, setAiPrompt] = useState(() => (lesson ? lessonPrompt(lesson) : initialDraft?.aiPrompt ?? null));
   const [checked, setChecked] = useState(() => checklist.map((_, i) => Boolean(initialDraft?.checked?.[i])));
-  const [customPrompt, setCustomPrompt] = useState(() => (lesson ? null : initialDraft?.prompt ?? null));
+  // a prompt chosen during onboarding wins over an old draft's prompt
+  const [customPrompt, setCustomPrompt] = useState(() => (lesson ? null : startPrompt ?? initialDraft?.prompt ?? null));
   const [restored, setRestored] = useState(Boolean(initialDraft));
   const [elapsed, setElapsed] = useState(() => initialDraft?.elapsed ?? 0);
   const [plan, setPlan] = useState(() => initialDraft?.plan ?? null);
@@ -108,7 +109,7 @@ export default function WritingWorkspacePage({ onNavigate, lessonRef = null }) {
   const [revealed, setRevealed] = useState(false); // answers for spelling/punctuation/word choice
   const [challenged, setChallenged] = useState([]); // corrections the learner flagged as wrong
   const [aiReady, setAiReady] = useState(false);
-  const [promptOptions, setPromptOptions] = useState({ topic: '', level: 'intermediate' });
+  const [promptOptions, setPromptOptions] = useState({ topic: '', level: userLevel || 'intermediate' });
   const [generating, setGenerating] = useState(false);
   const [promptError, setPromptError] = useState('');
   // story lessons (write.startFrom): the editor starts with the learner's earlier pieces or draft

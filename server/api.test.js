@@ -615,3 +615,25 @@ test('My story: the latest piece for each story lesson, in lesson order, only yo
   assert.equal(by.opening.text, null, 'another learner never shows up');
 });
 
+
+test('onboarding: new accounts start it, level and goal are saved, finishing it sticks', async () => {
+  const signup = await call('POST', '/auth/signup', { body: { name: 'Nia', email: 'nia@example.com', password: 'password123', ...ADULT } });
+  assert.equal(signup.status, 201);
+  assert.equal(signup.body.user.onboarded, false);
+  assert.equal(signup.body.user.level, null);
+  const token = signup.body.token;
+
+  const bad = await call('PATCH', '/me', { token, body: { level: 'expert' } });
+  assert.equal(bad.status, 400);
+
+  const done = await call('PATCH', '/me', { token, body: { level: 'beginner', goal: 'work', onboarded: true } });
+  assert.equal(done.status, 200);
+  assert.deepEqual([done.body.user.level, done.body.user.goal, done.body.user.onboarded], ['beginner', 'work', true]);
+
+  // the finish time is kept the first time only, and the flag survives later profile changes
+  const first = db.prepare("SELECT onboarded_at FROM users WHERE email = 'nia@example.com'").get().onboarded_at;
+  await call('PATCH', '/me', { token, body: { onboarded: true, weeklyGoal: 4 } });
+  assert.equal(db.prepare("SELECT onboarded_at FROM users WHERE email = 'nia@example.com'").get().onboarded_at, first);
+  const me = await call('GET', '/me', { token });
+  assert.equal(me.body.user.onboarded, true);
+});

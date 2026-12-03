@@ -35,6 +35,10 @@ const LoginSchema = z.object({
 const UpdateMeSchema = z.object({
   name: z.string().trim().min(1, 'Your name is required.').max(80).optional(),
   weeklyGoal: z.number().int().min(1).max(21).optional(),
+  // onboarding
+  level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+  goal: z.enum(['school', 'work', 'exam', 'confidence']).optional(),
+  onboarded: z.literal(true).optional(),
 });
 
 router.post('/auth/signup', (req, res) => {
@@ -73,6 +77,11 @@ router.patch('/me', requireAuth, (req, res) => {
   const body = parseBody(UpdateMeSchema, req.body);
   if (body.name !== undefined) db.prepare('UPDATE users SET name = ? WHERE id = ?').run(body.name, req.user.id);
   if (body.weeklyGoal !== undefined) db.prepare('UPDATE users SET weekly_goal = ? WHERE id = ?').run(body.weeklyGoal, req.user.id);
+  if (body.level !== undefined) db.prepare('UPDATE users SET level = ? WHERE id = ?').run(body.level, req.user.id);
+  if (body.goal !== undefined) db.prepare('UPDATE users SET goal = ? WHERE id = ?').run(body.goal, req.user.id);
+  if (body.onboarded) {
+    db.prepare("UPDATE users SET onboarded_at = COALESCE(onboarded_at, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE id = ?").run(req.user.id);
+  }
   const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   res.json({ user: publicUser(user) });
 });
