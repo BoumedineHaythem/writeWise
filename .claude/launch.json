@@ -14,6 +14,12 @@
       "port": 3011
     },
     {
+      "name": "api-verify-ai",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DB_PATH=server/data/verify-ai.db&& set PORT=3011&& node --env-file-if-exists=.env server/start.js"],
+      "port": 3011
+    },
+    {
       "name": "frontend-verify",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["vite", "--config", ".claude/vite.verify.config.js", "--port", "5180", "--strictPort"],

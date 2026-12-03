@@ -86,14 +86,15 @@ export async function cluesFor(words) {
       temperature: 0.2,
       timeoutMs: 20000,
     });
-    const save = db.prepare('INSERT OR REPLACE INTO word_clues (word, pos, kind, meaning) VALUES (?, ?, ?, ?)');
+    // The first clue saved for a word wins, so two learners asking at the same moment see the same one.
+    const save = db.prepare('INSERT OR IGNORE INTO word_clues (word, pos, kind, meaning) VALUES (?, ?, ?, ?)');
     for (const c of reply.clues || []) {
       const w = String(c.word || '').trim().toLowerCase();
       if (!missing.includes(w)) continue;
       const clue = shape(w, c);
       if (!clue) continue;
       save.run(w, clue.pos, clue.kind, clue.meaning);
-      out[w] = clue;
+      out[w] = knownClue(w);
     }
   } catch (err) {
     console.warn(`[clues] AI clues failed: ${err.message}`);

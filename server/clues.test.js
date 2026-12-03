@@ -29,3 +29,9 @@ test('without AI, unknown words get no clue instead of an error', async () => {
   assert.equal(out.friend.kind, 'a person');
   assert.equal(out.zxqwv, null);
 });
+
+test('a clue already saved is kept: the first one wins', () => {
+  db.prepare('INSERT OR IGNORE INTO word_clues (word, pos, kind, meaning) VALUES (?, ?, ?, ?)').run('mango', 'noun', 'a fruit', 'a sweet tropical fruit');
+  db.prepare('INSERT OR IGNORE INTO word_clues (word, pos, kind, meaning) VALUES (?, ?, ?, ?)').run('mango', 'noun', 'a fruit', 'a different meaning');
+  assert.equal(knownClue('mango').meaning, 'a sweet tropical fruit');
+});

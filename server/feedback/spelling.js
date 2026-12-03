@@ -98,7 +98,12 @@ export const STARTER_WORDS = ['definitely', 'receive', 'separate', 'necessary', 
  * says whether a misspelling follows the pattern. Order matters: the first match wins.
  */
 const collapseDoubles = (s) => s.replace(/(.)\1+/g, '$1');
-const withoutOneE = (s) => [...s].map((ch, i) => (ch === 'e' ? s.slice(0, i) + s.slice(i + 1) : null)).filter(Boolean);
+// The silent-e rule is about an e at the end of a stem, just before an ending (argue → argument, true → truly).
+const ENDING_AFTER_E = /^(ment|ly|able|ible|ing|ed|ful|ness|ous|ity|y)?$/;
+const silentEAtEnding = (m, w) => {
+  const [long, short] = m.length > w.length ? [m, w] : [w, m];
+  return [...long].some((ch, i) => ch === 'e' && long.slice(0, i) + long.slice(i + 1) === short && ENDING_AFTER_E.test(long.slice(i + 1)));
+};
 const withoutOneLetter = (s) => [...s].map((_, i) => s.slice(0, i) + s.slice(i + 1));
 const swapAdjacent = (s) => [...s].slice(0, -1).map((_, i) => s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2));
 
@@ -118,11 +123,18 @@ export const SPELLING_PATTERNS = [
     test: (m, w) => m !== w && collapseDoubles(m) === collapseDoubles(w),
   },
   {
+    id: 'plural-es',
+    title: 'Plurals with -es',
+    rule: 'Most nouns add -s, but nouns ending in -o, -s, -x, -ch or -sh usually add -es: potatoes, heroes, boxes, watches.',
+    family: ['tomatoes', 'potatoes', 'heroes', 'boxes', 'watches', 'glasses'],
+    test: (m, w) => /(o|s|x|ch|sh)es$/.test(w) && m === `${w.slice(0, -2)}s`,
+  },
+  {
     id: 'silent-e',
     title: 'The silent e',
     rule: 'A silent e at the end of a word usually drops before an ending that starts with a vowel or y (argue → argument, true → truly), but stays to keep a soft c or g (notice → noticeable).',
     family: ['argument', 'truly', 'noticeable', 'writing', 'coming', 'definitely'],
-    test: (m, w) => withoutOneE(m).includes(w) || withoutOneE(w).includes(m),
+    test: (m, w) => silentEAtEnding(m, w),
   },
   {
     id: 'ant-ent',
