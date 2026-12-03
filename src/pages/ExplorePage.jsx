@@ -3,7 +3,7 @@ import Button from '../components/Button';
 import Words from '../components/Words';
 import useEntrance from '../hooks/useEntrance';
 import { useLearning } from '../context/LearningContext';
-import { WORDS, TOPICS, WORD_LEVELS, wordOfTheDay } from '../data/learningData';
+import { WORDS, TOPICS, WORD_LEVELS, wordOfTheDay } from '../data/words';
 import { api } from '../api/client';
 
 // Which word topic a writing prompt is about (first match wins).

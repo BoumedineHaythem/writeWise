@@ -5,7 +5,7 @@ import Confetti from '../components/Confetti';
 import Flame from '../components/Flame';
 import Corvo from '../components/Corvo';
 import { useLearning } from '../context/LearningContext';
-import { maskWord, WORDS } from '../data/learningData';
+import { maskWord, WORDS } from '../data/words';
 import { api } from '../api/client';
 import { isCorrectSentence } from '../utils/corrections';
 import styles from './PracticePage.module.css';

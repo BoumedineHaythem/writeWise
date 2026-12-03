@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { getWord } from '../data/learningData';
+import { getWord } from '../data/words';
 import { api } from '../api/client';
 
 /**
