@@ -10,8 +10,8 @@
   top: var(--space-2);
   left: var(--space-2);
   z-index: 9999;
-  background-color: var(--color-accent);
-  color: #ffffff;
+  background-color: var(--color-primary);
+  color: var(--color-on-primary);
   padding: 0.5rem 1rem;
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -34,13 +34,67 @@
 .footer {
   background-color: var(--color-surface);
   border-top: 1px solid var(--color-border);
-  padding: var(--space-6) 0;
+  padding: var(--space-10) 0 var(--space-8);
   margin-top: var(--space-16);
 }
 
-.footer p {
+.footerInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-6) var(--space-10);
+  align-items: start;
+}
+
+.footerBrand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 34ch;
+}
+
+.footerBrand p,
+.footerNote {
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
-  text-align: center;
   line-height: 1.6;
+}
+
+.footerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.footerLinks button,
+.footerLinks a {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.footerLinks a {
+  text-decoration: none;
+}
+
+.footerLinks button:hover,
+.footerLinks a:hover {
+  color: var(--color-primary);
+}
+
+.footerNote {
+  grid-column: 1 / -1;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+}
+
+@media (max-width: 640px) {
+  .footerInner {
+    grid-template-columns: 1fr;
+  }
 }

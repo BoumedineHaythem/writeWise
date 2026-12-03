@@ -1,0 +1,171 @@
+.coach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.title {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.sub {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 22rem;
+  overflow-y: auto;
+  padding-right: var(--space-1);
+}
+
+.mine,
+.theirs {
+  max-width: 88%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.mine {
+  align-self: flex-end;
+  background: var(--color-ink-panel);
+  color: var(--color-on-ink);
+  border-bottom-right-radius: var(--radius-sm);
+}
+.theirs {
+  align-self: flex-start;
+  background: var(--color-surface-alt);
+  border-bottom-left-radius: var(--radius-sm);
+}
+.typing {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.starters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.starter {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: left;
+  color: var(--color-primary-hover);
+  background: var(--color-primary-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  cursor: pointer;
+}
+.starter:hover {
+  border-color: var(--color-primary);
+}
+.starter:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.error {
+  font-size: var(--font-size-sm);
+  color: var(--color-danger);
+}
+
+.form {
+  display: flex;
+  gap: var(--space-2);
+}
+.input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+.send {
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: var(--space-2) var(--space-4);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  cursor: pointer;
+}
+.send:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+.send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* chat bubbles slide in from their own side */
+.mine {
+  animation: chat-in-right 320ms var(--ease-bounce) both;
+}
+
+.theirs {
+  animation: chat-in-left 320ms var(--ease-bounce) both;
+}
+
+@keyframes chat-in-right {
+  from { opacity: 0; translate: 16px 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes chat-in-left {
+  from { opacity: 0; translate: -16px 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Corvo heads the chat; his avatar marks each reply */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.head .title {
+  margin: 0;
+}
+
+.theirsRow {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  align-self: flex-start;
+  max-width: 94%;
+}
+
+.theirsRow .theirs {
+  max-width: none;
+  align-self: auto;
+}
+
+.avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}

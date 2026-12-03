@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
+      "name": "api-verify",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DB_PATH=server/data/verify.db&& set AI_PROVIDER=rules&& set PORT=3011&& node server/start.js"],
+      "port": 3011
+    },
+    {
+      "name": "api-verify-ai",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DB_PATH=server/data/verify-ai.db&& set PORT=3011&& node --env-file-if-exists=.env server/start.js"],
+      "port": 3011
+    },
+    {
+      "name": "frontend-verify",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "--config", ".claude/vite.verify.config.js", "--port", "5180", "--strictPort"],
+      "port": 5180
+    }
+  ]
+}

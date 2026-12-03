@@ -51,7 +51,7 @@ const DEFAULT_DRAFT =
   'The lake is quiet in the morning. I definately want to go back, because the air feels clean and slow.';
 
 /**
- * "How Writewise works": a stepper + live preview.
+ * "How Scrivo works": a stepper + live preview.
  *  - Click any step (or the Back / Next buttons) to jump to it.
  *  - On desktop the section pins while you scroll, and scrolling moves through the steps.
  *  - The preview is interactive: pick prompts, type (it catches typos), open feedback, hover the chart.
@@ -232,7 +232,7 @@ export default function HowItWorks({ ignoreReducedMotion = false }) {
           {/* ── Steps ── */}
           <div className={styles.text}>
             <h2 id="how-heading" className={styles.title} data-title>
-              How Writewise works
+              How Scrivo works
             </h2>
             <p className={styles.hint}>Click a step, or keep scrolling.</p>
 

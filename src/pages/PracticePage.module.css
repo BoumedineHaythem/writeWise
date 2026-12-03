@@ -18,13 +18,13 @@
   margin: 0 0 0.4rem;
   font-size: 2rem;
   line-height: 1.2;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .pageSub {
   margin: 0;
   line-height: 1.6;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 .card {
@@ -36,7 +36,7 @@
   margin: 0 0 0.4rem;
   font-size: 1.3rem;
   line-height: 1.3;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .cardTitle:focus {
@@ -46,7 +46,7 @@
 .cardText {
   margin: 0 0 1.25rem;
   line-height: 1.6;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 /* ── Word list ── */
@@ -65,20 +65,20 @@
   flex-direction: column;
   gap: 0.15rem;
   padding: 0.7rem 0.9rem;
-  border: 1px solid var(--color-border, #d4d0c8);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 12px);
-  background: var(--color-surface, #ffffff);
+  background: var(--color-surface);
 }
 
 .wordCorrect {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .wordMistake {
   font-size: 0.85rem;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 /* ── Practice ── */
@@ -87,28 +87,28 @@
   margin: 0 0 1rem;
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 .sentence {
   margin: 0 0 0.4rem;
   font-size: 1.35rem;
   line-height: 1.6;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .blank {
   display: inline-block;
   min-width: 6rem;
   margin: 0 0.15rem;
-  border-bottom: 2px solid var(--color-text, #1f2933);
+  border-bottom: 2px solid var(--color-text);
   text-align: center;
   font-weight: 700;
 }
 
 .meaning {
   margin: 0 0 1.25rem;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 .inputLabel {
@@ -116,24 +116,24 @@
   margin-bottom: 0.4rem;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .input {
   width: 100%;
   padding: 0.7rem 0.9rem;
-  border: 1.5px solid var(--color-border, #d4d0c8);
+  border: 1.5px solid var(--color-border);
   border-radius: var(--radius-md, 12px);
-  background: var(--color-surface, #ffffff);
+  background: var(--color-surface);
   font: inherit;
   font-size: 1.1rem;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .input:focus {
   outline: none;
-  border-color: var(--color-primary, #3f7a64);
-  box-shadow: 0 0 0 3px var(--color-primary-soft, rgba(63, 122, 100, 0.22));
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .input:disabled {
@@ -152,11 +152,11 @@
 
 .correct {
   font-weight: 600;
-  color: var(--color-success, #1e6b45);
+  color: var(--color-success);
 }
 
 .wrong {
-  color: var(--color-error, #b3261e);
+  color: var(--color-pen);
 }
 
 .actions {
@@ -171,7 +171,7 @@
   margin: 0 0 0.5rem;
   font-size: 2rem;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 @media (max-width: 520px) {
@@ -182,4 +182,509 @@
   .sentence {
     font-size: 1.15rem;
   }
+}
+
+/* ── Words scheduled for a later day ── */
+.later {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.laterTitle {
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin-bottom: 0.25rem;
+}
+
+.laterList {
+  display: flex;
+  flex-direction: column;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.laterList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ── Grammar card in the practice round ── */
+.grammar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.grammarLabel {
+  font-weight: 700;
+  color: var(--mark-grammar);
+}
+
+.grammarTask {
+  margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: var(--font-writing);
+  line-height: 1.5;
+}
+
+.ownSentence {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-border);
+}
+
+.checkOwn {
+  align-self: flex-start;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--color-text);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.checkOwn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── Spelling pattern mini-lessons ── */
+.patterns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.pattern {
+  padding: 1rem 1.1rem;
+  border-left: 3px solid var(--mark-spelling);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: color-mix(in srgb, var(--mark-spelling) 5%, var(--color-surface));
+}
+
+.patternTitle {
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.patternWords {
+  margin-top: 0.35rem;
+  font-family: var(--font-writing);
+  font-size: 0.95rem;
+}
+
+.patternWords s {
+  color: var(--color-text-muted);
+  text-decoration-color: var(--mark-spelling);
+}
+
+.patternLabel {
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* ●●○ mastery: right on 3 different days */
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.dotOn,
+.dotOff {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-full);
+  border: 1.5px solid var(--color-primary);
+}
+
+.dotOn {
+  background: var(--color-primary);
+}
+
+/* Hints for the missing word: kind of word + meaning, then first letter and length */
+.hints {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.pos {
+  display: inline-block;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.hintBtn {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hintBtn:hover {
+  color: var(--color-primary-hover);
+}
+
+.hintActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.hintQuiet {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.hintQuiet:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* =========================================================
+   Game feel: progress, combo, answer banner, finish screen
+   ========================================================= */
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.track {
+  flex: 1;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-alt);
+  overflow: hidden;
+}
+
+.trackFill {
+  position: relative;
+  display: block;
+  height: 100%;
+  min-width: 16px;
+  border-radius: inherit;
+  background: var(--color-success);
+  transition: width var(--dur-slow) var(--ease-bounce);
+}
+
+/* a soft shine along the top of the bar */
+.trackFill::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 8px;
+  right: 8px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.counter {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.combo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-streak-soft);
+  color: var(--color-streak);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) both;
+}
+
+
+.blankRight {
+  color: var(--color-success);
+  border-bottom-color: var(--color-success);
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) both;
+}
+
+.blankWrong {
+  color: var(--color-pen);
+  border-bottom-color: var(--color-pen);
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) both;
+}
+
+.input {
+  border-width: 2px;
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--color-edge);
+}
+
+.input:focus {
+  box-shadow: 0 3px 0 var(--color-primary-edge), 0 0 0 4px var(--color-primary-soft);
+}
+
+.inputRight {
+  border-color: var(--color-success);
+}
+
+.shake {
+  border-color: var(--color-pen);
+  animation: sv-shake 420ms var(--ease) both;
+}
+
+.checkBtn {
+  flex: 1 1 12rem;
+}
+
+/* the answer banner slides up from under the question */
+.banner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-5) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));
+  padding: var(--space-5) var(--space-6);
+  border-top: 2px solid transparent;
+  border-radius: 0 0 calc(var(--radius-lg) - 2px) calc(var(--radius-lg) - 2px);
+  animation: sv-rise var(--dur-med) var(--ease-bounce) both;
+}
+
+.bannerRight {
+  background: var(--color-success-soft);
+  border-top-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.bannerWrong {
+  background: var(--color-pen-soft);
+  border-top-color: var(--color-pen);
+  color: var(--color-pen);
+}
+
+.bannerIcon {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  animation: sv-pop var(--dur-slow) var(--ease-bounce) 80ms both;
+}
+
+.bannerIcon svg {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.bannerText p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+
+.bannerText .bannerTitle {
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+  line-height: 1.2;
+  color: inherit;
+}
+
+.bannerBtn {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .banner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .bannerBtn {
+    grid-column: auto;
+    width: auto;
+    min-width: 10rem;
+  }
+}
+
+/* ── finish screen ── */
+.done {
+  position: relative;
+  text-align: center;
+  padding-top: var(--space-4);
+}
+
+.trophy {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 0 auto var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  color: var(--color-on-primary);
+  box-shadow: 0 6px 0 var(--color-success-edge);
+  animation: sv-pop 600ms var(--ease-bounce) both, sv-bounce 1.6s var(--ease) 700ms 2;
+}
+
+.trophy svg {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.doneTitle {
+  margin-bottom: var(--space-5);
+  font-size: var(--text-h1);
+  animation: sv-rise var(--dur-slow) var(--ease) 150ms both;
+}
+
+.doneStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+  list-style: none;
+}
+
+.doneStats li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 2px solid var(--color-line);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 var(--color-edge);
+}
+
+.statLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.statValue {
+  font-family: var(--font-heading);
+  font-size: var(--text-h2);
+  color: var(--color-text);
+}
+
+.done .actions {
+  justify-content: center;
+}
+
+.corvoStage {
+  display: grid;
+  place-items: center;
+  margin: 0 auto var(--space-2);
+  animation: sv-pop 600ms var(--ease-bounce) both;
+}
+
+/* "The missing word": what it is, shown before the learner types */
+.clue {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--color-line);
+  border-radius: 14px;
+  background: var(--color-surface-alt);
+  animation: sv-rise var(--dur-med) var(--ease) both;
+}
+
+.clueLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.clueBody {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+}
+
+.clueBody .pos {
+  margin-right: 0;
+}
+
+.kindChip {
+  padding: 1px 10px;
+  border-radius: var(--radius-full);
+  background: var(--color-streak-soft);
+  color: var(--color-streak);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+.hintList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hintList .hint {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 0 10px 10px 0;
+  background: var(--color-primary-soft);
+  animation: sv-rise var(--dur-med) var(--ease-bounce) both;
 }

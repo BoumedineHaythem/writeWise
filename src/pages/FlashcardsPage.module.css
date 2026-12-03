@@ -29,8 +29,8 @@
 }
 
 .modeOn {
-  background: var(--color-accent-light);
-  border-color: var(--color-accent);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
 }
 
 .mode:focus-visible,
@@ -104,7 +104,7 @@
 }
 
 .back {
-  background: var(--color-accent-light);
+  background: var(--color-primary-soft);
   transform: rotateY(180deg);
 }
 
@@ -170,12 +170,12 @@
 }
 
 .got {
-  border-color: var(--color-accent);
+  border-color: var(--color-primary);
 }
 
 .got:hover {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .keys {
@@ -255,8 +255,8 @@
 }
 
 .chipKnown {
-  background: var(--color-accent-light);
-  border-color: var(--color-accent);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
 }
 
 .chipWord,
@@ -282,7 +282,7 @@
 }
 
 .chipRemove:hover {
-  color: var(--color-error, #c0392b);
+  color: var(--color-danger);
 }
 
 .toast {
@@ -292,8 +292,8 @@
   z-index: 50;
   max-width: 22rem;
   padding: var(--space-3) var(--space-4);
-  background: var(--color-text);
-  color: #fff;
+  background: var(--color-ink-panel);
+  color: var(--color-on-ink);
   font-size: var(--font-size-sm);
   opacity: 0;
   transform: translateY(8px);
@@ -324,4 +324,85 @@
   .toast {
     transition: none;
   }
+}
+/* ── Recall review ── */
+.recall {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 1.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.recallMeaning {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.recallPos {
+  margin-right: 0.35rem;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.recallExample {
+  font-family: var(--font-writing);
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+.gap {
+  display: inline-block;
+  min-width: 5rem;
+  border-bottom: 2px solid var(--color-primary);
+  font-weight: 600;
+  text-align: center;
+}
+
+.recallLabel {
+  margin-top: 0.5rem;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+.recallInput {
+  max-width: 20rem;
+  font-family: var(--font-writing);
+  font-size: 1.15rem;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.recallInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.recallResult {
+  min-height: 1.5rem;
+}
+
+.right {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.notYet {
+  color: var(--color-text);
+}
+
+.chipNote {
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-muted);
 }
