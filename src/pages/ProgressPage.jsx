@@ -86,12 +86,15 @@ function LessonProgress({ lessons, onNavigate }) {
               <li key={`${f.courseId}/${f.lessonId}`}>
                 <button
                   type="button"
-                  className={styles.piece}
+                  className={[styles.piece, styles.lessonRow].join(' ')}
                   onClick={() => onNavigate('course', { courseId: f.courseId, lessonId: f.lessonId })}
                 >
                   <span className={styles.pieceDate}>{f.finishedAt ? formatDate(f.finishedAt) : ''}</span>
-                  <span className={styles.piecePrompt}>{f.lessonTitle}</span>
-                  <span className={styles.pieceMeta}>{f.courseTitle}</span>
+                  {/* the course sits under the lesson title, so long course names wrap instead of crushing the title */}
+                  <span className={styles.lessonText}>
+                    <span className={styles.piecePrompt}>{f.lessonTitle}</span>
+                    <span className={styles.lessonCourse}>{f.courseTitle}</span>
+                  </span>
                   <span className={styles.pieceOpen} aria-hidden="true">
                     Open
                   </span>

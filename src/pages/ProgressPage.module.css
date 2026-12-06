@@ -277,6 +277,29 @@
   color: var(--color-primary);
 }
 
+/* Recently finished lessons: date | lesson with its course underneath | Open */
+.lessonRow {
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+.lessonText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.lessonCourse {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.lessonRow .pieceDate,
+.lessonRow .pieceOpen {
+  padding-top: 0.2em;
+}
+
 /* ── Responsive ── */
 @media (max-width: 900px) {
   .sparks {
@@ -305,6 +328,18 @@
   }
   .pieceOpen {
     grid-row: 1;
+  }
+  .lessonRow {
+    grid-template-columns: 1fr auto;
+  }
+  .lessonText {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  /* inside a lesson row the title keeps its place above the course name */
+  .lessonText .piecePrompt {
+    grid-column: auto;
+    grid-row: auto;
   }
 }
 
