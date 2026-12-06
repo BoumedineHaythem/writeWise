@@ -5,8 +5,8 @@ import { purgeExpiredTokens } from './auth.js';
 purgeExpiredTokens();
 setInterval(purgeExpiredTokens, 6 * 3600000).unref();
 
-createApp().listen(config.port, () => {
-  console.log(`Scrivo API listening on http://localhost:${config.port}`);
+createApp().listen(config.port, config.host, () => {
+  console.log(`Scrivo API listening on http://${config.host || 'localhost'}:${config.port}`);
   console.log(
     `Feedback engine: ${
       { gemini: `Gemini (${config.geminiModel})`, claude: `Claude (${config.aiModel})` }[config.aiProvider] ?? 'built-in analyzer'

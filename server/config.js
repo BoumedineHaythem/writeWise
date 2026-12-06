@@ -12,6 +12,8 @@ const aiProvider =
 
 export const config = {
   port: Number(process.env.PORT) || 3001,
+  // HOST=127.0.0.1 when a reverse proxy (Caddy, nginx) sits in front, so the app port is not exposed
+  host: process.env.HOST || undefined,
   dbPath: process.env.DB_PATH || path.join(here, 'data', 'writewise.db'),
   tokenTtlDays: Number(process.env.TOKEN_TTL_DAYS) || 30,
   aiProvider,

@@ -16,6 +16,9 @@ import { geminiEnabled } from './ai/gemini.js';
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // Behind a reverse proxy on the same machine, take the visitor's address from X-Forwarded-For
+  // (only when the request comes from that local proxy), so per-visitor limits still work.
+  app.set('trust proxy', 'loopback');
   app.use(express.json({ limit: '1mb' }));
 
   const api = express.Router();
