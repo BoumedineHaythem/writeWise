@@ -7,7 +7,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: calc(100vh - 4.5rem);
   overflow-x: clip;
-  font-family: 'Helvetica Neue', Helvetica, 'Nimbus Sans', Arial, sans-serif;
+  font-family: var(--font-ui);
   color: var(--color-text);
 }
 
@@ -34,8 +34,8 @@
   gap: var(--space-6);
   padding: var(--space-10);
   overflow: hidden;
-  background: var(--color-text);
-  color: #fff;
+  background: var(--color-ink-panel);
+  color: var(--color-on-ink);
 }
 
 .aurora {
@@ -57,7 +57,7 @@
   right: -8rem;
   width: 30rem;
   height: 30rem;
-  background: var(--color-accent);
+  background: var(--color-primary);
   opacity: 0.35;
   animation: floatA 16s ease-in-out infinite;
 }
@@ -67,7 +67,7 @@
   left: -10rem;
   width: 28rem;
   height: 28rem;
-  background: #e9c46a;
+  background: var(--color-pen-on-ink);
   opacity: 0.18;
   animation: floatB 20s ease-in-out infinite;
 }
@@ -78,7 +78,7 @@
   width: 26rem;
   height: 26rem;
   margin: -13rem 0 0 -13rem;
-  background: var(--color-accent);
+  background: var(--color-primary);
   opacity: 0;
   will-change: transform;
 }
@@ -106,7 +106,7 @@
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.03em;
-  color: #fff;
+  color: var(--color-on-ink);
 }
 
 .sceneWrap {
@@ -147,7 +147,7 @@
 
 .tipDotOn {
   width: 2.25rem;
-  background: var(--color-accent);
+  background: var(--color-primary);
 }
 
 /* ── Form side ── */
@@ -174,7 +174,7 @@
 }
 
 .sub {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) 0 var(--space-6);
   font-size: var(--font-size-lg);
   color: var(--color-text-muted);
 }
@@ -209,7 +209,7 @@
 }
 
 .field:focus-within .label {
-  color: var(--color-accent-dark, var(--color-accent));
+  color: var(--color-primary-hover, var(--color-primary));
 }
 
 .control {
@@ -243,7 +243,7 @@
   bottom: -2px;
   left: 0;
   height: 2px;
-  background: var(--color-accent);
+  background: var(--color-primary);
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
@@ -254,11 +254,11 @@
 }
 
 .fieldError .control {
-  border-bottom-color: var(--color-error, #c0392b);
+  border-bottom-color: var(--color-danger);
 }
 
 .fieldError .line {
-  background: var(--color-error, #c0392b);
+  background: var(--color-danger);
   transform: scaleX(1);
 }
 
@@ -280,7 +280,7 @@
   margin: 0;
   padding-top: var(--space-1);
   font-size: var(--font-size-sm);
-  color: var(--color-error, #c0392b);
+  color: var(--color-danger);
   animation: errorIn 0.35s ease both;
 }
 
@@ -334,7 +334,7 @@
 
 .linkBtn {
   padding: 0 0 2px;
-  background: linear-gradient(var(--color-accent), var(--color-accent)) 0 100% / 100% 2px no-repeat;
+  background: linear-gradient(var(--color-primary), var(--color-primary)) 0 100% / 100% 2px no-repeat;
   border: 0;
   font: inherit;
   font-weight: 600;
@@ -345,7 +345,7 @@
 
 .linkBtn:hover {
   background-size: 100% 100%;
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 /* ── Success ── */
@@ -367,7 +367,7 @@
 .checkCircle,
 .checkPath {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--color-primary);
   stroke-dasharray: 100;
   stroke-dashoffset: 0;
 }
@@ -413,7 +413,7 @@
 .loadFill {
   display: block;
   height: 100%;
-  background: var(--color-accent);
+  background: var(--color-primary);
   transform-origin: left center;
 }
 
@@ -432,12 +432,12 @@
   width: 0.5rem;
   height: 0.5rem;
   margin: -0.25rem 0 0 -0.25rem;
-  background: var(--color-accent);
+  background: var(--color-primary);
   opacity: 0;
 }
 
 .particle:nth-child(3n) {
-  background: #e9c46a;
+  background: var(--color-pen-on-ink);
 }
 
 .particle:nth-child(4n) {

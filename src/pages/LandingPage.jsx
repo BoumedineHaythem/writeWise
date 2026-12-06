@@ -1,356 +1,236 @@
-﻿import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import Button from '../components/Button';
-import HeroScene from '../components/HeroScene';
-import styles from './LoginPage.module.css';
+import MarkedText from '../components/MarkedText';
+import Flame from '../components/Flame';
+import Corvo from '../components/Corvo';
+import styles from './LandingPage.module.css';
 
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
 
-const TIPS = [
-  'Write a little every day. Ten minutes is enough.',
-  'Read your sentence out loud. Your ear catches what your eyes miss.',
-  'Every mistake shows you what to practise next.',
+// The hero shows the product itself: a learner's paragraph, marked the way Scrivo marks it.
+const DEMO_PROMPT = 'Write about a summer you remember.';
+const DEMO_TEXT =
+  'Last summer I visit my grandmother in a small village near the sea. Every morning we was walking to the market, and she teached me the names of all the fishs. I definately want to go back next year.';
+const DEMO_CORRECTIONS = [
+  { original: 'visit', suggestion: 'visited', type: 'grammar' },
+  { original: 'was', suggestion: 'were', type: 'grammar' },
+  { original: 'teached', suggestion: 'taught', type: 'grammar' },
+  { original: 'fishs', suggestion: 'fish', type: 'word-choice' },
+  { original: 'definately', suggestion: 'definitely', type: 'spelling' },
 ];
 
-function validate(fields) {
-  const errors = {};
-  if (!fields.email.trim()) {
-    errors.email = 'Email address is required.';
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) {
-    errors.email = 'Please enter a valid email address.';
-  }
-  if (!fields.password) errors.password = 'Password is required.';
-  return errors;
-}
+const STEPS = [
+  {
+    title: 'Write to a prompt',
+    body: 'Pick a topic and your level, and get a short prompt with useful words and tips. Write for ten minutes, or longer if you like.',
+  },
+  {
+    title: 'Get it marked',
+    body: 'Every mistake is underlined on your own page with the fix written above it. Each one comes with the rule in one plain sentence, and you try the fixes yourself before you see an improved version.',
+  },
+  {
+    title: 'Practise what you got wrong',
+    body: 'Words you misspell become your practice list, quizzed in the sentences you wrote. Get one right on three different days and it’s yours.',
+  },
+];
 
-/** Splits a heading into masked words so GSAP can slide them up one by one. */
-function Words({ text }) {
-  return text.split(' ').map((word, i, all) => (
-    <React.Fragment key={i}>
-      <span className={styles.wordMask}>
-        <span className={styles.word} data-anim="word">{word}</span>
-      </span>
-      {i < all.length - 1 ? ' ' : null}
-    </React.Fragment>
-  ));
-}
+// The streak demo: six days written, one rest day, today on fire.
+const WEEK = [
+  { d: 'Mon', state: 'done' },
+  { d: 'Tue', state: 'done' },
+  { d: 'Wed', state: 'rest' },
+  { d: 'Thu', state: 'done' },
+  { d: 'Fri', state: 'done' },
+  { d: 'Sat', state: 'done' },
+  { d: 'Sun', state: 'today' },
+];
 
-/** Underline-style field with an animated focus line and a sliding error message. */
-function Field({ id, label, type = 'text', value, onChange, error, placeholder, autoComplete, inputRef, trailing }) {
-  const errorId = `${id}-error`;
-  return (
-    <div className={[styles.field, error ? styles.fieldError : ''].join(' ')} data-anim="field">
-      <label htmlFor={id} className={styles.label}>{label}</label>
-      <div className={styles.control}>
-        <input
-          id={id}
-          ref={inputRef}
-          className={styles.input}
-          type={type}
-          value={value}
-          onChange={onChange}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          aria-required="true"
-          aria-invalid={error ? 'true' : undefined}
-          aria-describedby={error ? errorId : undefined}
-        />
-        {trailing}
-        <span className={styles.line} aria-hidden="true" />
-      </div>
-      <div className={[styles.errorWrap, error ? styles.errorOpen : ''].join(' ')}>
-        <div className={styles.errorInner}>
-          {error && (
-            <p id={errorId} className={styles.errorText} role="alert">
-              {error}
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
+// Little tiles that drift around the hero page.
+const FLOATERS = [
+  { t: 'Aa', cls: 'fA' },
+  { t: '✓', cls: 'fB' },
+  { t: '?', cls: 'fC' },
+  { t: ',', cls: 'fD' },
+  { t: 'B2', cls: 'fE' },
+];
 
-export default function LoginPage({ onNavigate, onAuthSuccess }) {
-  const [fields, setFields] = useState({ email: '', password: '' });
-  const [errors, setErrors] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [shake, setShake] = useState(0);
-  const [tipIdx, setTipIdx] = useState(0);
-  const [tipsPaused, setTipsPaused] = useState(false);
+const ALSO = [
+  ['Ask your coach', 'Ask follow-up questions about any piece you wrote, like which mistake to fix first or how to make it more interesting.'],
+  ['Short courses', 'Step-by-step lessons on writing from prompts, emails, stories and more, with notes to keep.'],
+  ['Words and flashcards', 'Explore words by topic and level, save the ones you like, and review them as flashcards.'],
+  ['Progress you can see', 'Your streak, a weekly goal, words written and how each area is improving.'],
+];
 
+export default function LandingPage({ onNavigate }) {
   const root = useRef(null);
-  const stageRef = useRef(null);
-  const formRef = useRef(null);
-  const emailRef = useRef(null);
-  const passwordRef = useRef(null);
-  const tipRef = useRef(null);
-  const timer = useRef(0);
-  const firstTip = useRef(true);
-  const focusTarget = useRef(null);
 
-  const set = (key) => (e) => {
-    setFields((f) => ({ ...f, [key]: e.target.value }));
-    setErrors((current) => (current[key] ? { ...current, [key]: '' } : current));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const errs = validate(fields);
-    setErrors(errs);
-    const keys = Object.keys(errs);
-    if (keys.length > 0) {
-      setShake((t) => t + 1);
-      focusTarget.current = keys[0] === 'email' ? emailRef : passwordRef; // focused after the errors render
-      return;
-    }
-    setSubmitted(true);
-    timer.current = window.setTimeout(() => onAuthSuccess('Alex'), 1800);
-  };
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-
-  /* ── page intro: the dark stage wipes in, then everything rises ── */
+  // One moment of motion: the teacher's corrections are written onto the page, one by one.
   useLayoutEffect(() => {
     const mm = gsap.matchMedia();
     mm.add(MOTION_OK, () => {
-      const cleanups = [];
-
       gsap
         .timeline({ defaults: { ease: 'power3.out' } })
-        .from('[data-anim="stage"]', { clipPath: 'inset(0 100% 0 0)', duration: 1.1, ease: 'power4.inOut' })
-        .from('[data-anim="word"]', { yPercent: 115, duration: 0.9, stagger: 0.08 }, 0.5)
-        .from('[data-anim="scene"]', { opacity: 0, y: 60, scale: 0.9, duration: 1.2 }, 0.6)
-        .from('[data-anim="tip"]', { opacity: 0, y: 16, duration: 0.7 }, 1.1)
-        .from('[data-anim="fade"]', { opacity: 0, y: 24, duration: 0.7, stagger: 0.09 }, 0.55)
-        .from('[data-anim="field"]', { opacity: 0, y: 28, duration: 0.7, stagger: 0.1 }, 0.8)
-        .from('[data-anim="button"]', { opacity: 0, y: 28, scale: 0.96, duration: 0.7 }, 1.0);
-
-      /* a soft light follows the cursor across the dark stage */
-      const stage = stageRef.current;
-      const glow = stage?.querySelector('[data-anim="glow"]');
-      const fine = window.matchMedia('(pointer: fine)').matches;
-      if (stage && glow) {
-        const r0 = stage.getBoundingClientRect();
-        gsap.set(glow, { x: r0.width * 0.6, y: r0.height * 0.4, opacity: 0.3 });
-        if (fine) {
-          const gx = gsap.quickTo(glow, 'x', { duration: 1.1, ease: 'power3' });
-          const gy = gsap.quickTo(glow, 'y', { duration: 1.1, ease: 'power3' });
-          const follow = (e) => {
-            const r = stage.getBoundingClientRect();
-            gx(e.clientX - r.left);
-            gy(e.clientY - r.top);
-          };
-          stage.addEventListener('pointermove', follow);
-          cleanups.push(() => stage.removeEventListener('pointermove', follow));
-        }
-      }
-
-      /* the main button leans toward the cursor */
-      if (fine) {
-        root.current.querySelectorAll('[data-magnet]').forEach((el) => {
-          const xTo = gsap.quickTo(el, 'x', { duration: 0.5, ease: 'power3' });
-          const yTo = gsap.quickTo(el, 'y', { duration: 0.5, ease: 'power3' });
-          const move = (e) => {
-            const r = el.getBoundingClientRect();
-            const dx = e.clientX - (r.left + r.width / 2);
-            const dy = e.clientY - (r.top + r.height / 2);
-            if (Math.hypot(dx, dy) < 140) {
-              xTo(dx * 0.25);
-              yTo(dy * 0.25);
-            } else {
-              xTo(0);
-              yTo(0);
-            }
-          };
-          window.addEventListener('pointermove', move, { passive: true });
-          cleanups.push(() => window.removeEventListener('pointermove', move));
-        });
-      }
-
-      return () => cleanups.forEach((fn) => fn());
+        .from('[data-anim="sheet"]', { opacity: 0, y: 30, rotate: 0, duration: 0.8 })
+        .from('[data-anim="sheet"] rt', { opacity: 0, y: -10, duration: 0.45, stagger: 0.28, ease: 'back.out(2)' }, '+=0.15')
+        .from('[data-anim="verdict"]', { opacity: 0, scale: 0.85, duration: 0.5, ease: 'back.out(2)' }, '-=0.1');
     }, root);
     return () => mm.revert();
   }, []);
 
-  /* ── tips on the stage change every few seconds (paused on hover, off with reduced motion) ── */
-  useEffect(() => {
-    if (tipsPaused || !window.matchMedia(MOTION_OK).matches) return undefined;
-    const id = window.setInterval(() => setTipIdx((i) => (i + 1) % TIPS.length), 4500);
-    return () => window.clearInterval(id);
-  }, [tipsPaused]);
-
-  useEffect(() => {
-    if (firstTip.current) {
-      firstTip.current = false;
-      return;
-    }
-    if (!tipRef.current || !window.matchMedia(MOTION_OK).matches) return;
-    gsap.fromTo(tipRef.current, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' });
-  }, [tipIdx]);
-
-  /* ── the form shakes when something is wrong ── */
-  useEffect(() => {
-    if (!shake) return;
-    if (formRef.current && window.matchMedia(MOTION_OK).matches) {
-      gsap.fromTo(formRef.current, { x: -12 }, { x: 0, duration: 0.8, ease: 'elastic.out(1, 0.25)', clearProps: 'transform' });
-    }
-    focusTarget.current?.current?.focus(); // move focus to the first field with an error
-  }, [shake]);
-
-  /* ── success: check draws itself, confetti bursts, loading bar fills ── */
-  useLayoutEffect(() => {
-    if (!submitted) return undefined;
-    const mm = gsap.matchMedia();
-    mm.add(MOTION_OK, () => {
-      gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .from('[data-anim="check"]', { scale: 0.5, opacity: 0, duration: 0.6, ease: 'back.out(2)' })
-        .fromTo('[data-anim="check-circle"]', { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.7, ease: 'power2.inOut' }, 0.05)
-        .fromTo('[data-anim="check-path"]', { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.45, ease: 'power2.out' }, 0.6)
-        .from('[data-anim="success-text"]', { opacity: 0, y: 18, duration: 0.6, stagger: 0.1 }, 0.7)
-        .fromTo('[data-anim="load"]', { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: 'none' }, 0.6);
-
-      gsap.utils.toArray('[data-anim="particle"]', root.current).forEach((p) => {
-        const angle = gsap.utils.random(0, Math.PI * 2);
-        const dist = gsap.utils.random(70, 150);
-        gsap.fromTo(
-          p,
-          { x: 0, y: 0, opacity: 1, scale: 1, rotation: 0 },
-          {
-            x: Math.cos(angle) * dist,
-            y: Math.sin(angle) * dist,
-            rotation: gsap.utils.random(-180, 180),
-            opacity: 0,
-            scale: 0.2,
-            duration: gsap.utils.random(0.9, 1.4),
-            delay: 0.6,
-            ease: 'power3.out',
-          }
-        );
-      });
-    }, root);
-    return () => mm.revert();
-  }, [submitted]);
-
   return (
     <div className={styles.page} ref={root}>
-      {/* ── Dark stage with the 3D pages (decorative) ── */}
-      <aside className={styles.stage} ref={stageRef} data-anim="stage" aria-hidden="true">
-        <div className={styles.aurora}>
-          <span className={[styles.blob, styles.blobA].join(' ')} />
-          <span className={[styles.blob, styles.blobB].join(' ')} />
-          <span className={styles.glow} data-anim="glow" />
-        </div>
+      {/* ── Hero ── */}
+      <section className={styles.hero} aria-labelledby="hero-heading">
+        <div className={['container', styles.heroGrid].join(' ')}>
+          <div className={styles.heroText}>
+            <h1 id="hero-heading" className={styles.title}>
+              Write in English. Get it{' '}
+              <span className={styles.marked}>
+                marked
+                <svg className={styles.squiggle} viewBox="0 0 120 14" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M3 8 Q 10.5 2 18 8 T 33 8 T 48 8 T 63 8 T 78 8 T 93 8 T 108 8 T 117 7" />
+                </svg>
+              </span>{' '}
+              like a teacher would.
+            </h1>
+            <p className={styles.lede}>
+              Answer a short prompt, and Scrivo marks every mistake on your own page, explains the rule behind it,
+              and turns the words you get wrong into practice.
+            </p>
+            <div className={styles.ctas}>
+              <Button size="lg" onClick={() => onNavigate('signup')}>
+                Create a free account
+              </Button>
+              <Button size="lg" variant="secondary" onClick={() => onNavigate('login')}>
+                Log in
+              </Button>
+            </div>
+            <p className={styles.small}>Free to use. You only need an email address.</p>
+          </div>
 
-        <p className={styles.stageTitle}>
-          <Words text="Good to see you again." />
-        </p>
-
-        <div className={styles.sceneWrap} data-anim="scene">
-          <HeroScene />
-        </div>
-
-        <div
-          className={styles.tips}
-          data-anim="tip"
-          onMouseEnter={() => setTipsPaused(true)}
-          onMouseLeave={() => setTipsPaused(false)}
-        >
-          <p className={styles.tipText} ref={tipRef} key={tipIdx}>{TIPS[tipIdx]}</p>
-          <span className={styles.tipDots}>
-            {TIPS.map((_, i) => (
-              <span key={i} className={[styles.tipDot, i === tipIdx ? styles.tipDotOn : ''].join(' ')} />
-            ))}
-          </span>
-        </div>
-      </aside>
-
-      {/* ── Form side ── */}
-      <main className={styles.panel}>
-        <div className={styles.panelInner}>
-          {submitted ? (
-            <div className={styles.success} role="status" aria-live="polite">
-              <div className={styles.burst} aria-hidden="true">
-                {Array.from({ length: 16 }, (_, i) => (
-                  <span key={i} className={styles.particle} data-anim="particle" />
-                ))}
-              </div>
-              <svg className={styles.check} viewBox="0 0 52 52" aria-hidden="true" data-anim="check">
-                <circle cx="26" cy="26" r="23" pathLength="100" className={styles.checkCircle} data-anim="check-circle" />
-                <path d="M15 27 l8 8 l15 -17" pathLength="100" className={styles.checkPath} data-anim="check-path" />
-              </svg>
-              <p className={styles.prototypeNoteCenter} data-anim="success-text">
-                Prototype only: no credentials were checked and no session was saved.
-              </p>
-              <h2 className={styles.successTitle} data-anim="success-text">Demo sign-in complete</h2>
-              <p className={styles.successSub} data-anim="success-text">Taking you to your dashboard…</p>
-              <div className={styles.loadBar} aria-hidden="true">
-                <span className={styles.loadFill} data-anim="load" />
+          <figure className={styles.sheetWrap}>
+            <div className={styles.floaters} aria-hidden="true">
+              {FLOATERS.map((f) => (
+                <span key={f.cls} className={[styles.floater, styles[f.cls]].join(' ')}>
+                  {f.t}
+                </span>
+              ))}
+            </div>
+            <div className={styles.perch}>
+              <Corvo state="wave" then="idle" holdMs={3400} size={124} follow hop label="Corvo, the Scrivo crow" />
+            </div>
+            <div className={styles.bob}>
+            <div className={styles.sheet} data-anim="sheet">
+              <p className={styles.sheetPrompt}>{DEMO_PROMPT}</p>
+              <MarkedText text={DEMO_TEXT} corrections={DEMO_CORRECTIONS} interactive={false} />
+              <div className={styles.verdict} data-anim="verdict" aria-hidden="true">
+                <span className={styles.verdictLevel}>5</span>
+                <span className={styles.verdictNote}>fixes. Lovely details!</span>
               </div>
             </div>
-          ) : (
-            <>
-              <h1 className={styles.title} data-anim="fade">Log in to Writewise</h1>
-              <p className={styles.sub} data-anim="fade">Good to see you again.</p>
-              <p className={styles.note} data-anim="fade">
-                This demo accepts any valid-format email and a password. Nothing is verified or saved.
-              </p>
-
-              <form onSubmit={handleSubmit} noValidate className={styles.form} ref={formRef}>
-                <Field
-                  id="login-email"
-                  label="Email address"
-                  type="email"
-                  value={fields.email}
-                  onChange={set('email')}
-                  placeholder="you@example.com"
-                  error={errors.email}
-                  autoComplete="email"
-                  inputRef={emailRef}
-                />
-                <Field
-                  id="login-password"
-                  label="Password"
-                  type={showPassword ? 'text' : 'password'}
-                  value={fields.password}
-                  onChange={set('password')}
-                  placeholder="Your password"
-                  error={errors.password}
-                  autoComplete="current-password"
-                  inputRef={passwordRef}
-                  trailing={
-                    <button
-                      type="button"
-                      className={styles.toggle}
-                      aria-label="Show password"
-                      aria-pressed={showPassword}
-                      onClick={() => setShowPassword((v) => !v)}
-                    >
-                      <span key={String(showPassword)} className={styles.toggleText}>
-                        {showPassword ? 'Hide' : 'Show'}
-                      </span>
-                    </button>
-                  }
-                />
-                <span className={styles.submitWrap} data-magnet data-anim="button">
-                  <Button type="submit" fullWidth size="lg">
-                    Log in
-                  </Button>
-                </span>
-              </form>
-
-              <p className={styles.switchLink} data-anim="fade">
-                Don&apos;t have an account?{' '}
-                <button type="button" className={styles.linkBtn} onClick={() => onNavigate('signup')}>
-                  Sign up for free
-                </button>
-              </p>
-            </>
-          )}
+            </div>
+            <figcaption className={styles.caption}>
+              A learner&apos;s paragraph, marked by Scrivo. Each fix comes with a short explanation.
+            </figcaption>
+          </figure>
         </div>
-      </main>
+      </section>
+
+      {/* ── How it works ── */}
+      <section className={styles.steps} aria-labelledby="steps-heading">
+        <div className="container">
+          <h2 id="steps-heading" className={styles.sectionTitle}>
+            How a session works
+          </h2>
+          <ol className={styles.stepList}>
+            {STEPS.map((s, i) => (
+              <li key={s.title} className={styles.step} data-reveal style={{ '--i': i }}>
+                <span className={styles.stepNum} aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3 className={styles.stepTitle}>{s.title}</h3>
+                <p className={styles.stepBody}>{s.body}</p>
+              </li>
+            ))}
+          </ol>
+          <a className={styles.guideLink} href="/how-scrivo-works.html">
+            See the full guide: how Scrivo teaches writing
+            <span aria-hidden="true"> →</span>
+          </a>
+        </div>
+      </section>
+
+      {/* ── Streak ── */}
+      <section className={styles.streak} aria-labelledby="streak-heading">
+        <div className={['container', styles.streakGrid].join(' ')}>
+          <div className={styles.fireStage} data-reveal>
+            <Flame size={132} embers className={styles.bigFlame} />
+            <p className={styles.fireCount}>
+              <span className={styles.fireNum}>7</span>
+              <span>day streak</span>
+            </p>
+          </div>
+          <div className={styles.streakText}>
+            <h2 id="streak-heading" className={styles.sectionTitle} data-reveal>
+              Keep your fire burning
+            </h2>
+            <p className={styles.streakLede} data-reveal style={{ '--i': 1 }}>
+              Write a little every day and your streak grows. Life gets busy, so one rest day a week keeps the fire alive.
+            </p>
+            <ol className={styles.week} aria-label="An example week: five days written, one rest day, and today">
+              {WEEK.map((w, i) => (
+                <li key={w.d} className={styles.day} data-state={w.state} data-reveal style={{ '--i': i + 2 }}>
+                  <span className={styles.dayDot}>
+                    {w.state === 'today' ? <Flame size={22} /> : w.state === 'done' ? '✓' : ''}
+                  </span>
+                  <span className={styles.dayName}>{w.d}</span>
+                </li>
+              ))}
+            </ol>
+            <ul className={styles.perks}>
+              <li data-reveal style={{ '--i': 9 }}>Weekly goal you choose</li>
+              <li data-reveal style={{ '--i': 10 }}>Words learned for good</li>
+              <li data-reveal style={{ '--i': 11 }}>A little party after each round</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* ── Also inside ── */}
+      <section className={styles.also} aria-labelledby="also-heading">
+        <div className={['container', styles.alsoGrid].join(' ')}>
+          <h2 id="also-heading" className={styles.sectionTitle}>
+            Also inside
+          </h2>
+          <dl className={styles.alsoList}>
+            {ALSO.map(([term, desc], i) => (
+              <div key={term} className={styles.alsoItem} data-reveal style={{ '--i': i }}>
+                <dt>{term}</dt>
+                <dd>{desc}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ── Closing call to action ── */}
+      <section className={styles.cta} aria-labelledby="cta-heading">
+        <div className={['container', styles.ctaInner].join(' ')}>
+          <span className={styles.ctaMarkWrap}>
+            <Corvo state="celebrate" then="idle" holdMs={2800} size={110} hop className="cv-rim" />
+          </span>
+          <div>
+            <h2 id="cta-heading" className={styles.ctaTitle}>
+              Your first piece takes ten minutes.
+            </h2>
+            <p className={styles.ctaText}>Write something today and see exactly what to work on next.</p>
+          </div>
+          <Button size="lg" className={styles.ctaButton} onClick={() => onNavigate('signup')}>
+            Create a free account
+          </Button>
+        </div>
+      </section>
     </div>
   );
 }

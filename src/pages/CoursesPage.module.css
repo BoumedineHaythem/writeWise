@@ -28,7 +28,7 @@
   inset: 0;
   background: radial-gradient(
     18rem circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--color-accent) 14%, transparent),
+    color-mix(in srgb, var(--color-primary) 14%, transparent),
     transparent 65%
   );
   opacity: 0;
@@ -101,8 +101,8 @@
 }
 
 .stepDone .stepDot {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .progress {
@@ -131,3 +131,32 @@
     transition: none;
   }
 }
+.group + .group {
+  margin-top: var(--space-12);
+}
+
+.groupTitle {
+  margin-bottom: var(--space-5);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ── Archived courses: collapsed at the bottom ── */
+.archived summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+
+.archived[open] summary {
+  margin-bottom: var(--space-4);
+}
+
+.archivedNote {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+

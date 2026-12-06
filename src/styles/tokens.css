@@ -1,23 +1,74 @@
 /* =============================================
-   Writewise Design Tokens
+   Scrivo design tokens
+   Source of truth: brand/SCRIVO_BRAND_AND_UI.md (section 9).
+   "The teacher's pen on exercise paper."
    ============================================= */
 :root {
-  /* Colors */
-  --color-bg:          #f7f4ef;       /* warm off-white */
-  --color-surface:     #ffffff;
-  --color-surface-alt: #f0ebe2;       /* warm tinted card bg */
-  --color-border:      #d8d0c4;
-  --color-text:        #1a2744;       /* deep navy */
-  --color-text-muted:  #5a6480;
-  --color-accent:      #217a6e;       /* accessible teal/green */
-  --color-accent-dark: #195f56;
-  --color-accent-light:#e6f7f5;
-  --color-success:     #2d6a4f;
-  --color-warning:     #e76f51;
-  --color-error:       #c0392b;
+  color-scheme: light;
 
-  /* Typography */
-  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  /* Colour: paper, ink, brand blue, teacher's pen */
+  --color-bg:             #FBF8F1;
+  --color-surface:        #FFFFFF;
+  --color-surface-alt:    #F4EFE4;   /* tinted card / hover background */
+  --color-text:           #1E2A3B;
+  --color-text-secondary: #4A5568;
+  --color-text-muted:     #6B7280;
+  --color-primary:        #2346A8;
+  --color-primary-hover:  #1B3787;
+  --color-on-primary:     #FFFFFF;
+  --color-primary-soft:   #E8EDFA;
+  --color-pen:            #C23B22;
+  --color-pen-soft:       #FBE9E5;
+  --color-success:        #2E7D4F;
+  --color-success-soft:   #E4F2EA;
+  --color-warning:        #8A5A00;
+  --color-warning-soft:   #FBF0DA;
+  --color-danger:         #B3261E;   /* destructive actions only, never learner mistakes */
+  --color-line:           #E4DCCB;   /* ruled lines, dividers */
+  --color-border:         #D6CCB8;   /* input and card borders */
+  --color-margin:         #F2B8AE;   /* the red margin line on the writing page */
+
+  /* Tactile edges: the darker "underside" of chunky buttons and answer tiles */
+  --color-primary-edge:   #172F72;
+  --color-success-edge:   #1F5A38;
+  --color-pen-edge:       #8E2A17;
+  --color-edge:           #DCD2BF;
+  --color-streak:         #E8772E;   /* the streak flame */
+  --color-streak-soft:    #FDEBDD;
+  --color-flame-mid:      #F6A13A;
+  --color-flame-core:     #FFE08A;
+
+  /* A dark "ink" panel that stays dark in both themes (hero bands, stat cards) */
+  --color-ink-panel:      #1E2A3B;
+  --color-on-ink:         #FFFFFF;
+  --color-on-ink-muted:   rgba(255, 255, 255, 0.78);
+  --color-pen-on-ink:     #FF8F75;
+  --color-primary-on-ink: #9DB4FF;
+
+  /* Mistake types: colour + underline style + label */
+  --mark-spelling:    #C23B22;
+  --mark-grammar:     #6B3FA0;
+  --mark-wordchoice:  #0F7173;
+  --mark-punctuation: #A2520A;
+  --mark-style:       #4B5C78;
+
+  /* Type */
+  --font-heading: 'Fraunces', Georgia, serif;
+  --font-ui:      'Atkinson Hyperlegible', system-ui, sans-serif;
+  --font-writing: 'Literata', Georgia, serif;
+  --font-hand:    'Caveat', 'Comic Neue', cursive;
+
+  --text-display: 2.5rem;   --lh-display: 1.15;
+  --text-h1: 2rem;          --lh-h1: 1.2;
+  --text-h2: 1.5rem;        --lh-h2: 1.25;
+  --text-h3: 1.25rem;       --lh-h3: 1.3;
+  --text-body: 1rem;        --lh-body: 1.6;
+  --text-small: 0.875rem;   --lh-small: 1.5;
+  --text-tiny: 0.75rem;     --lh-tiny: 1.4;
+  --text-writing: 1.125rem; --lh-writing: 2rem;
+  --text-correction: 1.25rem;
+
+  /* Size steps used across the existing components */
   --font-size-xs:   0.75rem;
   --font-size-sm:   0.875rem;
   --font-size-base: 1rem;
@@ -25,9 +76,9 @@
   --font-size-xl:   1.25rem;
   --font-size-2xl:  1.5rem;
   --font-size-3xl:  2rem;
-  --font-size-4xl:  2.75rem;
+  --font-size-4xl:  2.5rem;
 
-  /* Spacing */
+  /* Spacing (4px steps; names kept from the existing layout) */
   --space-1:  0.25rem;
   --space-2:  0.5rem;
   --space-3:  0.75rem;
@@ -40,18 +91,120 @@
   --space-16: 4rem;
   --space-20: 5rem;
 
-  /* Radii */
-  --radius-sm:  0.375rem;
-  --radius-md:  0.75rem;
-  --radius-lg:  1.25rem;
-  --radius-full: 9999px;
+  /* Radius */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   16px;
+  --radius-xl:   22px;
+  --radius-full: 999px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(26,39,68,0.08);
-  --shadow-md: 0 4px 16px rgba(26,39,68,0.10);
-  --shadow-lg: 0 8px 32px rgba(26,39,68,0.12);
+  /* Shadow (light only; dark mode uses borders) */
+  --shadow-1: 0 1px 2px rgba(30,42,59,.06), 0 1px 3px rgba(30,42,59,.08);
+  --shadow-2: 0 4px 12px rgba(30,42,59,.10);
+  --shadow-3: 0 18px 40px -18px rgba(30,42,59,.28);
+  --shadow-sm: var(--shadow-1);
+  --shadow-md: var(--shadow-2);
+  --shadow-lg: var(--shadow-3);
+  --overlay:  rgba(20, 24, 31, 0.5);
 
-  /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
+  /* Motion */
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --ease-bounce: cubic-bezier(.34,1.56,.64,1);   /* a little overshoot for playful pops */
+  --dur-fast: 150ms;
+  --dur-med:  250ms;
+  --dur-slow: 400ms;
+  --transition-fast: var(--dur-fast) var(--ease);
+  --transition-base: var(--dur-med) var(--ease);
+}
+
+/* ---------- Dark theme ---------- */
+/* Same values twice: once for a manual choice, once for the system setting. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg:             #14181F;
+  --color-surface:        #1C222B;
+  --color-surface-alt:    #232A34;
+  --color-text:           #EEF1F5;
+  --color-text-secondary: #A9B3C1;
+  --color-text-muted:     #8A94A3;
+  --color-primary:        #9DB4FF;
+  --color-primary-hover:  #B8C9FF;
+  --color-on-primary:     #14181F;
+  --color-primary-soft:   #1F2A44;
+  --color-pen:            #FF8F75;
+  --color-pen-soft:       #3A2420;
+  --color-success:        #6FD39A;
+  --color-success-soft:   #17301F;
+  --color-warning:        #F2C162;
+  --color-warning-soft:   #33290F;
+  --color-danger:         #FF8A80;
+  --color-line:           #2A323D;
+  --color-border:         #3A4452;
+  --color-margin:         #5A2E2A;
+  --color-primary-edge:   #5C74C4;
+  --color-success-edge:   #3E9E68;
+  --color-pen-edge:       #C9604A;
+  --color-edge:           #0D1015;
+  --color-streak:         #FF9F5A;
+  --color-streak-soft:    #3A2616;
+  --color-flame-mid:      #FFC061;
+  --color-flame-core:     #FFF0B8;
+  --color-ink-panel:      #232B38;
+
+  --mark-spelling:    #FF8F75;
+  --mark-grammar:     #C9A6FF;
+  --mark-wordchoice:  #5FD4CF;
+  --mark-punctuation: #F5A25C;
+  --mark-style:       #AEBBD4;
+
+  --shadow-1: 0 0 0 1px var(--color-line);
+  --shadow-2: 0 0 0 1px var(--color-line);
+  --shadow-3: 0 0 0 1px var(--color-line);
+  --overlay:  rgba(0, 0, 0, 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-bg:             #14181F;
+    --color-surface:        #1C222B;
+    --color-surface-alt:    #232A34;
+    --color-text:           #EEF1F5;
+    --color-text-secondary: #A9B3C1;
+    --color-text-muted:     #8A94A3;
+    --color-primary:        #9DB4FF;
+    --color-primary-hover:  #B8C9FF;
+    --color-on-primary:     #14181F;
+    --color-primary-soft:   #1F2A44;
+    --color-pen:            #FF8F75;
+    --color-pen-soft:       #3A2420;
+    --color-success:        #6FD39A;
+    --color-success-soft:   #17301F;
+    --color-warning:        #F2C162;
+    --color-warning-soft:   #33290F;
+    --color-danger:         #FF8A80;
+    --color-line:           #2A323D;
+    --color-border:         #3A4452;
+    --color-margin:         #5A2E2A;
+    --color-primary-edge:   #5C74C4;
+    --color-success-edge:   #3E9E68;
+    --color-pen-edge:       #C9604A;
+    --color-edge:           #0D1015;
+    --color-streak:         #FF9F5A;
+    --color-streak-soft:    #3A2616;
+    --color-flame-mid:      #FFC061;
+    --color-flame-core:     #FFF0B8;
+    --color-ink-panel:      #232B38;
+
+    --mark-spelling:    #FF8F75;
+    --mark-grammar:     #C9A6FF;
+    --mark-wordchoice:  #5FD4CF;
+    --mark-punctuation: #F5A25C;
+    --mark-style:       #AEBBD4;
+
+    --shadow-1: 0 0 0 1px var(--color-line);
+    --shadow-2: 0 0 0 1px var(--color-line);
+    --shadow-3: 0 0 0 1px var(--color-line);
+    --overlay:  rgba(0, 0, 0, 0.6);
+  }
 }

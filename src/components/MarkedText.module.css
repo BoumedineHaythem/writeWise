@@ -1,0 +1,70 @@
+/* The learner's writing, set like a page, with room above each line for corrections. */
+.page {
+  font-family: var(--font-writing);
+  font-size: 1.125rem;
+  line-height: 2.6;
+  color: var(--color-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 68ch;
+}
+
+.mark {
+  --c: var(--mark-grammar);
+  all: unset;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color var(--transition-fast);
+}
+.mark[data-type='spelling'] { --c: var(--mark-spelling); }
+.mark[data-type='word-choice'] { --c: var(--mark-wordchoice); --u: dashed; }
+.mark[data-type='punctuation'] { --c: var(--mark-punctuation); --u: dotted; --t: 3px; }
+.mark[data-type='style'] { --c: var(--mark-style); --u: double; }
+.mark[data-type='grammar'] { --t: 2.5px; }
+
+/* colour AND underline style tell the mistake types apart (colour-blind safe) */
+.original {
+  text-decoration-line: underline;
+  text-decoration-style: var(--u, wavy);
+  text-decoration-color: var(--c);
+  text-decoration-thickness: var(--t, 1.75px);
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+
+/* the fix, written above the mistake */
+.fix {
+  font-family: var(--font-hand);
+  font-size: 1.15em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-pen); /* the teacher's pen writes every correction */
+  ruby-align: center;
+  transform: translateY(0.15em) rotate(-2deg);
+}
+
+.mark:hover {
+  background: color-mix(in srgb, var(--c) 8%, transparent);
+}
+.mark:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.selected {
+  background: var(--color-pen-soft);
+}
+
+/* display-only marks (landing page demo) */
+span.mark {
+  cursor: default;
+}
+span.mark:hover {
+  background: none;
+}
+
+/* a hint instead of the answer: "spelling?" */
+.hint {
+  font-size: 0.95em;
+  opacity: 0.85;
+  font-style: italic;
+}

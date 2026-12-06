@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@600&family=Fraunces:opsz,wght@9..144,600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&display=swap');
 @import './tokens.css';
 
 /* =============================================
@@ -18,20 +18,28 @@ html {
 }
 
 body {
-  font-family: var(--font-sans);
-  font-size: var(--font-size-base);
-  line-height: 1.6;
+  font-family: var(--font-ui);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
   color: var(--color-text);
   background-color: var(--color-bg);
   min-height: 100vh;
+  transition: background-color var(--dur-med) var(--ease), color var(--dur-med) var(--ease);
+}
+
+::selection {
+  background: var(--color-primary-soft);
+  color: var(--color-text);
 }
 
 /* =============================================
    Focus styles (keyboard accessibility)
    ============================================= */
 :focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
@@ -39,34 +47,36 @@ body {
    Headings
    ============================================= */
 h1, h2, h3, h4, h5, h6 {
-  line-height: 1.25;
+  line-height: var(--lh-h3);
   font-weight: 700;
   color: var(--color-text);
 }
 
-h1 { font-size: var(--font-size-4xl); }
-h2 { font-size: var(--font-size-3xl); }
-h3 { font-size: var(--font-size-2xl); }
-h4 { font-size: var(--font-size-xl); }
-
-@media (max-width: 640px) {
-  h1 { font-size: var(--font-size-3xl); }
-  h2 { font-size: var(--font-size-2xl); }
-  h3 { font-size: var(--font-size-xl); }
+/* Page and section titles use Fraunces, like the wordmark. Card titles stay in Atkinson. */
+h1, h2 {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
 }
+
+h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
+h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+h3 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+h4 { font-size: var(--font-size-lg); }
 
 /* =============================================
    Links
    ============================================= */
 a {
-  color: var(--color-accent);
+  color: var(--color-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--color-accent-dark);
+  color: var(--color-primary-hover);
 }
 
 /* =============================================
@@ -86,7 +96,7 @@ a:hover {
 
 .container {
   width: 100%;
-  max-width: 1100px;
+  max-width: 1120px;
   margin-inline: auto;
   padding-inline: var(--space-6);
 }
@@ -95,4 +105,189 @@ a:hover {
   .container {
     padding-inline: var(--space-4);
   }
+}
+
+/* =============================================
+   Scrivo signature pieces
+   ============================================= */
+
+/* Correction marks: colour + underline style per mistake type */
+.mark { text-decoration-line: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; cursor: pointer; border-radius: 2px; }
+.mark:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.mark--spelling    { text-decoration-style: wavy;   text-decoration-color: var(--mark-spelling); }
+.mark--grammar     { text-decoration-style: wavy;   text-decoration-color: var(--mark-grammar); text-decoration-thickness: 3px; }
+.mark--wordchoice  { text-decoration-style: dashed; text-decoration-color: var(--mark-wordchoice); }
+.mark--punctuation { text-decoration-style: dotted; text-decoration-color: var(--mark-punctuation); text-decoration-thickness: 3px; }
+.mark--style       { text-decoration-style: double; text-decoration-color: var(--mark-style); }
+.mark.is-active    { background: var(--color-pen-soft); }
+.correction-hand   { font-family: var(--font-hand); font-size: var(--text-correction); font-weight: 600; color: var(--color-pen); transform: rotate(-2deg); display: inline-block; }
+
+/* Exercise paper: ruled lines + a margin line */
+.writing-page {
+  background-color: var(--color-surface);
+  background-image:
+    linear-gradient(to right, transparent 55px, var(--color-margin) 55px, var(--color-margin) 57px, transparent 57px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--lh-writing) - 1px), var(--color-line) calc(var(--lh-writing) - 1px), var(--color-line) var(--lh-writing));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  padding: var(--lh-writing) var(--space-8) var(--lh-writing) 72px;
+  font-family: var(--font-writing);
+  font-size: var(--text-writing);
+  line-height: var(--lh-writing);
+  color: var(--color-text);
+  max-width: 720px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* =============================================
+   Playful motion (all turned off by prefers-reduced-motion above)
+   ============================================= */
+@keyframes sv-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes sv-rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes sv-slide-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes sv-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes sv-bounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-10px); }
+  60% { transform: translateY(-4px); }
+}
+
+@keyframes sv-flicker {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50% { transform: scale(1.08) rotate(3deg); }
+}
+
+/* staggered entrance for lists and grids: set --i on each child */
+.sv-stagger > * {
+  animation: sv-rise var(--dur-slow) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Scroll reveal (see hooks/useReveal.js): hidden only once armed by script */
+[data-reveal='armed'] {
+  opacity: 0;
+  transform: translateY(28px) scale(0.98);
+}
+
+[data-reveal='in'] {
+  opacity: 1;
+  transform: none;
+  transition: opacity 600ms var(--ease), transform 700ms var(--ease-bounce);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+
+@keyframes sv-float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 4deg)); }
+}
+
+@keyframes sv-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  50% { transform: rotate(5deg); }
+  75% { transform: rotate(-3deg); }
+}
+
+/* Bars grow, chart lines draw and dots pop when they appear.
+   Inside a reveal section they wait until it scrolls into view. */
+[data-grow='x'] {
+  transform-origin: left center;
+  animation: sv-grow-x 900ms var(--ease) 250ms both;
+}
+
+[data-grow='y'] {
+  transform-origin: center bottom;
+  animation: sv-grow-y 700ms var(--ease-bounce) calc(200ms + var(--i, 0) * 45ms) both;
+}
+
+[data-draw] {
+  stroke-dasharray: 1;
+  animation: sv-draw 1.2s var(--ease) 250ms both;
+}
+
+[data-pop] {
+  animation: sv-pop-scale 450ms var(--ease-bounce) calc(700ms + var(--i, 0) * 60ms) both;
+}
+
+[data-reveal='armed'] [data-grow],
+[data-reveal='armed'] [data-draw],
+[data-reveal='armed'] [data-pop] {
+  animation: none;
+}
+
+@keyframes sv-grow-x {
+  from { scale: 0 1; }
+  to { scale: 1 1; }
+}
+
+@keyframes sv-grow-y {
+  from { scale: 1 0; }
+  to { scale: 1 1; }
+}
+
+@keyframes sv-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes sv-pop-scale {
+  0% { scale: 0; }
+  70% { scale: 1.25; }
+  100% { scale: 1; }
+}
+
+/* Small joys everywhere: ticked boxes and chosen options pop */
+input[type='checkbox']:checked,
+input[type='radio']:checked {
+  animation: sv-pop-scale 300ms var(--ease-bounce);
+}
+
+/* chips and toggles that switch on get a bounce */
+[aria-pressed='true'] {
+  animation: sv-press 260ms var(--ease-bounce);
+}
+
+@keyframes sv-press {
+  0% { scale: 0.92; }
+  100% { scale: 1; }
+}
+
+/* the focus ring glides in rather than snapping */
+:focus-visible {
+  transition: outline-offset var(--dur-fast) var(--ease);
+}
+
+/* Shown while a page's code is loading (App.jsx) */
+.page-loading {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
 }

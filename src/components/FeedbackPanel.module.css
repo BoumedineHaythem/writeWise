@@ -1,0 +1,426 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+/* ── Header ── */
+.head {
+  display: grid;
+  gap: var(--space-2);
+}
+.title {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.overall {
+  line-height: 1.6;
+}
+
+/* ── Scores ── */
+.scores {
+  margin-bottom: var(--space-3);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.scoreRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.scoreLabel {
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+.scoreValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.bar {
+  display: block;
+  height: 4px;
+  margin: var(--space-1) 0 var(--space-2);
+  background: var(--color-surface-alt);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: inherit;
+}
+.scoreText {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: 1.55;
+}
+
+/* ── Sections ── */
+.sectionTitle {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+.hint {
+  margin-top: calc(-1 * var(--space-2));
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.strengths {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+}
+.strengths li {
+  padding-left: var(--space-5);
+  position: relative;
+}
+.strengths li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+/* ── Corrections ── */
+.corrections {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 24rem;
+  overflow-y: auto;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+}
+.correction {
+  --c: var(--mark-grammar);
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--c);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+.correction[data-type='spelling'] { --c: var(--mark-spelling); }
+.correction[data-type='word-choice'] { --c: var(--mark-wordchoice); }
+.correction[data-type='punctuation'] { --c: var(--mark-punctuation); }
+.correction[data-type='style'] { --c: var(--mark-style); }
+.correction:hover {
+  background: color-mix(in srgb, var(--c) 6%, transparent);
+}
+.correction:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 1px;
+}
+.correctionOn {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.change {
+  font-family: var(--font-writing);
+  overflow-wrap: anywhere;
+}
+.change s {
+  color: var(--color-text-muted);
+  text-decoration-color: var(--c);
+}
+.arrow {
+  margin: 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+.suggestion {
+  font-family: var(--font-hand);
+  font-size: 1.3em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--c);
+}
+.why {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+.kind {
+  font-weight: 600;
+  color: var(--c);
+}
+
+/* ── Next step ── */
+.next {
+  padding: var(--space-4);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-md);
+}
+.next p {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: var(--space-4);
+  }
+}
+
+/* ── Folded corrections ── */
+.divider {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.more {
+  margin-top: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.moreRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+
+.reveal {
+  margin-top: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* ── "This seems wrong" ── */
+.flagBtn {
+  margin: 0 0 var(--space-2) var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.flagBtn:hover {
+  color: var(--color-text);
+}
+
+.flagNote {
+  margin: 0 0 var(--space-2) var(--space-3);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.flagNote .flagBtn {
+  margin: 0;
+}
+
+.flagged > button:first-child {
+  opacity: 0.55;
+}
+
+.flagged > button:first-child s,
+.flagged > button:first-child .suggestion {
+  text-decoration: line-through;
+}
+
+.basic {
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--mark-wordchoice);
+  background: color-mix(in srgb, var(--mark-wordchoice) 8%, var(--color-surface));
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+/* ── Comments from a teacher or study partner ── */
+.teacher {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--mark-grammar) 7%, var(--color-surface));
+}
+
+.teacherComment {
+  margin: 0;
+}
+
+.teacherComment p {
+  font-family: var(--font-writing);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.teacherComment cite {
+  font-size: var(--font-size-sm);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.teacherComment cite::before {
+  content: '— ';
+}
+
+/* ── Lesson skill: shown first on a piece written for a lesson ── */
+.skill {
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-primary-soft);
+  border-left: 4px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+.skillKicker {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-primary-hover);
+}
+
+.skillTitle {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.skillList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.skillList dt {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.skillList dd {
+  margin: var(--space-1) 0 0;
+  line-height: 1.55;
+}
+
+.skillNone {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+
+/* ── Strength / improve (comments come before scores) ── */
+.strength p,
+.improve p {
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+}
+
+.strength {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-success);
+}
+
+.improve {
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-pen);
+}
+
+.moreStrengths {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-sm);
+}
+
+.moreStrengths summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.level {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.level strong {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.inlineLink {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ── A lesson for a problem that keeps coming back ── */
+.suggest {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}

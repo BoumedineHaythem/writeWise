@@ -21,7 +21,7 @@
 }
 
 .input {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   font-size: var(--font-size-base);
   color: var(--color-text);
   background-color: var(--color-surface);
@@ -39,21 +39,21 @@
 }
 
 .input:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.2);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 25%, transparent);
   outline: none;
 }
 
 .inputError {
-  border-color: var(--color-error);
+  border-color: var(--color-danger);
 }
 
 .inputError:focus {
-  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.15);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 20%, transparent);
 }
 
 .error {
   font-size: var(--font-size-sm);
-  color: var(--color-error);
+  color: var(--color-danger);
   font-weight: 500;
 }

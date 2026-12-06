@@ -12,7 +12,7 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 /* ── Writing surface ── */
@@ -21,21 +21,21 @@
   position: relative;
   min-height: var(--editor-min-height, 18rem);
   padding: 1.5rem 1.6rem 3rem;
-  background: var(--color-surface, #ffffff);
-  border: 1.5px solid var(--color-border, #d4d0c8);
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
   border-radius: var(--radius-md, 12px);
   cursor: text;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, min-height 0.4s ease;
 }
 
 .surface:focus-within {
-  border-color: var(--color-primary, #3f7a64);
-  box-shadow: 0 0 0 3px var(--color-primary-soft, rgba(63, 122, 100, 0.22));
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .surfaceError,
 .surfaceError:focus-within {
-  border-color: var(--color-error, #b3261e);
+  border-color: var(--color-danger);
 }
 
 .block {
@@ -50,7 +50,7 @@
   padding-top: 0.15rem;
   text-align: right;
   line-height: 1.7;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
@@ -68,12 +68,12 @@
   background: transparent;
   font: inherit;
   line-height: 1.7;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 /* Placeholder only shows on the focused empty line, or on the sole empty block */
 .input::placeholder {
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
   opacity: 0.85;
 }
 
@@ -82,7 +82,7 @@
 }
 
 .sole:not(:focus)::placeholder {
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 /* ── Block types ── */
@@ -116,9 +116,9 @@
 
 .quote {
   padding-left: 0.9rem;
-  border-left: 3px solid var(--color-primary, #3f7a64);
+  border-left: 3px solid var(--color-primary);
   font-style: italic;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 /* ── Slash menu ── */
@@ -134,8 +134,8 @@
   padding: 0.35rem;
   overflow-y: auto;
   list-style: none;
-  background: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #d4d0c8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md, 12px);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
 }
@@ -150,7 +150,7 @@
 }
 
 .optionActive {
-  background: var(--color-primary-soft, rgba(63, 122, 100, 0.16));
+  background: var(--color-primary-soft);
 }
 
 .optionIcon {
@@ -158,25 +158,25 @@
   flex: 0 0 2.25rem;
   height: 2.25rem;
   place-items: center;
-  background: var(--color-surface, #ffffff);
-  border: 1px solid var(--color-border, #d4d0c8);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .optionTitle {
   display: block;
   font-size: 0.92rem;
   font-weight: 600;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .optionDesc {
   display: block;
   font-size: 0.8rem;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 /* ── Hint, error, helpers ── */
@@ -184,23 +184,23 @@
 .hint {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 .kbd {
   padding: 0.05rem 0.35rem;
-  border: 1px solid var(--color-border, #d4d0c8);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
-  background: var(--color-surface, #ffffff);
+  background: var(--color-surface);
   font-family: inherit;
   font-size: 0.8rem;
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
 }
 
 .error {
   margin: 0;
   font-size: 0.9rem;
-  color: var(--color-error, #b3261e);
+  color: var(--color-danger);
 }
 
 .srOnly {
@@ -218,7 +218,7 @@
 /* ── Read-only rendering ── */
 
 .staticRoot {
-  color: var(--color-text, #1f2933);
+  color: var(--color-text);
   line-height: 1.7;
 }
 
@@ -238,9 +238,9 @@
 
 .staticQuote {
   padding-left: 0.9rem;
-  border-left: 3px solid var(--color-primary, #3f7a64);
+  border-left: 3px solid var(--color-primary);
   font-style: italic;
-  color: var(--color-text-muted, #5b6670);
+  color: var(--color-text-muted);
 }
 
 .staticList {
@@ -253,4 +253,13 @@
   .surface { padding: 0.85rem 0.8rem 1.5rem; }
   .h1, .staticH1 { font-size: 1.6rem; }
   .menu { left: 0.5rem; }
+}
+/* bare: no box, for editors placed on a styled page */
+.bare .surface,
+.bare .surface:focus-within {
+  padding: 0 0 2rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }

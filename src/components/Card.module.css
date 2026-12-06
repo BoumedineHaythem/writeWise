@@ -1,18 +1,19 @@
-/* Swiss / minimal card: square corners, no shadows, structure from rules. */
+/* Scrivo card: a chunky sheet with a soft edge underneath, like a tile you could pick up. */
 
 .card {
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-lg);
   padding: var(--space-6);
-  box-shadow: none;
+  box-shadow: 0 4px 0 var(--color-edge);
 }
 
 /* Highlighted block: tinted fill with a single accent bar */
 .accent {
-  background-color: var(--color-accent-light);
+  background-color: var(--color-primary-soft);
   border-color: transparent;
-  border-left: 4px solid var(--color-accent);
+  border-left: 4px solid var(--color-primary);
+  box-shadow: none;
 }
 
 /* Open block: no fill or box, just a rule on top */
@@ -20,5 +21,7 @@
   background-color: transparent;
   border-width: 1px 0 0 0;
   border-color: var(--color-text);
+  border-radius: 0;
+  box-shadow: none;
   padding: var(--space-4) 0 0;
 }

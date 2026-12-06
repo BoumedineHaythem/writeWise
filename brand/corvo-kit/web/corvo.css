@@ -1,0 +1,79 @@
+/* ===== Corvo animation styles (copy with the SVG) ===== */
+.corvo { width: 100%; height: auto; display: block; overflow: visible; }
+.corvo * { transform-box: view-box; }
+.corvo .cv-char   { transform-origin: 256px 460px; }
+.corvo .cv-face   { transform-origin: 256px 262px; transition: transform .35s ease; }
+.corvo .cv-tuft   { transform-origin: 256px 118px; }
+.corvo .cv-wing-l, .corvo .cv-wing-r { transform-origin: 124px 262px; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.corvo .cv-pupil  { transition: transform .3s ease; }
+.corvo .cv-lid    { transform: scaleY(0); }
+.corvo .cv-mouth  { opacity: 0; }
+.corvo .cv-beak-lower { transform-origin: 256px 292px; }
+.corvo .cv-eyes-happy, .corvo .cv-eyes-closed, .corvo .cv-sparkles, .corvo .cv-thought, .corvo .cv-zzz { opacity: 0; }
+.corvo .cv-shadow { transform-origin: 256px 472px; }
+
+/* idle (default) */
+.corvo .cv-char { animation: cv-breathe 2.4s ease-in-out infinite; }
+.corvo .cv-tuft { animation: cv-sway 2.4s ease-in-out infinite; }
+.corvo .cv-lid  { animation: cv-blink 4.2s infinite; }
+@keyframes cv-breathe { 0%,100% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-5px) scale(.995,1.012); } }
+@keyframes cv-sway    { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes cv-blink   { 0%,90%,100% { transform: scaleY(0); } 93%,95% { transform: scaleY(1); } }
+
+/* wave */
+.corvo[data-state="wave"] .cv-wing-r { animation: cv-wave .55s ease-in-out infinite alternate; }
+.corvo[data-state="wave"] .cv-eyes-open { opacity: 0; }
+.corvo[data-state="wave"] .cv-eyes-happy { opacity: 1; }
+@keyframes cv-wave { from { transform: rotate(124deg); } to { transform: rotate(160deg); } }
+
+/* celebrate */
+.corvo[data-state="celebrate"] .cv-char { animation: cv-jump .7s cubic-bezier(.3,.7,.4,1) infinite; }
+.corvo[data-state="celebrate"] .cv-shadow { animation: cv-shadow .7s cubic-bezier(.3,.7,.4,1) infinite; }
+.corvo[data-state="celebrate"] .cv-wing-l,
+.corvo[data-state="celebrate"] .cv-wing-r { animation: cv-flap .35s ease-in-out infinite alternate; }
+.corvo[data-state="celebrate"] .cv-eyes-open { opacity: 0; }
+.corvo[data-state="celebrate"] .cv-eyes-happy { opacity: 1; }
+.corvo[data-state="celebrate"] .cv-mouth { opacity: 1; }
+.corvo[data-state="celebrate"] .cv-beak-lower { transform: translateY(16px); }
+.corvo[data-state="celebrate"] .cv-sparkles { animation: cv-twinkle .7s ease-in-out infinite alternate; }
+@keyframes cv-jump   { 0%,100% { transform: translateY(0) scale(1.06,.92); } 15% { transform: translateY(0) scale(1,1); } 50% { transform: translateY(-46px) scale(.97,1.05); } 85% { transform: translateY(0) scale(1,1); } }
+@keyframes cv-shadow { 0%,100% { transform: scale(1); } 50% { transform: scale(.65); } }
+@keyframes cv-flap   { from { transform: rotate(122deg); } to { transform: rotate(162deg); } }
+@keyframes cv-twinkle { from { opacity: .35; } to { opacity: 1; } }
+
+/* thinking */
+.corvo[data-state="thinking"] .cv-wing-l { transform: rotate(-50deg); }
+.corvo[data-state="thinking"] .cv-face { transform: rotate(-5deg); }
+.corvo[data-state="thinking"] .cv-pupil { transform: translate(5px, -15px); }
+.corvo[data-state="thinking"] .cv-thought { opacity: 1; }
+.corvo[data-state="thinking"] .cv-thought circle { animation: cv-dot 1.2s infinite; }
+.corvo[data-state="thinking"] .cv-thought circle:nth-child(2) { animation-delay: .2s; }
+.corvo[data-state="thinking"] .cv-thought circle:nth-child(3) { animation-delay: .4s; }
+@keyframes cv-dot { 0%,100% { opacity: .2; } 40%,60% { opacity: 1; } }
+
+/* talking (coach chat replies) */
+.corvo[data-state="talking"] .cv-mouth { opacity: 1; }
+.corvo[data-state="talking"] .cv-beak-lower,
+.corvo[data-state="talking"] .cv-mouth { animation: cv-talk .22s ease-in-out infinite alternate; }
+.corvo[data-state="talking"] .cv-wing-r { animation: cv-gesture 1.6s ease-in-out infinite; }
+@keyframes cv-talk { from { transform: translateY(0); } to { transform: translateY(14px); } }
+@keyframes cv-gesture { 0%,100% { transform: rotate(20deg); } 50% { transform: rotate(48deg); } }
+
+/* pointing (show a mistake) */
+.corvo[data-state="pointing"] .cv-wing-r { transform: rotate(46deg); }
+.corvo[data-state="pointing"] .cv-pupil { transform: translate(8px, -4px); }
+
+/* sleeping (streak rest day) */
+.corvo[data-state="sleeping"] .cv-char { animation-duration: 3.6s; }
+.corvo[data-state="sleeping"] .cv-eyes-open { opacity: 0; }
+.corvo[data-state="sleeping"] .cv-eyes-closed { opacity: 1; }
+.corvo[data-state="sleeping"] .cv-face { transform: rotate(8deg); }
+.corvo[data-state="sleeping"] .cv-zzz { opacity: 1; }
+.corvo[data-state="sleeping"] .cv-zzz text { animation: cv-float 2.4s ease-in-out infinite; }
+.corvo[data-state="sleeping"] .cv-zzz text:nth-child(2) { animation-delay: .8s; }
+.corvo[data-state="sleeping"] .cv-zzz text:nth-child(3) { animation-delay: 1.6s; }
+@keyframes cv-float { 0% { opacity: 0; transform: translateY(8px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-18px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .corvo *, .corvo { animation: none !important; transition: none !important; }
+}

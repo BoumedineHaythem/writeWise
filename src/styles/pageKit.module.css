@@ -4,7 +4,7 @@
 .page {
   padding: var(--space-8) 0 var(--space-16);
   overflow-x: clip;
-  font-family: 'Helvetica Neue', Helvetica, 'Nimbus Sans', Arial, sans-serif;
+  font-family: var(--font-sans);
   color: var(--color-text);
 }
 
@@ -67,7 +67,7 @@
 .barFill {
   display: block;
   height: 100%;
-  background: var(--color-accent);
+  background: var(--color-primary);
   transition: width 0.5s ease;
 }
 

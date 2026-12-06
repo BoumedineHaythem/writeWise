@@ -1,0 +1,33 @@
+.lockup {
+  display: inline-flex;
+  line-height: 0;
+}
+
+.logo {
+  display: block;
+  width: auto;
+  user-select: none;
+}
+
+/* Show the dark-background version when the theme is dark (manual or system). */
+.dark {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .light {
+  display: none;
+}
+
+:global(:root[data-theme='dark']) .dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme='light'])) .light {
+    display: none;
+  }
+
+  :global(:root:not([data-theme='light'])) .dark {
+    display: block;
+  }
+}

@@ -1,113 +1,115 @@
-import React, { useState, useRef, useMemo, useLayoutEffect, useEffect } from 'react';
-import gsap from 'gsap';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Button from '../components/Button';
 import Words from '../components/Words';
 import useEntrance from '../hooks/useEntrance';
 import { useLearning } from '../context/LearningContext';
+import { api } from '../api/client';
 import kit from '../styles/pageKit.module.css';
 import styles from './FlashcardsPage.module.css';
 
-const MOTION_OK = '(prefers-reduced-motion: no-preference)';
-
-// small stable hash so "shuffle" gives a different but repeatable order
-function hash(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) | 0;
-  return h;
+/** "Tomorrow", "Thursday" or "Dec 4" for a due date. */
+function formatDue(iso) {
+  const days = Math.round((Date.parse(iso.slice(0, 10)) - Date.parse(new Date().toISOString().slice(0, 10))) / 864e5);
+  if (days <= 1) return 'Tomorrow';
+  const d = new Date(iso);
+  return days < 7
+    ? d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
+/**
+ * Flashcards ask for recall, not self-rating: the learner reads the meaning and an example with a gap,
+ * and types the word. Saved words follow the same spaced schedule as Practice (3 different days).
+ */
 export default function FlashcardsPage({ onNavigate }) {
   const root = useRef(null);
-  const cardRef = useRef(null);
-  const dirRef = useRef(1);
-  const firstCard = useRef(true);
-  const statusTimer = useRef(0);
-  const { flashcards, knownIds, setKnown, removeFlashcard, addAllToPractice } = useLearning();
+  const inputRef = useRef(null);
+  const results = useRef([]);
+  const { flashcards, removeFlashcard, addAllToPractice } = useLearning();
 
-  const [mode, setMode] = useState('all'); // 'all' | 'learning'
+  const [schedule, setSchedule] = useState({ due: [], later: [], mastered: [] });
+  const [masteryDays, setMasteryDays] = useState(3);
+  const [loading, setLoading] = useState(true);
+  const [round, setRound] = useState(null); // the cards of the current review, fixed when it starts
   const [index, setIndex] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [seed, setSeed] = useState(0);
+  const [answer, setAnswer] = useState('');
+  const [result, setResult] = useState(null); // null | 'correct' | 'wrong'
+  const [score, setScore] = useState(0);
   const [status, setStatus] = useState('');
   useEntrance(root);
 
-  useEffect(() => () => window.clearTimeout(statusTimer.current), []);
+  const load = useCallback(() => {
+    api
+      .practice()
+      .then((p) => {
+        setSchedule(p.cards);
+        setMasteryDays(p.masterySessions);
+      })
+      .catch((err) => setStatus(`Couldn't load your cards: ${err.message}`))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const deck = useMemo(() => {
-    const base = mode === 'learning' ? flashcards.filter((w) => !knownIds.includes(w.id)) : flashcards;
-    if (!seed) return base;
-    return [...base].sort((a, b) => hash(a.id + seed) - hash(b.id + seed));
-  }, [flashcards, knownIds, mode, seed]);
+  // Reload when the saved set changes (a card added or removed).
+  const savedKey = flashcards.map((w) => w.id).join(',');
+  useEffect(() => {
+    const t = setTimeout(load, 300); // let the learning-state sync reach the server first
+    return () => clearTimeout(t);
+  }, [savedKey, load]);
 
-  const safeIndex = Math.min(index, Math.max(0, deck.length - 1));
-  const card = deck[safeIndex];
-  const known = card ? knownIds.includes(card.id) : false;
-  const knownCount = flashcards.filter((w) => knownIds.includes(w.id)).length;
+  const card = round?.[index];
 
-  // each new card slides in
-  useLayoutEffect(() => {
-    if (firstCard.current) {
-      firstCard.current = false;
+  useEffect(() => {
+    if (card && result === null) inputRef.current?.focus();
+  }, [card, result]);
+
+  const start = () => {
+    results.current = [];
+    setRound(schedule.due);
+    setIndex(0);
+    setAnswer('');
+    setResult(null);
+    setScore(0);
+  };
+
+  const check = (e) => {
+    e.preventDefault();
+    if (!answer.trim() || result) return;
+    const correct = answer.trim().toLowerCase().replace(/\s+/g, ' ') === card.word.toLowerCase();
+    setResult(correct ? 'correct' : 'wrong');
+    if (correct) setScore((s) => s + 1);
+    results.current.push({ word: card.id, correct });
+  };
+
+  const save = () => {
+    const batch = results.current;
+    results.current = [];
+    if (!batch.length) return;
+    api
+      .savePracticeResults(batch)
+      .then((p) => setSchedule(p.cards))
+      .catch((err) => setStatus(`Your answers were not saved: ${err.message}`));
+  };
+
+  const next = () => {
+    if (index + 1 >= round.length) {
+      save();
+      setIndex(round.length); // shows the summary
       return;
     }
-    if (!cardRef.current || !window.matchMedia(MOTION_OK).matches) return;
-    gsap.fromTo(cardRef.current, { opacity: 0, x: 48 * dirRef.current }, { opacity: 1, x: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform' });
-  }, [card?.id]);
-
-  const announce = (message) => {
-    setStatus(message);
-    window.clearTimeout(statusTimer.current);
-    statusTimer.current = window.setTimeout(() => setStatus(''), 3000);
+    setIndex((i) => i + 1);
+    setAnswer('');
+    setResult(null);
   };
 
-  const go = (delta) => {
-    if (deck.length === 0) return;
-    dirRef.current = delta;
-    setFlipped(false);
-    setIndex((safeIndex + delta + deck.length) % deck.length);
+  const stop = () => {
+    save();
+    setRound(null);
   };
 
-  const mark = (value) => {
-    if (!card) return;
-    setKnown(card.id, value);
-    if (mode === 'learning' && value) {
-      // the card leaves this deck, so the next one is already at this position
-      setFlipped(false);
-      dirRef.current = 1;
-    } else {
-      go(1);
-    }
-  };
-
-  const changeMode = (next) => {
-    setMode(next);
-    setIndex(0);
-    setFlipped(false);
-  };
-
-  const shuffle = () => {
-    setSeed(Date.now());
-    setIndex(0);
-    setFlipped(false);
-    announce('Deck shuffled.');
-  };
-
-  const jumpTo = (id) => {
-    setMode('all');
-    setSeed(0);
-    setIndex(flashcards.findIndex((w) => w.id === id));
-    setFlipped(false);
-  };
-
-  const onKeyDown = (e) => {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      go(1);
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      go(-1);
-    }
-  };
+  const scheduleFor = (wordId) =>
+    [...schedule.due, ...schedule.later, ...schedule.mastered].find((c) => c.wordId === wordId);
+  const masteredIds = new Set(schedule.mastered.map((c) => c.wordId));
+  const [before, after] = card ? card.sentence.split('____') : ['', ''];
 
   return (
     <div className={kit.page} ref={root}>
@@ -118,126 +120,167 @@ export default function FlashcardsPage({ onNavigate }) {
               <Words text="Flashcards" />
             </h1>
             <p className={kit.sub} data-anim="fade">
-              Flip each card, say the meaning in your head, then tell us how it went.
+              Read the meaning, then type the word from memory. A card is mastered when you get it right on {masteryDays}{' '}
+              different days.
             </p>
           </div>
-          <p className={kit.stat} data-anim="fade">
-            <strong>{knownCount}</strong> of {flashcards.length} known
-          </p>
+          {flashcards.length > 0 && (
+            <p className={kit.stat} data-anim="fade">
+              <strong>{schedule.mastered.length}</strong> of {flashcards.length} mastered
+            </p>
+          )}
         </header>
 
         {flashcards.length === 0 ? (
-          /* ── Empty: nothing saved yet ── */
           <section className={styles.empty} data-anim="rise" aria-labelledby="empty-heading">
-            <h2 id="empty-heading" className={styles.emptyTitle}>No flashcards yet</h2>
-            <p className={styles.emptyText}>
-              Save words from Explore and they will show up here as cards you can flip.
-            </p>
+            <h2 id="empty-heading" className={styles.emptyTitle}>
+              No flashcards yet
+            </h2>
+            <p className={styles.emptyText}>Save words from Explore and they will show up here to practise.</p>
             <Button onClick={() => onNavigate('explore')}>Explore words</Button>
           </section>
-        ) : (
-          <>
-            {/* ── Deck controls ── */}
-            <div className={styles.controls} data-anim="rise">
-              <div className={styles.modes} role="group" aria-label="Which cards to study">
-                <button type="button" className={[styles.mode, mode === 'all' ? styles.modeOn : ''].join(' ')} aria-pressed={mode === 'all'} onClick={() => changeMode('all')}>
-                  All cards ({flashcards.length})
-                </button>
-                <button type="button" className={[styles.mode, mode === 'learning' ? styles.modeOn : ''].join(' ')} aria-pressed={mode === 'learning'} onClick={() => changeMode('learning')}>
-                  Still learning ({flashcards.length - knownCount})
-                </button>
-              </div>
-              <button type="button" className={styles.mode} onClick={shuffle}>Shuffle</button>
+        ) : round && card ? (
+          /* ── Review: one card at a time ── */
+          <section className={styles.study} aria-label="Review" data-anim="rise">
+            <p className={styles.position}>
+              Card {index + 1} of {round.length}
+            </p>
+            <div className={kit.bar} aria-hidden="true">
+              <span className={kit.barFill} style={{ width: `${((index + 1) / round.length) * 100}%` }} />
             </div>
-
-            {card ? (
-              <section className={styles.study} aria-label="Study area" onKeyDown={onKeyDown} data-anim="rise">
-                <p className={styles.position}>
-                  Card {safeIndex + 1} of {deck.length}
-                  {known && <span className={kit.tag}>Known</span>}
-                </p>
-                <div className={kit.bar} aria-hidden="true">
-                  <span className={kit.barFill} style={{ width: `${((safeIndex + 1) / deck.length) * 100}%` }} />
-                </div>
-
-                <div className={styles.stage} ref={cardRef}>
-                  <button
-                    type="button"
-                    className={[styles.flip, flipped ? styles.flipped : ''].join(' ')}
-                    onClick={() => setFlipped((f) => !f)}
-                    aria-label={
-                      flipped
-                        ? `${card.word}: ${card.definition} Example: ${card.example} Press to flip back.`
-                        : `${card.word}, ${card.pos}. Press to show the meaning.`
-                    }
-                  >
-                    <span className={[styles.face, styles.front].join(' ')} aria-hidden="true">
-                      <span className={styles.faceWord}>{card.word}</span>
-                      <span className={styles.facePos}>{card.pos}</span>
-                      <span className={styles.faceHint}>Click to flip</span>
-                    </span>
-                    <span className={[styles.face, styles.back].join(' ')} aria-hidden="true">
-                      <span className={styles.faceDef}>{card.definition}</span>
-                      <span className={styles.faceExample}>“{card.example}”</span>
-                    </span>
-                  </button>
-                </div>
-
-                <div className={styles.nav}>
-                  <Button variant="secondary" onClick={() => go(-1)} disabled={deck.length < 2}>Previous</Button>
-                  <Button variant="secondary" onClick={() => go(1)} disabled={deck.length < 2}>Next</Button>
-                </div>
-
-                <div className={styles.rate}>
-                  <button type="button" className={styles.again} onClick={() => mark(false)}>Still learning</button>
-                  <button type="button" className={styles.got} onClick={() => mark(true)}>I know it</button>
-                </div>
-                <p className={styles.keys}>Tip: use the ← and → keys to move between cards.</p>
-              </section>
-            ) : (
-              <section className={styles.empty} data-anim="rise" aria-labelledby="done-heading">
-                <h2 id="done-heading" className={styles.emptyTitle}>You know every card</h2>
-                <p className={styles.emptyText}>Nothing left in “Still learning”. Review them all, or add more words.</p>
-                <div className={styles.emptyActions}>
-                  <Button onClick={() => changeMode('all')}>Review all cards</Button>
-                  <Button variant="secondary" onClick={() => onNavigate('explore')}>Explore words</Button>
-                </div>
-              </section>
-            )}
-
-            {/* ── Your deck ── */}
-            <section aria-labelledby="deck-heading" className={styles.deck} data-anim="rise">
-              <div className={styles.deckHead}>
-                <h2 id="deck-heading" className={styles.deckTitle}>Your deck</h2>
-                <button
-                  type="button"
-                  className={styles.mode}
-                  onClick={() => {
-                    addAllToPractice(flashcards.map((w) => w.id));
-                    announce('All your flashcard words were added to Practice.');
-                  }}
-                >
-                  Add all to practice
-                </button>
+            <form className={styles.recall} onSubmit={check} noValidate>
+              <p className={styles.recallMeaning}>
+                <span className={styles.recallPos}>{card.pos}</span> {card.definition}
+              </p>
+              <p className={styles.recallExample}>
+                “{before}
+                <span className={styles.gap}>{result ? card.word : <span className="sr-only">gap</span>}</span>
+                {after}”
+              </p>
+              <label htmlFor="card-answer" className={styles.recallLabel}>
+                Type the word
+              </label>
+              <input
+                id="card-answer"
+                ref={inputRef}
+                className={styles.recallInput}
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                disabled={result !== null}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+              <div role="status" className={styles.recallResult}>
+                {result === 'correct' && <p className={styles.right}>Correct!</p>}
+                {result === 'wrong' && (
+                  <p className={styles.notYet}>
+                    Not quite. The word is <strong>{card.word}</strong>. It will come back so you can try again.
+                  </p>
+                )}
               </div>
-              <ul className={styles.chips}>
-                {flashcards.map((w) => (
-                  <li key={w.id} className={[styles.chip, knownIds.includes(w.id) ? styles.chipKnown : ''].join(' ')}>
-                    <button type="button" className={styles.chipWord} onClick={() => jumpTo(w.id)}>
+              <div className={styles.nav}>
+                {result === null ? (
+                  <Button type="submit" disabled={!answer.trim()}>
+                    Check
+                  </Button>
+                ) : (
+                  <Button type="button" onClick={next} autoFocus>
+                    {index + 1 >= round.length ? 'See my result' : 'Next card'}
+                  </Button>
+                )}
+                <Button type="button" variant="ghost" onClick={stop}>
+                  Stop
+                </Button>
+              </div>
+            </form>
+          </section>
+        ) : round ? (
+          /* ── Summary ── */
+          <section className={styles.empty} data-anim="rise" aria-labelledby="done-heading">
+            <h2 id="done-heading" className={styles.emptyTitle}>
+              {score} of {round.length} right
+            </h2>
+            <p className={styles.emptyText}>
+              Cards you got right come back in a few days; the others come back sooner. Spacing the reviews is what makes
+              words stick.
+            </p>
+            <Button onClick={() => setRound(null)}>Back to my cards</Button>
+          </section>
+        ) : (
+          /* ── Overview ── */
+          <section className={styles.study} data-anim="rise" aria-labelledby="due-heading">
+            <h2 id="due-heading" className={styles.deckTitle}>
+              {loading ? 'Loading your cards…' : schedule.due.length ? `${schedule.due.length} due today` : 'Nothing due today'}
+            </h2>
+            {!loading &&
+              (schedule.due.length ? (
+                <Button size="lg" onClick={start}>
+                  Start review
+                </Button>
+              ) : (
+                <p className={styles.emptyText}>
+                  {schedule.later.length
+                    ? `Your next card comes back ${formatDue(schedule.later.map((c) => c.dueAt).sort()[0]).toLowerCase()}.`
+                    : 'You have mastered every card. Save more words from Explore.'}
+                </p>
+              ))}
+          </section>
+        )}
+
+        {/* ── Your deck ── */}
+        {flashcards.length > 0 && !(round && card) && (
+          <section aria-labelledby="deck-heading" className={styles.deck} data-anim="rise">
+            <div className={styles.deckHead}>
+              <h2 id="deck-heading" className={styles.deckTitle}>
+                Your deck
+              </h2>
+              <button
+                type="button"
+                className={styles.mode}
+                onClick={() => {
+                  addAllToPractice(flashcards.map((w) => w.id));
+                  setStatus('All your flashcard words were added to Practice.');
+                }}
+              >
+                Add all to practice
+              </button>
+            </div>
+            <ul className={styles.chips}>
+              {flashcards.map((w) => {
+                const s = scheduleFor(w.id);
+                const mastered = masteredIds.has(w.id);
+                return (
+                  <li key={w.id} className={[styles.chip, mastered ? styles.chipKnown : ''].join(' ')}>
+                    <span className={styles.chipWord}>
                       {w.word}
-                      {knownIds.includes(w.id) && <span className={kit.srOnly}> (known)</span>}
-                    </button>
-                    <button type="button" className={styles.chipRemove} onClick={() => removeFlashcard(w.id)} aria-label={`Remove ${w.word} from flashcards`}>
+                      <span className={styles.chipNote}>
+                        {mastered
+                          ? ' · mastered'
+                          : s?.dueAt && !schedule.due.some((c) => c.wordId === w.id)
+                            ? ` · ${formatDue(s.dueAt).toLowerCase()}`
+                            : ' · due'}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      className={styles.chipRemove}
+                      onClick={() => removeFlashcard(w.id)}
+                      aria-label={`Remove ${w.word} from flashcards`}
+                    >
                       ×
                     </button>
                   </li>
-                ))}
-              </ul>
-            </section>
-          </>
+                );
+              })}
+            </ul>
+          </section>
         )}
 
-        <div className={styles.toast} role="status" aria-live="polite">{status}</div>
+        <div className={styles.toast} role="status" aria-live="polite">
+          {status}
+        </div>
       </div>
     </div>
   );

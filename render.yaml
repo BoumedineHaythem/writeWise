@@ -1,0 +1,19 @@
+# Render blueprint for Scrivo (free web service). See deploy/render/README.md.
+# The free plan has no lasting disk: the database is wiped when the service sleeps or restarts.
+services:
+  - type: web
+    name: scrivo
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: TRUST_PROXY
+        value: "1"
+      # Asked for when you create the service; never stored in the repo.
+      - key: GEMINI_API_KEY
+        sync: false

@@ -134,7 +134,7 @@ function StaticBlocks({ blocks }) {
    Editable editor
    ───────────────────────────────────────────────────────────── */
 
-function EditableEditor({ id, label, value: blocks, onChange, placeholder, error, showHint, minHeight, fontSize }) {
+function EditableEditor({ id, label, value: blocks, onChange, placeholder, error, showHint, minHeight, fontSize, bare }) {
   const [menu, setMenu] = useState(null); // { blockId, slashStart, query, index }
   const inputs = useRef(new Map());
   const pendingFocus = useRef(null);
@@ -359,8 +359,8 @@ function EditableEditor({ id, label, value: blocks, onChange, placeholder, error
   const sole = blocks.length === 1;
 
   return (
-    <div className={styles.root}>
-      {label && <p id={labelId} className={styles.label}>{label}</p>}
+    <div className={[styles.root, bare ? styles.bare : ''].join(' ')}>
+      {label && <p id={labelId} className={bare ? 'sr-only' : styles.label}>{label}</p>}
 
       <div
         role="group"
@@ -478,6 +478,7 @@ export default function SlashEditor({
   showHint = true,
   minHeight,
   fontSize,
+  bare = false, // no box: the editor sits directly on the page around it
 }) {
   if (readOnly) return <StaticBlocks blocks={value} />;
   return (
@@ -491,6 +492,7 @@ export default function SlashEditor({
       showHint={showHint}
       minHeight={minHeight}
       fontSize={fontSize}
+      bare={bare}
     />
   );
 }
