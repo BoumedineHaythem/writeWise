@@ -13,6 +13,8 @@ mistakes, and they turn into spaced practice. React + Vite frontend (`src/`) and
 | `brand/scrivo-logos/` | Logo, icon and favicon sources |
 | `brand/corvo-kit/` | Corvo the crow, our mascot: poses, rig, animations. The app uses `src/components/Corvo.jsx` |
 | `public/how-scrivo-works.html` | Public guide to the learning process and how the app is built |
+| `render.yaml`, `deploy/render/` | Free hosting on Render (quick; the free plan wipes the database on sleep/restart) |
+| `deploy/oracle/` | Free hosting on an Oracle Cloud server (keeps data; more setup) |
 
 ## Running it
 
