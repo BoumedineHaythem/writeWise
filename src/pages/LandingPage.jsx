@@ -16,7 +16,7 @@ const DEMO_CORRECTIONS = [
   { original: 'visit', suggestion: 'visited', type: 'grammar' },
   { original: 'was', suggestion: 'were', type: 'grammar' },
   { original: 'teached', suggestion: 'taught', type: 'grammar' },
-  { original: 'fishs', suggestion: 'fish', type: 'word-choice' },
+  { original: 'fishs', suggestion: 'fish', type: 'grammar' },
   { original: 'definately', suggestion: 'definitely', type: 'spelling' },
 ];
 
