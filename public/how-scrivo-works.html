@@ -210,6 +210,12 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .step p { font-size: .92rem; color: var(--ink-2); }
 .step .why { margin-top: 4px; padding-top: 10px; border-top: 2px dashed var(--line); font-size: .85rem; color: var(--ink-3); }
 .step .why b { color: var(--ink-2); }
+.step .why .why-research { color: var(--green); }
+.step .why .why-ours { color: var(--ink-2); }
+.step .why a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 2px; }
+.refs { display: grid; gap: 10px; margin: 0; padding-left: 1.2em; max-width: 72ch; }
+.refs li { color: var(--ink-2); font-size: .92rem; line-height: 1.55; }
+.refs li:target { background: var(--blue-soft); border-radius: 6px; }
 .step:not(:last-child)::after {
   content: ''; position: absolute; top: 34px; right: -12px; width: 12px; height: 3px; background: var(--blue); border-radius: 2px;
 }
@@ -364,6 +370,7 @@ footer { padding-block: 28px 48px; color: var(--ink-3); font-size: .85rem; }
       <a href="#courses">Courses</a>
       <a href="#motivation">Motivation</a>
       <a href="#tech">Technical</a>
+      <a href="#references">Sources</a>
     </nav>
     <a class="back" href="/">Open Scrivo</a>
   </div>
@@ -376,7 +383,7 @@ footer { padding-block: 28px 48px; color: var(--ink-3); font-size: .85rem; }
       <div>
         <span class="kicker">A guide to Scrivo</span>
         <h1>Your own <em>writing teacher</em>, on the web.</h1>
-        <p class="lede">Scrivo helps adult English learners get better at writing. The learner writes; Scrivo marks the page like a teacher's pen, explains each rule, asks the learner to fix their own mistakes, and turns those mistakes into practice. It never writes for the learner.</p>
+        <p class="lede">Scrivo helps adult English learners get better at writing. The learner writes; Scrivo marks the page like a teacher's pen, explains each rule, asks the learner to fix their own mistakes, and turns those mistakes into practice. It never writes instead of the learner.</p>
         <div class="facts">
           <span class="chip">For learners at A2–C1</span>
           <span class="chip">Feedback in seconds</span>
@@ -406,44 +413,44 @@ footer { padding-block: 28px 48px; color: var(--ink-3); font-size: .85rem; }
       <div class="head">
         <span class="kicker">The learning process</span>
         <h2>Six steps, in the same order every time</h2>
-        <p class="lede">Every piece of writing goes through the same loop. A small step bar at the top of the writing page shows learners where they are.</p>
+        <p class="lede">Every piece of writing goes through the same loop. A small step bar at the top of the writing page shows learners where they are. Each step says whether it rests on <strong>research</strong> (sources at the end of this page) or on <strong>our own reasoning</strong>, which we have not tested yet.</p>
       </div>
       <ol class="loop">
         <li class="step">
           <span class="n">1</span>
           <h3>Plan</h3>
           <p>An optional one-minute plan: the main idea, two or three points, and how to finish. Learners can skip it.</p>
-          <p class="why"><b>Why:</b> planning before writing is one of the best-supported ways to improve writing (Graham &amp; Perin, 2007).</p>
+          <p class="why"><b class="why-research">Research:</b> teaching writers to plan was one of the clearer positive findings in a large review of writing instruction (<a href="#ref-graham">Graham &amp; Perin, 2007</a>). That review studied school students writing in their first language, not adult English learners.</p>
         </li>
         <li class="step">
           <span class="n">2</span>
           <h3>Write</h3>
           <p>A prompt at the learner's level, with useful words that tick when used. The timer is hidden by default. Marking unlocks at 20 words.</p>
-          <p class="why"><b>Why:</b> no clock and "mistakes are welcome" keep the pressure low, so learners write more.</p>
+          <p class="why"><b class="why-ours">Our reasoning:</b> a hidden clock and "mistakes are welcome" should lower the pressure so learners write more. We have not measured this yet.</p>
         </li>
         <li class="step">
           <span class="n">3</span>
           <h3>Mark</h3>
           <p>The AI marks the text. The 3 most useful corrections show first; the rest are one click away.</p>
-          <p class="why"><b>Why:</b> a few focused corrections are easier to act on than a page full of red.</p>
+          <p class="why"><b class="why-research">Research:</b> feedback focused on one error type improved learners' accuracy (<a href="#ref-bitchener">Bitchener, 2008</a>), though focused and unfocused feedback both helped in another study (<a href="#ref-ellis">Ellis et al., 2008</a>). Showing three first is our own choice, to keep the page readable.</p>
         </li>
         <li class="step">
           <span class="n">4</span>
           <h3>Fix</h3>
           <p>Learners correct their own text. Spelling, punctuation and word-choice answers stay hidden until they try. Then: "You fixed 4 of 5!"</p>
-          <p class="why"><b>Why:</b> finding the fix yourself makes it stick better than copying an answer.</p>
+          <p class="why"><b class="why-research">Research:</b> learners who corrected their own errors became more accurate (<a href="#ref-chandler">Chandler, 2003</a>). The evidence on hiding answers is mixed: direct corrections helped more in that study, and grammar and non-grammar errors may respond differently (<a href="#ref-vanbeuningen">Van Beuningen et al., 2012</a>), so Scrivo shows grammar answers and hides the rest.</p>
         </li>
         <li class="step">
           <span class="n">5</span>
           <h3>Compare</h3>
           <p>Only after fixing, the improved version unlocks, side by side with the learner's own fixed text.</p>
-          <p class="why"><b>Why:</b> comparing shows what was still missed, after the learner has made an effort.</p>
+          <p class="why"><b class="why-ours">Our reasoning:</b> comparing after an attempt should show what was still missed, once the learner has made the effort. We have not measured this yet.</p>
         </li>
         <li class="step">
           <span class="n">6</span>
           <h3>Practise</h3>
           <p>The words the learner got wrong become a short practice round, spaced over the next days.</p>
-          <p class="why"><b>Why:</b> recalling a word on separate days moves it into long-term memory.</p>
+          <p class="why"><b class="why-research">Research:</b> practice spread over days (<a href="#ref-cepeda">Cepeda et al., 2006</a>) and recalling an answer rather than rereading it (<a href="#ref-roediger">Roediger &amp; Karpicke, 2006</a>) both help long-term memory. Our gaps of 2 and 4 days are a starting point, not a tested schedule.</p>
         </li>
       </ol>
       <p class="loopback">
@@ -473,7 +480,7 @@ footer { padding-block: 28px 48px; color: var(--ink-3); font-size: .85rem; }
             <li class="i"><span class="d">2</span><span><b>The one most useful thing to improve</b>, from the learner's weakest area.</span></li>
             <li><span class="d">3</span><span><b>Try this next time:</b> one concrete action.</span></li>
             <li><span class="d">4</span><span><b>Corrections</b>, top 3 first, each with a one-sentence rule.</span></li>
-            <li><span class="d">5</span><span><b>Scores</b> for grammar, vocabulary, sentence structure and coherence, and a CEFR level labelled as an estimate.</span></li>
+            <li><span class="d">5</span><span><b>Scores</b> for grammar, vocabulary, sentence structure and coherence, and an early CEFR level estimate. A settled level appears on the Progress page after 3 or more pieces.</span></li>
           </ol>
         </div>
         <div class="row">
@@ -527,7 +534,7 @@ footer { padding-block: 28px 48px; color: var(--ink-3); font-size: .85rem; }
               <div class="tl done"><span class="dot">2</span><b>+2 days</b><small>right again</small></div>
               <div class="tl done"><span class="dot">3</span><b>+4 days</b><small>learned!</small></div>
             </div>
-            <p style="margin-top:14px;color:var(--ink-2)">A wrong answer starts the word over. Lessons are reviewed the same way: short quizzes 1, 3 and 7 days after a lesson.</p>
+            <p style="margin-top:14px;color:var(--ink-2)">A wrong answer steps the word back one stage. Lessons are reviewed the same way: short quizzes 1, 3 and 7 days after a lesson.</p>
           </div>
         </div>
         <div class="row">
@@ -722,12 +729,31 @@ footer { padding-block: 28px 48px; color: var(--ink-3); font-size: .85rem; }
       <div class="closing" style="margin-top:36px">
         <h3>Key points to remember</h3>
         <ul>
-          <li>Scrivo marks the learner's writing; it never writes for them.</li>
+          <li>Scrivo marks the learner's writing; it never writes instead of them.</li>
           <li>Learners fix their own mistakes before they see the answer.</li>
           <li>Mistakes become spaced practice, so the same errors fade over time.</li>
           <li>The AI is helpful but honest about its limits, with a rule-based backup.</li>
         </ul>
       </div>
+    </div>
+  </section>
+  <!-- ── References ── -->
+  <section class="band" id="references">
+    <div class="wrap">
+      <div class="head">
+        <span class="kicker">Sources</span>
+        <h2>References</h2>
+        <p class="lede">The research behind the "Research" notes in the learning loop. These studies support the ideas Scrivo is built on; they did not test Scrivo itself.</p>
+      </div>
+      <ol class="refs">
+        <li id="ref-bitchener">Bitchener, J. (2008). Evidence in support of written corrective feedback. <em>Journal of Second Language Writing, 17</em>(2), 102–118.</li>
+        <li id="ref-cepeda">Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., &amp; Rohrer, D. (2006). Distributed practice in verbal recall tasks: A review and quantitative synthesis. <em>Psychological Bulletin, 132</em>(3), 354–380.</li>
+        <li id="ref-chandler">Chandler, J. (2003). The efficacy of various kinds of error feedback for improvement in the accuracy and fluency of L2 student writing. <em>Journal of Second Language Writing, 12</em>(3), 267–296.</li>
+        <li id="ref-ellis">Ellis, R., Sheen, Y., Murakami, M., &amp; Takashima, H. (2008). The effects of focused and unfocused written corrective feedback in an English as a foreign language context. <em>System, 36</em>(3), 353–371.</li>
+        <li id="ref-graham">Graham, S., &amp; Perin, D. (2007). <em>Writing next: Effective strategies to improve writing of adolescents in middle and high schools.</em> Alliance for Excellent Education.</li>
+        <li id="ref-roediger">Roediger, H. L., &amp; Karpicke, J. D. (2006). Test-enhanced learning: Taking memory tests improves long-term retention. <em>Psychological Science, 17</em>(3), 249–255.</li>
+        <li id="ref-vanbeuningen">Van Beuningen, C. G., De Jong, N. H., &amp; Kuiken, F. (2012). Evidence on the effectiveness of comprehensive error correction in second language writing. <em>Language Learning, 62</em>(1), 1–41.</li>
+      </ol>
     </div>
   </section>
 </main>
