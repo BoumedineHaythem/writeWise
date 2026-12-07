@@ -81,6 +81,11 @@ Every piece goes through **Plan → Write → Mark → Fix → Compare → Pract
 | `AI_TIMEOUT_MS` | `45000` | overall time limit for one AI request, fallbacks included |
 | `AI_MODEL` | `claude-opus-5-5` | Claude model when `AI_PROVIDER=claude` |
 | `ANTHROPIC_API_KEY` | | needed only when `AI_PROVIDER=claude` |
+| `AI_MARKS_PER_10MIN` | `6` | pieces one learner can send for AI marking in 10 minutes (then "please wait") |
+| `AI_MARKS_PER_DAY` | `20` | AI-marked pieces per learner per day; after that the basic checker marks, with a note |
+| `AI_CLUES_PER_10MIN`, `AI_CLUES_PER_DAY` | `15`, `40` | AI practice-clue requests per learner; past them, practice gives letter hints only |
+| `AI_ASSIST_PER_DAY` | `60` | coach, prompt, plan and sentence-check requests per learner per day |
+| `AI_TOTAL_PER_DAY` | `1500` | all AI calls by all learners in a day; protects the key (counts reset at midnight UTC) |
 
 ### API
 

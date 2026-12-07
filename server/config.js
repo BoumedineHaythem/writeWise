@@ -28,6 +28,15 @@ export const config = {
     .map((m) => m.trim())
     .filter(Boolean),
   aiTimeoutMs: Number(process.env.AI_TIMEOUT_MS) || 45000,
+  // AI cost controls (see ai/budget.js). Daily counts reset at midnight UTC.
+  aiLimits: {
+    marksPer10Min: Number(process.env.AI_MARKS_PER_10MIN) || 6,
+    marksPerDay: Number(process.env.AI_MARKS_PER_DAY) || 20,
+    cluesPer10Min: Number(process.env.AI_CLUES_PER_10MIN) || 15,
+    cluesPerDay: Number(process.env.AI_CLUES_PER_DAY) || 40,
+    assistPerDay: Number(process.env.AI_ASSIST_PER_DAY) || 60, // coach, prompts, plan and sentence checks
+    totalPerDay: Number(process.env.AI_TOTAL_PER_DAY) || 1500, // every AI call, all learners together
+  },
   distDir: path.join(here, '..', 'dist'),
   minWords: 20,
   maxWords: 5000,

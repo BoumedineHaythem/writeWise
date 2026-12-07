@@ -279,7 +279,7 @@ router.post(
   '/practice/clues',
   asyncRoute(async (req, res) => {
     const { words } = parseBody(CluesSchema, req.body);
-    res.json({ clues: await cluesFor(words) });
+    res.json({ clues: await cluesFor(words, req.user.id) });
   })
 );
 

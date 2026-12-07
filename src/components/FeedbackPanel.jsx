@@ -16,7 +16,8 @@ const TYPE_LABEL = {
 /**
  * Feedback on one submitted piece, in the order learners use best:
  * one strength, the one most useful thing to improve, "try this next time",
- * the corrections that matter most, and only then the scores and level estimate.
+ * the corrections that matter most, and only then the scores and an early level estimate
+ * (one piece is a small sample; the Progress page gives a level only after 3 or more pieces).
  * `showAll` / `onShowAll` are shared with the marked text, which shows the same corrections.
  */
 export default function FeedbackPanel({
@@ -109,8 +110,14 @@ export default function FeedbackPanel({
     <div className={styles.panel} data-reveal-children>
       {feedback.source === 'rules' && (
         <p className={styles.basic} role="note">
-          <strong>Marked by the basic checker.</strong> The AI coach couldn&apos;t be reached, so this feedback only catches
-          common spelling and capital-letter mistakes. It has no level, strengths or improved version.
+          <strong>Marked by the basic checker.</strong>{' '}
+          {feedback.aiLimit === 'mine'
+            ? 'You have used today’s AI marking, so this piece was checked without it. AI marking comes back tomorrow.'
+            : feedback.aiLimit === 'total'
+              ? 'Scrivo has used all of today’s AI marking, so this piece was checked without it. AI marking comes back tomorrow.'
+              : 'The AI coach couldn’t be reached.'}{' '}
+          This feedback only catches common spelling and capital-letter mistakes. It has no level, strengths or improved
+          version.
         </p>
       )}
 
@@ -279,12 +286,12 @@ export default function FeedbackPanel({
         </ul>
         {feedback.level && (
           <p className={styles.level}>
-            Level estimate: <strong>{feedback.level}</strong>
+            Early level estimate: <strong>{feedback.level}</strong>
           </p>
         )}
         <p className={styles.hint}>
-          Scores are out of 100. One piece is a small sample, so your level is an estimate. See the trend over several
-          pieces on your{' '}
+          Scores are out of 100. One piece is a small sample, so this level is only an early estimate. Your level is set
+          after 3 or more pieces, on your{' '}
           <button type="button" className={styles.inlineLink} onClick={() => onNavigate('progress')}>
             Progress page
           </button>

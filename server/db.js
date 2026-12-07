@@ -133,6 +133,15 @@ db.exec(`
     PRIMARY KEY (user_id, course_id, lesson_id, question_index)
   );
 
+  -- AI calls per learner per day, for the daily caps in ai/budget.js.
+  CREATE TABLE IF NOT EXISTS ai_usage (
+    day     TEXT NOT NULL,
+    user_id INTEGER NOT NULL,
+    kind    TEXT NOT NULL,
+    count   INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, user_id, kind)
+  );
+
   -- "What it is" clues for practice words that are in no built-in list, written once by the AI
   -- and shared by everyone (they describe the word, not the learner).
   CREATE TABLE IF NOT EXISTS word_clues (

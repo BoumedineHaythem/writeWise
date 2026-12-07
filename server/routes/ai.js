@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { requireAuth } from '../auth.js';
 import { HttpError, asyncRoute, parseBody } from '../errors.js';
 import { generateJson, generateText, geminiEnabled } from '../ai/gemini.js';
+import { spendDaily, dailyLimit } from '../ai/budget.js';
 import { mockWritingPrompts } from '../../src/data/mockData.js';
 import { getGrammarRule } from '../../src/data/grammarRules.js';
 
@@ -26,6 +27,16 @@ function rateLimit(userId, max = 30, windowMs = 10 * 60000) {
   const now = Date.now();
   const recent = (hits.get(userId) || []).filter((t) => now - t < windowMs);
   if (recent.length >= max) throw new HttpError(429, 'You have used the AI a lot in the last few minutes. Please wait a little and try again.');
+  // and a daily cap for the coach, prompts, plan comments and sentence checks together
+  const spend = spendDaily(userId, 'assist');
+  if (!spend.ok) {
+    throw new HttpError(
+      429,
+      spend.reason === 'total'
+        ? 'Scrivo has used all of today’s AI help. It comes back tomorrow.'
+        : `You have used today’s ${dailyLimit('assist')} AI requests. They come back tomorrow.`
+    );
+  }
   recent.push(now);
   hits.set(userId, recent);
 }

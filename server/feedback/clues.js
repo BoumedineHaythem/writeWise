@@ -2,6 +2,7 @@ import { db } from '../db.js';
 import { spellingInfo } from './spelling.js';
 import { WORDS } from '../../src/data/learningData.js';
 import { generateJson, geminiEnabled } from '../ai/gemini.js';
+import { withinBurst, spendDaily } from '../ai/budget.js';
 
 /*
  * "What it is" clues for practice. Practice tests spelling, not memory, so the learner should
@@ -66,9 +67,10 @@ Use simple B1 English. Keep "meaning" under 12 words.`;
 
 /**
  * Clues for several words. Known words answer at once; unknown ones are asked from the AI in one
- * request and saved for next time. Without AI (or if it fails) unknown words get null.
+ * request and saved for next time. Without AI, past the learner's AI limits, or if it fails,
+ * unknown words get null (practice still offers the letter hints).
  */
-export async function cluesFor(words) {
+export async function cluesFor(words, userId = null) {
   const list = [...new Set(words.map((w) => String(w || '').trim().toLowerCase()).filter(Boolean))];
   const out = {};
   const missing = [];
@@ -77,6 +79,7 @@ export async function cluesFor(words) {
     if (!out[w]) missing.push(w);
   }
   if (missing.length === 0 || !geminiEnabled()) return out;
+  if (userId != null && (!withinBurst(userId, 'clues') || !spendDaily(userId, 'clues').ok)) return out;
 
   try {
     const reply = await generateJson({

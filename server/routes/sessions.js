@@ -4,6 +4,7 @@ import { db } from '../db.js';
 import { config } from '../config.js';
 import { requireAuth } from '../auth.js';
 import { HttpError, asyncRoute, parseBody } from '../errors.js';
+import { withinBurst, spendDaily } from '../ai/budget.js';
 import { analyzeWriting, countWords, areaLabel, FOCUS_AREAS } from '../feedback/analyze.js';
 import { analyzeWithClaude } from '../feedback/claude.js';
 import { analyzeWithGemini } from '../feedback/gemini.js';
@@ -188,16 +189,27 @@ router.post(
     const targetSkill = lesson?.targetSkill ?? null;
 
     let feedback;
+    let aiLimit = null; // 'mine' | 'total' when today's AI marking is used up
     const engines = { gemini: analyzeWithGemini, claude: analyzeWithClaude };
     const engine = engines[config.aiProvider];
     if (engine) {
-      try {
-        feedback = await engine(body.text, body.prompt, { targetSkill });
-      } catch (err) {
-        console.warn(`[feedback] ${config.aiProvider} feedback failed, using built-in analyzer:`, err.message);
+      // AI cost controls: a few pieces per 10 minutes, and a daily cap (then the basic checker marks it)
+      if (!withinBurst(req.user.id, 'mark')) {
+        throw new HttpError(429, 'You have sent a lot of writing in the last few minutes. Please wait a little and try again.');
+      }
+      const spend = spendDaily(req.user.id, 'mark');
+      if (spend.ok) {
+        try {
+          feedback = await engine(body.text, body.prompt, { targetSkill });
+        } catch (err) {
+          console.warn(`[feedback] ${config.aiProvider} feedback failed, using built-in analyzer:`, err.message);
+        }
+      } else {
+        aiLimit = spend.reason;
       }
     }
     feedback ??= analyzeWriting(body.text, body.prompt, { targetSkill });
+    if (aiLimit) feedback.aiLimit = aiLimit;
 
     const previous = db
       .prepare('SELECT feedback_json FROM writing_sessions WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 20')
