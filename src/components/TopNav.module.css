@@ -385,3 +385,19 @@
 .logo:hover .logoImg {
   animation: sv-wobble 600ms var(--ease);
 }
+
+/* Scrivo is still in beta: a small tag beside the logo on every page */
+.beta {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 1px 7px;
+  border: 1.5px solid var(--color-pen);
+  border-radius: var(--radius-full);
+  color: var(--color-pen);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  transform: rotate(-3deg);
+}

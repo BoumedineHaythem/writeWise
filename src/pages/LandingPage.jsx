@@ -106,7 +106,11 @@ export default function LandingPage({ onNavigate }) {
                 Log in
               </Button>
             </div>
-            <p className={styles.small}>Free to use. You only need an email address.</p>
+            <p className={styles.small}>
+              Free to use. You only need an email address.
+              <br />
+              <strong>Scrivo is in beta:</strong> while we test, accounts and writing may be reset.
+            </p>
           </div>
 
           <figure className={styles.sheetWrap}>

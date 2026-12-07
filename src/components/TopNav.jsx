@@ -161,9 +161,12 @@ export default function TopNav({ currentPage, onNavigate, isLoggedIn, onLogout }
           type="button"
           className={styles.logo}
           onClick={() => handleNav(isLoggedIn ? 'dashboard' : 'landing')}
-          aria-label="Scrivo home"
+          aria-label="Scrivo home (beta)"
         >
           <Logo height={40} className={styles.logoImg} />
+          <span className={styles.beta} aria-hidden="true">
+            Beta
+          </span>
         </button>
 
         {/* Desktop nav */}

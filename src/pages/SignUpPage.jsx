@@ -214,6 +214,10 @@ export default function SignUpPage({ onNavigate, onAuthSuccess }) {
           <Button type="submit" fullWidth size="lg" disabled={pending}>
             {pending ? 'Creating account…' : 'Create account'}
           </Button>
+          <p className={styles.betaNote}>
+            <strong>Scrivo is in beta.</strong> While we test, your account and writing may be reset now and then, and
+            the marking can still make mistakes.
+          </p>
         </form>
 
         <p className={styles.switchLink}>
